@@ -31,11 +31,13 @@ void main() {
     Widget child, {
     double width = 360,
     double textScale = 1,
+    ThemeData? theme,
   }) async {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
         child: TestApp(
+          theme: theme,
           child: Scaffold(
             body: Align(
               alignment: Alignment.topLeft,
@@ -59,24 +61,41 @@ void main() {
       .ancestor(of: find.text(mode.label), matching: find.byType(InkWell))
       .first;
 
-  testWidgets('the selector shows every mode as a plain coloured pill', (
-    tester,
-  ) async {
-    await pump(tester, const OutboundModeSelector());
+  for (final brightness in Brightness.values) {
+    for (final width in [360.0, 600.0]) {
+      testWidgets('the selector keeps a distinct capsule track in '
+          '$brightness at $width dp', (tester) async {
+        await pump(
+          tester,
+          const OutboundModeSelector(),
+          width: width,
+          theme: ThemeData(brightness: brightness),
+        );
 
-    for (final mode in Mode.values) {
-      expect(find.text(mode.label), findsOneWidget);
+        final selector = find.byType(SegmentedControl<Mode?>);
+        final colorScheme = Theme.of(tester.element(selector)).colorScheme;
+        final track = tester.widget<Container>(
+          find.descendant(of: selector, matching: find.byType(Container)).first,
+        );
+        final decoration = track.decoration! as ShapeDecoration;
+        expect(decoration.shape, AppShape.full);
+        expect(decoration.color, SurfaceLevel.block.colorOf(colorScheme));
+        expect(decoration.color, isNot(SurfaceLevel.card.colorOf(colorScheme)));
+        for (final mode in Mode.values) {
+          expect(find.text(mode.label), findsOneWidget);
+        }
+        expect(find.byGlyph(AppGlyphs.check), findsNothing);
+        for (final glyph in [
+          AppGlyphs.rules,
+          AppGlyphs.proxies,
+          AppGlyphs.target,
+        ]) {
+          expect(find.byGlyph(glyph), findsNothing);
+        }
+        expect(tester.takeException(), isNull);
+      });
     }
-    // The filled segment is the only selection mark now.
-    expect(find.byGlyph(AppGlyphs.check), findsNothing);
-    for (final glyph in [
-      AppGlyphs.rules,
-      AppGlyphs.proxies,
-      AppGlyphs.target,
-    ]) {
-      expect(find.byGlyph(glyph), findsNothing);
-    }
-  });
+  }
 
   testWidgets('tapping a mode selects it in the shared pill', (tester) async {
     await pump(tester, const OutboundModeSelector());

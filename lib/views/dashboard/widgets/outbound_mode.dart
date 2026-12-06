@@ -50,23 +50,21 @@ void _changeMode(WidgetRef ref, Mode? mode, Mode? selected) {
   ref.read(setupActionProvider.notifier).changeMode(mode);
 }
 
-/// The three modes in one container, for the card that holds them: a
-/// single tone block, with the selected segment as a tone2 pill inside
-/// it, not three separate pills with card showing between them.
 class OutboundModeSelector extends ConsumerWidget {
   const OutboundModeSelector({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final choices = _watchChoices(ref);
-    // The same pill as the traffic page: the chosen segment is filled with
-    // the theme colour and carries no extra selection mark.
-    return SegmentedControl<Mode?>(
-      segments: [
-        for (final item in choices.items) (item, _labelOf(context, item)),
-      ],
-      value: choices.selected,
-      onChanged: (item) => _changeMode(ref, item, choices.selected),
+    return SurfaceScope(
+      level: SurfaceLevel.card,
+      child: SegmentedControl<Mode?>(
+        segments: [
+          for (final item in choices.items) (item, _labelOf(context, item)),
+        ],
+        value: choices.selected,
+        onChanged: (item) => _changeMode(ref, item, choices.selected),
+      ),
     );
   }
 }
