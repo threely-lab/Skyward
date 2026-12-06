@@ -914,39 +914,11 @@ class _AdvancedSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final appLocalizations = context.appLocalizations;
-    final colorScheme = context.colorScheme;
-    // A standing section title, not disclosure: the rows below are always
-    // visible and share one card, as on every other settings section.
+    // A plain section title, exactly like privacy and traffic processing;
+    // the rows below are always visible and share one card.
     return Column(
       children: [
-        Padding(
-          padding: listHeaderPaddingOf(context),
-          child: DecoratedBox(
-            decoration: ShapeDecoration(
-              color: context.raisedSurfaceLevel.colorOf(colorScheme),
-              shape: AppShape.full,
-            ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                spacing: 6,
-                children: [
-                  Text(
-                    appLocalizations.advanced,
-                    style: context.listCaptionStyle,
-                  ),
-                  TonalChip(
-                    label: appLocalizations.advancedHint,
-                    color: colorScheme.errorContainer,
-                    foregroundColor: colorScheme.onErrorContainer,
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
+        ListHeader(title: context.appLocalizations.advanced),
         generateGroup(children),
       ],
     );
