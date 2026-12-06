@@ -22,6 +22,15 @@ import 'package:path/path.dart' hide context;
 /// taken its own line-height overhang out of the top inset.
 const _headerPadding = EdgeInsets.only(left: 16, right: 16, top: 32, bottom: 8);
 
+/// The first heading sits just under the floating bar; a full section gap
+/// here would leave a strip of empty page above the first card.
+const _firstHeaderPadding = EdgeInsets.only(
+  left: 16,
+  right: 16,
+  top: 8,
+  bottom: 8,
+);
+
 /// A data backup center, not two buttons.
 ///
 /// The page reads top to bottom: what exists (overview), where a second copy
@@ -251,13 +260,13 @@ class _BackupAndRestoreState extends ConsumerState<BackupAndRestore> {
       title: l.backupAndRestore,
       body: ListView(
         padding: const EdgeInsets.symmetric(horizontal: 16).copyWith(
-          top: context.cardTopPadding,
+          top: context.cardTopPadding - 8,
           bottom: 16 + context.bottomInset,
         ),
         children: [
           // Every section follows the same rhythm: a heading outside the
           // card, then one card holding the description and the rows.
-          ListHeader(title: l.remote, padding: _headerPadding),
+          ListHeader(title: l.remote, padding: _firstHeaderPadding),
           _WebDavCard(
             dav: dav,
             connectivity: _davConnection.value,
@@ -454,27 +463,23 @@ class _WebDavCard extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             if (!bound)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: SizedBox(
-                  height: 48,
-                  child: OutlinedButton(
-                    onPressed: onBind,
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: colorScheme.primary,
-                      side: BorderSide(
-                        color: colorScheme.primary.withValues(alpha: 0.5),
-                      ),
-                      shape: AppShape.md,
-                      minimumSize: const Size.fromHeight(48),
-                      padding: EdgeInsets.zero,
-                      textStyle: AppTextStyle.subheadline.of(
-                        context,
-                        emphasized: true,
-                      ),
+              Align(
+                alignment: AlignmentDirectional.center,
+                child: FilledButton(
+                  onPressed: onBind,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: colorScheme.primary,
+                    foregroundColor: colorScheme.onPrimary,
+                    shape: AppShape.full,
+                    minimumSize: const Size(0, 48),
+                    padding: const EdgeInsets.symmetric(horizontal: 24),
+                    textStyle: AppTextStyle.subheadline.of(
+                      context,
+                      emphasized: true,
                     ),
-                    child: Text(l.bindWebDAV),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
+                  child: Text(l.bindWebDAV),
                 ),
               )
             else ...[
