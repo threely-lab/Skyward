@@ -193,21 +193,23 @@ class _FactGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const gap = 10.0;
-    // A list gives its children unbounded height, so stretch would leave
-    // these tiles with infinite constraints and swallow the rows below. Give
-    // each pair a fixed height instead: equal sizes without stretch.
+    const gap = 12.0;
+    // IntrinsicHeight gives each row a bounded height, so the two tiles can
+    // stretch to match without eating the rows below in a scrolling list.
     return Column(
       spacing: gap,
       children: [
         for (var i = 0; i < facts.length; i += 2)
-          Row(
-            children: [
-              for (final fact in facts.skip(i).take(2))
-                Expanded(
-                  child: SizedBox(height: 96, child: _FactCard(fact: fact)),
-                ),
-            ],
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final fact in facts.skip(i).take(2))
+                  Expanded(child: _FactCard(fact: fact)),
+                if (facts.skip(i).take(2).length == 1)
+                  const Expanded(child: SizedBox()),
+              ],
+            ),
           ),
       ],
     );
@@ -222,10 +224,10 @@ class _FactCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(16),
       decoration: ShapeDecoration(
         color: SurfaceLevel.card.colorOf(context.colorScheme),
-        shape: AppShape.lg,
+        shape: AppShape.xl,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
