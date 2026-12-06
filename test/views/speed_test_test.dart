@@ -25,12 +25,14 @@ void main() {
 
   const viewports = [
     (size: Size(390, 844), top: 47.0, bottom: 34.0, locale: Locale('zh', 'CN')),
+    (size: Size(390, 844), top: 24.0, bottom: 0.0, locale: Locale('zh', 'CN')),
     (size: Size(360, 740), top: 24.0, bottom: 24.0, locale: Locale('en')),
     (size: Size(412, 915), top: 32.0, bottom: 24.0, locale: Locale('zh', 'CN')),
   ];
 
   for (final viewport in viewports) {
-    testWidgets('${viewport.size} keeps the gauge below the bar and the '
+    testWidgets('${viewport.size} with ${viewport.bottom} dp bottom inset '
+        'keeps the gauge below the bar and the '
         'scenario card beside the action in every run state', (tester) async {
       tester.view
         ..physicalSize = viewport.size
@@ -89,7 +91,7 @@ void main() {
         expect(button.height, closeTo(56, 0.01));
         expect(
           button.bottom,
-          closeTo(viewport.size.height - viewport.bottom - 8, 0.01),
+          closeTo(viewport.size.height - viewport.bottom - 24, 0.01),
         );
         expect(
           button.top - scenarios.bottom,

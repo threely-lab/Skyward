@@ -165,7 +165,7 @@ class _SpeedTestViewState extends ConsumerState<SpeedTestView> {
           16,
           context.appBarInset + 12,
           16,
-          8 + context.bottomInset,
+          24 + context.bottomInset,
         ),
         child: Column(
           children: [
