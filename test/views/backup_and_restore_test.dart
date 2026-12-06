@@ -85,13 +85,14 @@ void main() {
   }
 
   Future<void> pumpPage(WidgetTester tester) async {
+    final connection = _offlineController();
+    addTearDown(connection.dispose);
+    await connection.update(container.read(davSettingProvider));
     sizeView(tester);
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: TestApp(
-          child: BackupAndRestore(connection: _offlineController()),
-        ),
+        child: TestApp(child: BackupAndRestore(connection: connection)),
       ),
     );
     await tester.pumpAndSettle();
@@ -243,6 +244,15 @@ void main() {
         }
         await pumpPage(tester);
 
+        if (action == 'Download & restore') {
+          expect(find.text('Connected'), findsOneWidget);
+          expect(
+            tester
+                .widget<TonalButton>(find.widgetWithText(TonalButton, action))
+                .onPressed,
+            isNotNull,
+          );
+        }
         await tester.tap(find.text(action));
         await tester.pumpAndSettle();
 
