@@ -202,6 +202,7 @@ class _FactGrid extends StatelessWidget {
         for (var i = 0; i < facts.length; i += 2)
           IntrinsicHeight(
             child: Row(
+              spacing: gap,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 for (final fact in facts.skip(i).take(2))
