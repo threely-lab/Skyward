@@ -194,17 +194,19 @@ class _FactGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const gap = 10.0;
-    // Pair the facts and stretch each pair: a one-line status card and a
-    // two-line version card must read as the same-sized tile.
+    // A list gives its children unbounded height, so stretch would leave
+    // these tiles with infinite constraints and swallow the rows below. Give
+    // each pair a fixed height instead: equal sizes without stretch.
     return Column(
       spacing: gap,
       children: [
         for (var i = 0; i < facts.length; i += 2)
           Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               for (final fact in facts.skip(i).take(2))
-                Expanded(child: _FactCard(fact: fact)),
+                Expanded(
+                  child: SizedBox(height: 96, child: _FactCard(fact: fact)),
+                ),
             ],
           ),
       ],
