@@ -160,31 +160,39 @@ class _SpeedTestViewState extends ConsumerState<SpeedTestView> {
         : SpeedColors.accent;
 
     final body = Padding(
-      padding: EdgeInsets.fromLTRB(16, 8, 16, 8 + context.bottomInset),
+      // The body runs under the floating bar: start below it, then let the
+      // gauge card take whatever height the phone has to spare.
+      padding: EdgeInsets.fromLTRB(
+        16,
+        context.appBarInset + 12,
+        16,
+        8 + context.bottomInset,
+      ),
       child: Column(
         children: [
-          _GaugeCard(
-            value: gaugeValue,
-            color: gaugeColor,
-            running: running,
-            phase: gaugePhase,
-            done: run.state == _RunState.done,
-            result: result,
-            endpoint: speedTestCloudflare,
-            zh: zh,
-            down: down,
-            up: up,
-            downActive: running && phase == SpeedPhase.download,
-            upActive: running && phase == SpeedPhase.upload,
-            downBytes: result?.downloadBytes,
-            upBytes: result?.uploadBytes,
+          Expanded(
+            child: _GaugeCard(
+              value: gaugeValue,
+              color: gaugeColor,
+              running: running,
+              phase: gaugePhase,
+              done: run.state == _RunState.done,
+              result: result,
+              endpoint: speedTestCloudflare,
+              zh: zh,
+              down: down,
+              up: up,
+              downActive: running && phase == SpeedPhase.download,
+              upActive: running && phase == SpeedPhase.upload,
+              downBytes: result?.downloadBytes,
+              upBytes: result?.uploadBytes,
+            ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           _QualityIcons(result: result, zh: zh),
-          const Spacer(),
           if (run.error != null)
             Padding(
-              padding: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.only(top: 8),
               child: Text(
                 '${context.appLocalizations.speedTestFailed}: ${run.error}',
                 maxLines: 2,
@@ -193,6 +201,7 @@ class _SpeedTestViewState extends ConsumerState<SpeedTestView> {
                 style: SpeedType.label(context).copyWith(color: cs.error),
               ),
             ),
+          const SizedBox(height: 12),
           _StartButton(
             state: run.state,
             onStart: _start,
@@ -278,8 +287,11 @@ class _GaugeCard extends StatelessWidget {
         shape: AppShape.xl,
       ),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
         child: Column(
+          // Spare height on a tall phone becomes air between the sections
+          // instead of one dead gap above the start button.
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             _Gauge(
               value: value,
