@@ -303,17 +303,6 @@ void main() {
       expect(container.read(patchClashConfigProvider).tun.mtu, 9000);
     });
 
-    testWidgets('an excessive MTU offers an inline restore', (tester) async {
-      await pumpItem(tester, items().first);
-      final l = currentAppLocalizations;
-
-      expect(find.text(l.mtuFarAboveHint), findsOneWidget);
-      await tester.tap(find.text(l.restoreDefault));
-      await tester.pumpAndSettle();
-
-      expect(container.read(patchClashConfigProvider).tun.mtu, defaultTunMtu);
-    });
-
     test('keep-alive rows stay off Android and the mark is Linux only', () {
       expect(outboundItems(isDesktop: false, isLinux: false), isEmpty);
       expect(outboundItems(isDesktop: true, isLinux: false), hasLength(3));

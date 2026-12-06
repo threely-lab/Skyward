@@ -8,7 +8,6 @@ import 'package:skyward/l10n/l10n.dart';
 import 'package:skyward/models/models.dart';
 import 'package:skyward/providers/action.dart';
 import 'package:skyward/providers/config.dart';
-import 'package:skyward/ui/icons/icons.dart';
 import 'package:skyward/views/access.dart';
 import 'package:skyward/views/config/override.dart';
 import 'package:skyward/views/config/tun.dart';
@@ -510,54 +509,11 @@ class _MtuItem extends ConsumerWidget {
     final hintColor = outOfSuggested
         ? colorScheme.warning
         : colorScheme.onSurfaceVariant;
-    // Above the suggested ceiling the tunnel starts dropping packets, so the
-    // row carries the fix next to the complaint instead of a dialog away.
-    final tooHigh = value > _suggestedMax;
-    void restoreDefault() => ref
-        .read(patchClashConfigProvider.notifier)
-        .update((state) => state.copyWith.tun(mtu: defaultTunMtu));
-    // The warning is a detail of this row, not another section: it stays
-    // inside the same card, inset from the edges like the reference.
-    final warning = Padding(
-      padding: const EdgeInsets.only(top: 12, bottom: 4),
-      child: DecoratedBox(
-        decoration: ShapeDecoration(
-          color: colorScheme.errorContainer,
-          shape: AppShape.md,
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  appLocalizations.mtuFarAboveHint,
-                  style: AppTextStyle.caption1
-                      .of(context)
-                      .copyWith(color: colorScheme.onErrorContainer),
-                ),
-              ),
-              const SizedBox(width: 12),
-              TonalButton(
-                label: appLocalizations.restoreDefault,
-                onPressed: restoreDefault,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
     return ListItem.input(
       title: const Text('MTU'),
-      subtitle: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            appLocalizations.mtuRangeHint,
-            style: AppTextStyle.caption1.of(context).copyWith(color: hintColor),
-          ),
-          if (tooHigh) warning,
-        ],
+      subtitle: Text(
+        appLocalizations.mtuRangeHint,
+        style: AppTextStyle.caption1.of(context).copyWith(color: hintColor),
       ),
       dialogTitle: 'MTU',
       value: '$value',
@@ -951,73 +907,47 @@ class _NetworkListViewState extends ConsumerState<NetworkListView> {
   }
 }
 
-class _AdvancedSection extends StatefulWidget {
+class _AdvancedSection extends StatelessWidget {
   const _AdvancedSection({required this.children});
 
   final List<Widget> children;
 
   @override
-  State<_AdvancedSection> createState() => _AdvancedSectionState();
-}
-
-class _AdvancedSectionState extends State<_AdvancedSection> {
-  var _open = false;
-
-  @override
   Widget build(BuildContext context) {
     final appLocalizations = context.appLocalizations;
     final colorScheme = context.colorScheme;
-    // A section title, not a card: the rows it reveals share one card below.
+    // A standing section title, not disclosure: the rows below are always
+    // visible and share one card, as on every other settings section.
     return Column(
       children: [
         Padding(
           padding: listHeaderPaddingOf(context),
-          child: Row(
-            children: [
-              DecoratedBox(
-                decoration: ShapeDecoration(
-                  color: context.raisedSurfaceLevel.colorOf(colorScheme),
-                  shape: AppShape.full,
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 3,
+          child: DecoratedBox(
+            decoration: ShapeDecoration(
+              color: context.raisedSurfaceLevel.colorOf(colorScheme),
+              shape: AppShape.full,
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 6,
+                children: [
+                  Text(
+                    appLocalizations.advanced,
+                    style: context.listCaptionStyle,
                   ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    spacing: 6,
-                    children: [
-                      Text(
-                        appLocalizations.advanced,
-                        style: context.listCaptionStyle,
-                      ),
-                      TonalChip(
-                        label: appLocalizations.advancedHint,
-                        color: colorScheme.errorContainer,
-                        foregroundColor: colorScheme.onErrorContainer,
-                      ),
-                    ],
+                  TonalChip(
+                    label: appLocalizations.advancedHint,
+                    color: colorScheme.errorContainer,
+                    foregroundColor: colorScheme.onErrorContainer,
                   ),
-                ),
+                ],
               ),
-              const Spacer(),
-              GestureDetector(
-                onTap: () => setState(() => _open = !_open),
-                behavior: HitTestBehavior.opaque,
-                child: Padding(
-                  padding: const EdgeInsets.all(6),
-                  child: AnimatedRotation(
-                    duration: const Duration(milliseconds: 150),
-                    turns: _open ? 0.5 : 0,
-                    child: const GlyphIcon(AppGlyphs.chevronDown, size: 20),
-                  ),
-                ),
-              ),
-            ],
+            ),
           ),
         ),
-        if (_open) generateGroup(widget.children),
+        generateGroup(children),
       ],
     );
   }
