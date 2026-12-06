@@ -255,15 +255,28 @@ class TunStackItem extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final options = ConfigOptionsItem<TunStack>(
-      title: (l) => l.stackMode,
-      subtitle: (l) => l.stackModeShortDesc,
+    final appLocalizations = context.appLocalizations;
+    // The restart tag belongs to the row it describes, not to the gap above
+    // it: a floating label reads as a separate section rather than as a hint.
+    return ListItem<TunStack>.options(
+      title: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 6,
+        children: [
+          Text(appLocalizations.stackMode),
+          _RestartBadge(label: appLocalizations.restartTag),
+        ],
+      ),
+      subtitle: Text(appLocalizations.stackModeShortDesc),
       options: TunStack.values,
+      value: ref.watch(
+        patchClashConfigProvider.select((state) => state.tun.stack),
+      ),
       textBuilder: (stack) => stack.name,
-      selector: patchClashConfigProvider.select((state) => state.tun.stack),
-      onChanged: _tunWriter((state, value) => state.copyWith.tun(stack: value)),
+      onChanged: (value) => ref
+          .read(patchClashConfigProvider.notifier)
+          .update((state) => state.copyWith.tun(stack: value)),
     );
-    return _RestartTagged(child: options);
   }
 }
 
@@ -285,27 +298,29 @@ class WebrtcGuardItem extends ConsumerWidget {
     void select(WebrtcGuard value) => ref
         .read(appSettingProvider.notifier)
         .update((state) => state.copyWith(webrtcGuard: value));
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 12,
-      children: [
-        ListItem(
-          title: Text(appLocalizations.webrtcGuard),
-          subtitle: Text(appLocalizations.webrtcGuardShortDesc),
-        ),
-        SegmentedControl<WebrtcGuard>(
-          segments: [
-            for (final guard in WebrtcGuard.values)
-              (guard, _guardLabel(appLocalizations, guard)),
-          ],
-          value: current,
-          onChanged: select,
-        ),
-        Text(
-          _guardDesc(appLocalizations, current),
-          style: AppTextStyle.caption1.of(context),
-        ),
-      ],
+    // The title, the choices and the explanation are one thought, so they
+    // share one card; three separate surfaces make them read as three rows.
+    return ListItem(
+      title: Text(appLocalizations.webrtcGuard),
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 12,
+        children: [
+          Text(appLocalizations.webrtcGuardShortDesc),
+          SegmentedControl<WebrtcGuard>(
+            segments: [
+              for (final guard in WebrtcGuard.values)
+                (guard, _guardLabel(appLocalizations, guard)),
+            ],
+            value: current,
+            onChanged: select,
+          ),
+          Text(
+            _guardDesc(appLocalizations, current),
+            style: AppTextStyle.caption1.of(context),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -501,11 +516,48 @@ class _MtuItem extends ConsumerWidget {
     void restoreDefault() => ref
         .read(patchClashConfigProvider.notifier)
         .update((state) => state.copyWith.tun(mtu: defaultTunMtu));
-    final input = ListItem.input(
+    // The warning is a detail of this row, not another section: it stays
+    // inside the same card, inset from the edges like the reference.
+    final warning = Padding(
+      padding: const EdgeInsets.only(top: 12, bottom: 4),
+      child: DecoratedBox(
+        decoration: ShapeDecoration(
+          color: colorScheme.errorContainer,
+          shape: AppShape.md,
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  appLocalizations.mtuFarAboveHint,
+                  style: AppTextStyle.caption1
+                      .of(context)
+                      .copyWith(color: colorScheme.onErrorContainer),
+                ),
+              ),
+              const SizedBox(width: 12),
+              TonalButton(
+                label: appLocalizations.restoreDefault,
+                onPressed: restoreDefault,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    return ListItem.input(
       title: const Text('MTU'),
-      subtitle: Text(
-        appLocalizations.mtuRangeHint,
-        style: AppTextStyle.caption1.of(context).copyWith(color: hintColor),
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            appLocalizations.mtuRangeHint,
+            style: AppTextStyle.caption1.of(context).copyWith(color: hintColor),
+          ),
+          if (tooHigh) warning,
+        ],
       ),
       dialogTitle: 'MTU',
       value: '$value',
@@ -536,47 +588,6 @@ class _MtuItem extends ConsumerWidget {
             );
       },
     );
-    return _RestartTagged(
-      child: tooHigh
-          ? Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                input,
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                  child: DecoratedBox(
-                    decoration: ShapeDecoration(
-                      color: colorScheme.errorContainer,
-                      shape: AppShape.md,
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              appLocalizations.mtuFarAboveHint,
-                              style: AppTextStyle.caption1
-                                  .of(context)
-                                  .copyWith(
-                                    color: colorScheme.onErrorContainer,
-                                  ),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          TonalButton(
-                            label: appLocalizations.restoreDefault,
-                            onPressed: restoreDefault,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            )
-          : input,
-    );
   }
 }
 
@@ -586,55 +597,30 @@ List<Widget> tunItems({required bool isMipsStack}) {
   return [
     const _MtuItem(),
     if (isMipsStack)
-      _RestartTagged(
-        child: ConfigOptionsItem<String>(
-          title: (l) => l.congestionController,
-          options: congestionControllers,
-          textBuilder: (value) => value,
-          selector: patchClashConfigProvider.select(
-            (state) => state.tun.congestionController,
-          ),
-          onChanged: _tunWriter(
-            (state, value) => state.copyWith.tun(congestionController: value),
-          ),
+      ConfigOptionsItem<String>(
+        title: (l) => l.congestionController,
+        options: congestionControllers,
+        textBuilder: (value) => value,
+        selector: patchClashConfigProvider.select(
+          (state) => state.tun.congestionController,
+        ),
+        onChanged: _tunWriter(
+          (state, value) => state.copyWith.tun(congestionController: value),
         ),
       ),
     const RouteAddressItem(),
-    _RestartTagged(
-      child: ConfigListEditItem(
-        title: (l) => l.routeExcludeAddress,
-        itemMaxLength: TextInputLimits.cidr,
-        itemValidator: validateCidr,
-        selector: patchClashConfigProvider.select(
-          (state) => state.tun.routeExcludeAddress,
-        ),
-        onChanged: _tunWriter(
-          (state, value) => state.copyWith.tun(routeExcludeAddress: value),
-        ),
+    ConfigListEditItem(
+      title: (l) => l.routeExcludeAddress,
+      itemMaxLength: TextInputLimits.cidr,
+      itemValidator: validateCidr,
+      selector: patchClashConfigProvider.select(
+        (state) => state.tun.routeExcludeAddress,
+      ),
+      onChanged: _tunWriter(
+        (state, value) => state.copyWith.tun(routeExcludeAddress: value),
       ),
     ),
   ];
-}
-
-class _RestartTagged extends StatelessWidget {
-  const _RestartTagged({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final appLocalizations = context.appLocalizations;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(left: 16, bottom: 4),
-          child: _RestartBadge(label: appLocalizations.restartTag),
-        ),
-        child,
-      ],
-    );
-  }
 }
 
 class _RestartBadge extends StatelessWidget {
@@ -945,7 +931,6 @@ class _NetworkListViewState extends ConsumerState<NetworkListView> {
         generateSection(
           title: appLocalizations.privacy,
           items: const [WebrtcGuardItem()],
-          footer: appLocalizations.webrtcGuardDesc,
         ),
         _AdvancedSection(
           children: [
@@ -982,31 +967,57 @@ class _AdvancedSectionState extends State<_AdvancedSection> {
   Widget build(BuildContext context) {
     final appLocalizations = context.appLocalizations;
     final colorScheme = context.colorScheme;
-    // The warning sits on the header line, as a tag, so it stays visible while
-    // the section is folded; the rows themselves join the same card below.
-    return generateSection(
-      items: [
-        ListItem(
-          title: Row(
-            mainAxisSize: MainAxisSize.min,
-            spacing: 8,
+    // A section title, not a card: the rows it reveals share one card below.
+    return Column(
+      children: [
+        Padding(
+          padding: listHeaderPaddingOf(context),
+          child: Row(
             children: [
-              Flexible(child: Text(appLocalizations.advanced)),
-              TonalChip(
-                label: appLocalizations.advancedHint,
-                color: colorScheme.errorContainer,
-                foregroundColor: colorScheme.onErrorContainer,
+              DecoratedBox(
+                decoration: ShapeDecoration(
+                  color: context.raisedSurfaceLevel.colorOf(colorScheme),
+                  shape: AppShape.full,
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 3,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: 6,
+                    children: [
+                      Text(
+                        appLocalizations.advanced,
+                        style: context.listCaptionStyle,
+                      ),
+                      TonalChip(
+                        label: appLocalizations.advancedHint,
+                        color: colorScheme.errorContainer,
+                        foregroundColor: colorScheme.onErrorContainer,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const Spacer(),
+              GestureDetector(
+                onTap: () => setState(() => _open = !_open),
+                behavior: HitTestBehavior.opaque,
+                child: Padding(
+                  padding: const EdgeInsets.all(6),
+                  child: AnimatedRotation(
+                    duration: const Duration(milliseconds: 150),
+                    turns: _open ? 0.5 : 0,
+                    child: const GlyphIcon(AppGlyphs.chevronDown, size: 20),
+                  ),
+                ),
               ),
             ],
           ),
-          trailing: AnimatedRotation(
-            duration: const Duration(milliseconds: 150),
-            turns: _open ? 0.5 : 0,
-            child: const GlyphIcon(AppGlyphs.chevronDown, size: 20),
-          ),
-          onTap: () => setState(() => _open = !_open),
         ),
-        if (_open) ...widget.children,
+        if (_open) generateGroup(widget.children),
       ],
     );
   }
