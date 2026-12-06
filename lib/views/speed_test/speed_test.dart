@@ -404,11 +404,16 @@ class _Step extends StatelessWidget {
                   ),
                 ),
               const SizedBox(width: 5),
-              Text(
-                label,
-                style: AppTextStyle.caption1
-                    .of(context)
-                    .copyWith(color: textColor),
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    label,
+                    style: AppTextStyle.caption1
+                        .of(context)
+                        .copyWith(color: textColor),
+                  ),
+                ),
               ),
             ],
           ),
@@ -698,8 +703,14 @@ class _ReadoutCard extends StatelessWidget {
               children: [
                 GlyphIcon(icon, color: SpeedColors.accent, size: 15),
                 const SizedBox(width: 5),
-                Text(label, style: SpeedType.headline(context)),
-                const Spacer(),
+                Expanded(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(label, style: SpeedType.headline(context)),
+                  ),
+                ),
+                const SizedBox(width: 6),
                 Text(
                   context.appLocalizations.speedTestMbps,
                   style: SpeedType.small(context),
