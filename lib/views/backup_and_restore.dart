@@ -238,6 +238,7 @@ class _BackupAndRestoreState extends ConsumerState<BackupAndRestore> {
     // A page reached from the tools list, so it wears the same bar as every
     // other one: the title sits in the bar, not as a heading in the body.
     return CommonScaffold(
+      rowSeparators: false,
       isLoading: isLoading,
       title: l.backupAndRestore,
       body: ListView(
