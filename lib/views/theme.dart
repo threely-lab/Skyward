@@ -685,149 +685,158 @@ class _TextScaleCardState extends ConsumerState<TextScaleCard> {
     final level = context.raisedSurfaceLevel;
     final divisions = ((maxTextScale - minTextScale) / TextScaleCard._step)
         .round();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: Column(
-            spacing: 8,
-            children: [
-              SegmentedControl<bool>(
-                segments: [
-                  (false, appLocalizations.followSystem),
-                  (true, appLocalizations.custom),
-                ],
-                value: textScale.enable,
-                onChanged: (value) =>
-                    _update((state) => state.copyWith(enable: value)),
-              ),
-              Container(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-                decoration: ShapeDecoration(
-                  color: level.colorOf(colorScheme),
-                  shape: AppShape.lg,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+    // One card with the font row above: the mode pill used to float between
+    // that row's card and the preview's own card, so the section read as
+    // three separate pieces.
+    final position = ItemPositionProvider.of(context)?.position;
+    final isStart = [
+      ItemPosition.start,
+      ItemPosition.startAndEnd,
+    ].contains(position);
+    final isEnd = [
+      ItemPosition.end,
+      ItemPosition.startAndEnd,
+    ].contains(position);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+      decoration: ShapeDecoration(
+        color: level.colorOf(colorScheme),
+        shape: AppShape.of(
+          AppRadius.vertical(
+            top: isStart ? AppCorner.xl : AppCorner.none,
+            bottom: isEnd ? AppCorner.xl : AppCorner.none,
+          ),
+        ),
+      ),
+      child: SurfaceScope(
+        level: level,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 12,
+          children: [
+            SegmentedControl<bool>(
+              segments: [
+                (false, appLocalizations.followSystem),
+                (true, appLocalizations.custom),
+              ],
+              value: textScale.enable,
+              onChanged: (value) =>
+                  _update((state) => state.copyWith(enable: value)),
+            ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 12,
                   children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      spacing: 12,
-                      children: [
-                        Expanded(
-                          child: AnimatedSize(
-                            duration: const Duration(milliseconds: 200),
-                            curve: Curves.easeOutCubic,
-                            alignment: Alignment.topLeft,
-                            child: MediaQuery(
-                              data: MediaQuery.of(
-                                context,
-                              ).copyWith(textScaler: TextScaler.linear(scale)),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                spacing: 4,
-                                children: [
-                                  Text(
-                                    'Aa',
-                                    style: AppTextStyle.title3.of(context),
-                                  ),
-                                  Text(
-                                    appLocalizations.textScalePreview,
-                                    style: AppTextStyle.subheadline
-                                        .of(context)
-                                        .copyWith(
-                                          color: colorScheme.onSurfaceVariant,
-                                        ),
-                                  ),
-                                ],
+                    Expanded(
+                      child: AnimatedSize(
+                        duration: const Duration(milliseconds: 200),
+                        curve: Curves.easeOutCubic,
+                        alignment: Alignment.topLeft,
+                        child: MediaQuery(
+                          data: MediaQuery.of(
+                            context,
+                          ).copyWith(textScaler: TextScaler.linear(scale)),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            spacing: 4,
+                            children: [
+                              Text(
+                                'Aa',
+                                style: AppTextStyle.title3.of(context),
                               ),
-                            ),
+                              Text(
+                                appLocalizations.textScalePreview,
+                                style: AppTextStyle.subheadline
+                                    .of(context)
+                                    .copyWith(
+                                      color: colorScheme.onSurfaceVariant,
+                                    ),
+                              ),
+                            ],
                           ),
                         ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 4,
-                          ),
-                          decoration: ShapeDecoration(
-                            color: level.next.colorOf(colorScheme),
-                            shape: AppShape.full,
-                          ),
-                          child: Text(
-                            percent,
-                            style: AppTextStyle.subheadline
-                                .of(context, emphasized: true)
-                                .copyWith(
-                                  color: colorScheme.onSurfaceVariant,
-                                  fontFeatures: const [
-                                    FontFeature.tabularFigures(),
-                                  ],
-                                ),
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
-                    const SizedBox(height: 8),
-                    MediaQuery.withNoTextScaling(
-                      child: Row(
-                        spacing: 12,
-                        children: [
-                          ExcludeSemantics(
-                            child: Text(
-                              'A',
-                              style: AppTextStyle.footnote
-                                  .of(context)
-                                  .copyWith(
-                                    color: colorScheme.onSurfaceVariant,
-                                  ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: ShapeDecoration(
+                        color: level.next.colorOf(colorScheme),
+                        shape: AppShape.full,
+                      ),
+                      child: Text(
+                        percent,
+                        style: AppTextStyle.subheadline
+                            .of(context, emphasized: true)
+                            .copyWith(
+                              color: colorScheme.onSurfaceVariant,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
                             ),
-                          ),
-                          Expanded(
-                            child: SliderTheme(
-                              data: SliderDefaultsM3(context),
-                              child: Slider(
-                                key: const ValueKey('textScaleSlider'),
-                                padding: EdgeInsets.zero,
-                                min: minTextScale,
-                                max: maxTextScale,
-                                divisions: divisions,
-                                value: scale,
-                                label: percent,
-                                onChanged: textScale.enable
-                                    ? (value) => setState(() => _draft = value)
-                                    : null,
-                                onChangeEnd: (value) => _update(
-                                  (state) => state.copyWith(scale: value),
-                                ),
-                              ),
-                            ),
-                          ),
-                          ExcludeSemantics(
-                            child: Text(
-                              'A',
-                              style: AppTextStyle.title2
-                                  .of(context)
-                                  .copyWith(
-                                    color: colorScheme.onSurfaceVariant,
-                                  ),
-                            ),
-                          ),
-                          if (textScale.enable && textScale.scale != 1)
-                            _ResetButton(
-                              onPressed: () =>
-                                  _update((state) => state.copyWith(scale: 1)),
-                            ),
-                        ],
                       ),
                     ),
                   ],
                 ),
-              ),
-            ],
-          ),
+                const SizedBox(height: 8),
+                MediaQuery.withNoTextScaling(
+                  child: Row(
+                    spacing: 12,
+                    children: [
+                      ExcludeSemantics(
+                        child: Text(
+                          'A',
+                          style: AppTextStyle.footnote
+                              .of(context)
+                              .copyWith(color: colorScheme.onSurfaceVariant),
+                        ),
+                      ),
+                      Expanded(
+                        child: SliderTheme(
+                          data: SliderDefaultsM3(context),
+                          child: Slider(
+                            key: const ValueKey('textScaleSlider'),
+                            padding: EdgeInsets.zero,
+                            min: minTextScale,
+                            max: maxTextScale,
+                            divisions: divisions,
+                            value: scale,
+                            label: percent,
+                            onChanged: textScale.enable
+                                ? (value) => setState(() => _draft = value)
+                                : null,
+                            onChangeEnd: (value) => _update(
+                              (state) => state.copyWith(scale: value),
+                            ),
+                          ),
+                        ),
+                      ),
+                      ExcludeSemantics(
+                        child: Text(
+                          'A',
+                          style: AppTextStyle.title2
+                              .of(context)
+                              .copyWith(color: colorScheme.onSurfaceVariant),
+                        ),
+                      ),
+                      if (textScale.enable && textScale.scale != 1)
+                        _ResetButton(
+                          onPressed: () =>
+                              _update((state) => state.copyWith(scale: 1)),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
 }
