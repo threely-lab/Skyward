@@ -14,10 +14,13 @@ import 'package:skyward/providers/config.dart';
 import 'package:skyward/state.dart';
 import 'package:skyward/ui/icons/icons.dart';
 import 'package:skyward/ui/ui.dart';
-import 'package:skyward/widgets/config_item.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' hide context;
+
+/// A section heading clears the card above it by 20 dp once [ListHeader] has
+/// taken its own line-height overhang out of the top inset.
+const _headerPadding = EdgeInsets.only(left: 16, right: 16, top: 32, bottom: 8);
 
 /// A data backup center, not two buttons.
 ///
@@ -252,6 +255,9 @@ class _BackupAndRestoreState extends ConsumerState<BackupAndRestore> {
           bottom: 16 + context.bottomInset,
         ),
         children: [
+          // Every section follows the same rhythm: a heading outside the
+          // card, then one card holding the description and the rows.
+          ListHeader(title: l.remote, padding: _headerPadding),
           _WebDavCard(
             dav: dav,
             connectivity: _davConnection.value,
@@ -272,44 +278,80 @@ class _BackupAndRestoreState extends ConsumerState<BackupAndRestore> {
               ref.read(davSettingProvider.notifier).update((_) => null);
             },
           ),
-          // A heading outside the card, with both actions in the card below:
-          // the same shape as every other section on the settings pages.
-          generateSection(
-            title: l.localStorage,
-            footer: l.localBackupDesc,
-            items: [
-              ListItem(
-                leading: const IconWell(AppGlyphs.export),
-                onTap: () => _showCreateBackup(webdav: false),
-                title: Text(l.createFullBackup),
-                subtitle: Text(l.createBackupDesc),
-              ),
-              ListItem(
-                leading: const IconWell(AppGlyphs.importFile),
-                onTap: _restoreOnLocal,
-                title: Text(l.restoreBackup),
-                subtitle: Text(l.restoreBackupDesc),
-              ),
-            ],
-          ),
-          // Restore settings are ordinary settings rows, so they take the
-          // shared section shape instead of a card with a heading of its own.
-          generateSection(
-            title: l.restoreSettings,
-            items: [
-              ConfigOptionsItem<RestoreStrategy>(
-                title: (l) => l.restoreStrategy,
-                options: RestoreStrategy.values,
-                textBuilder: (strategy) => strategy.label,
-                selector: appSettingProvider.select(
-                  (state) => state.restoreStrategy,
+          ListHeader(title: l.localStorage, padding: _headerPadding),
+          Material(
+            color: SurfaceLevel.card.colorOf(context.colorScheme),
+            shape: AppShape.xl,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+                  child: Text(
+                    l.localBackupDesc,
+                    style: AppTextStyle.caption1
+                        .of(context)
+                        .copyWith(color: context.colorScheme.onSurfaceVariant),
+                  ),
                 ),
-                onChanged: (ref, value) => ref
+                generateGroup([
+                  ListItem(
+                    leading: const IconWell(
+                      AppGlyphs.export,
+                      side: 28,
+                      glyphSize: 20,
+                    ),
+                    horizontalTitleGap: 12,
+                    arrow: true,
+                    onTap: () => _showCreateBackup(webdav: false),
+                    title: Text(l.createFullBackup),
+                    subtitle: Text(l.createBackupDesc),
+                  ),
+                  ListItem(
+                    leading: const IconWell(
+                      AppGlyphs.importFile,
+                      side: 28,
+                      glyphSize: 20,
+                    ),
+                    horizontalTitleGap: 12,
+                    arrow: true,
+                    onTap: _restoreOnLocal,
+                    title: Text(l.restoreBackup),
+                    subtitle: Text(l.restoreBackupDesc),
+                  ),
+                ]),
+              ],
+            ),
+          ),
+          ListHeader(title: l.restoreSettings, padding: _headerPadding),
+          Material(
+            color: SurfaceLevel.card.colorOf(context.colorScheme),
+            shape: AppShape.xl,
+            child: generateGroup([
+              ListItem<RestoreStrategy>.options(
+                leading: const IconWell(
+                  AppGlyphs.sliders,
+                  side: 28,
+                  glyphSize: 20,
+                ),
+                horizontalTitleGap: 12,
+                title: Text(l.restoreStrategy),
+                options: RestoreStrategy.values,
+                value: ref.watch(
+                  appSettingProvider.select((state) => state.restoreStrategy),
+                ),
+                textBuilder: (strategy) => strategy.label,
+                onChanged: (value) => ref
                     .read(appSettingProvider.notifier)
                     .update((state) => state.copyWith(restoreStrategy: value)),
               ),
               ListItem(
-                leading: const IconWell(AppGlyphs.resources),
+                leading: const IconWell(
+                  AppGlyphs.resources,
+                  side: 28,
+                  glyphSize: 20,
+                ),
+                horizontalTitleGap: 12,
                 title: Text(l.backupScopeCurrent),
                 subtitle: Text(l.backupScopeAllDesc),
                 trailing: Text(
@@ -319,7 +361,7 @@ class _BackupAndRestoreState extends ConsumerState<BackupAndRestore> {
                       .copyWith(color: context.colorScheme.onSurfaceVariant),
                 ),
               ),
-            ],
+            ]),
           ),
         ],
       ),
@@ -354,8 +396,6 @@ class _WebDavCard extends StatelessWidget {
     final colorScheme = context.colorScheme;
     final bound = dav != null;
     final probing = bound && connectivity == null;
-    final ok = bound && connectivity == true;
-    final failed = bound && connectivity == false;
 
     final (String label, Color color) = switch ((bound, connectivity)) {
       (false, _) => (l.webdavNotBound, colorScheme.onSurfaceVariant),
@@ -367,58 +407,84 @@ class _WebDavCard extends StatelessWidget {
     // A Material ancestor is required: ListTile paints its ink on the nearest
     // Material, and a plain DecoratedBox would swallow the splash (and trip
     // Flutter's debug assertion).
+    final description = switch ((bound, connectivity)) {
+      (false, _) => l.webdavNotBoundDesc,
+      (true, true) || (true, null) => l.webdavBoundDescShort,
+      (true, false) => l.webdavConnectFailedDesc,
+    };
     return Material(
       color: SurfaceLevel.card.colorOf(colorScheme),
       shape: AppShape.xl,
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.symmetric(vertical: 16),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                const IconWell(AppGlyphs.cloudSync),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    l.remote,
-                    style: AppTextStyle.headline.of(context),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      description,
+                      style: AppTextStyle.caption1
+                          .of(context)
+                          .copyWith(color: colorScheme.onSurfaceVariant),
+                    ),
                   ),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 5,
+                  const SizedBox(width: 12),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: ShapeDecoration(
+                      color: color.withValues(alpha: 0.12),
+                      shape: AppShape.full,
+                    ),
+                    child: Text(
+                      label,
+                      style: AppTextStyle.caption2
+                          .of(context)
+                          .copyWith(color: color),
+                    ),
                   ),
-                  decoration: ShapeDecoration(
-                    color: color.withValues(alpha: 0.12),
-                    shape: AppShape.full,
-                  ),
-                  child: Text(
-                    label,
-                    style: AppTextStyle.caption2
-                        .of(context)
-                        .copyWith(color: color),
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
             const SizedBox(height: 12),
-            if (!bound) ...[
-              Text(
-                l.webdavNotBoundDesc,
-                style: AppTextStyle.caption1
-                    .of(context)
-                    .copyWith(color: colorScheme.onSurfaceVariant),
-              ),
-              const SizedBox(height: 16),
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: TonalButton(label: l.bindWebDAV, onPressed: onBind),
-              ),
-            ] else ...[
+            if (!bound)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: SizedBox(
+                  height: 48,
+                  child: OutlinedButton(
+                    onPressed: onBind,
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: colorScheme.primary,
+                      side: BorderSide(
+                        color: colorScheme.primary.withValues(alpha: 0.5),
+                      ),
+                      shape: AppShape.md,
+                      minimumSize: const Size.fromHeight(48),
+                      padding: EdgeInsets.zero,
+                      textStyle: AppTextStyle.subheadline.of(
+                        context,
+                        emphasized: true,
+                      ),
+                    ),
+                    child: Text(l.bindWebDAV),
+                  ),
+                ),
+              )
+            else ...[
               ListItem(
-                leading: const IconWell(AppGlyphs.cloudSync),
+                leading: const IconWell(
+                  AppGlyphs.cloudSync,
+                  side: 28,
+                  glyphSize: 20,
+                ),
+                horizontalTitleGap: 12,
                 title: Text(dav!.user),
                 subtitle: Text(
                   '${l.serverAddress}: ${_maskUri(dav!.uri)}',
@@ -427,57 +493,44 @@ class _WebDavCard extends StatelessWidget {
                 ),
                 trailing: TonalButton(label: l.edit, onPressed: onBind),
               ),
-              if (failed)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: Text(
-                    l.webdavConnectFailedDesc,
-                    style: AppTextStyle.caption1
-                        .of(context)
-                        .copyWith(color: colorScheme.destructive),
-                  ),
-                )
-              else if (ok)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: Text(
-                    l.webdavBoundDescShort,
-                    style: AppTextStyle.caption1
-                        .of(context)
-                        .copyWith(color: colorScheme.onSurfaceVariant),
-                  ),
+              const SizedBox(height: 8),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: TonalButton(
+                        label: l.testConnection,
+                        onPressed: probing ? null : onTest,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: TonalButton(
+                        label: l.uploadBackup,
+                        onPressed: probing ? null : onUpload,
+                      ),
+                    ),
+                  ],
                 ),
-              Row(
-                children: [
-                  Expanded(
-                    child: TonalButton(
-                      label: l.testConnection,
-                      onPressed: probing ? null : onTest,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: TonalButton(
-                      label: l.uploadBackup,
-                      onPressed: probing ? null : onUpload,
-                    ),
-                  ),
-                ],
               ),
               const SizedBox(height: 8),
-              Row(
-                children: [
-                  Expanded(
-                    child: TonalButton(
-                      label: l.downloadRestore,
-                      onPressed: probing ? null : onBrowse,
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: TonalButton(
+                        label: l.downloadRestore,
+                        onPressed: probing ? null : onBrowse,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: TonalButton(label: l.unbind, onPressed: onUnbind),
-                  ),
-                ],
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: TonalButton(label: l.unbind, onPressed: onUnbind),
+                    ),
+                  ],
+                ),
               ),
             ],
           ],
