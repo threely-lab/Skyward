@@ -59,85 +59,14 @@ class OutboundModeSelector extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final choices = _watchChoices(ref);
-    final mode = choices.selected;
-    final colors = DashboardColors.of(context);
-    final colorScheme = context.colorScheme;
-    final style = AppTextStyle.footnote
-        .of(context)
-        .copyWith(fontWeight: DashboardWeight.value);
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: ShapeDecoration(color: colors.tone, shape: AppShape.all(26)),
-      child: Row(
-        children: [
-          for (final item in choices.items)
-            Expanded(
-              child: Semantics(
-                button: true,
-                selected: item == mode,
-                inMutuallyExclusiveGroup: true,
-                label: _labelOf(context, item),
-                excludeSemantics: true,
-                child: Container(
-                  decoration: item == mode
-                      ? ShapeDecoration(
-                          color: colors.tone2,
-                          shape: AppShape.all(22),
-                        )
-                      : null,
-                  child: Material(
-                    type: MaterialType.transparency,
-                    child: InkWell(
-                      customBorder: AppShape.all(22),
-                      splashFactory: NoSplash.splashFactory,
-                      highlightColor: Colors.transparent,
-                      onTap: () => _changeMode(ref, item, mode),
-                      child: SizedBox(
-                        height: 46,
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          spacing: 6,
-                          children: [
-                            // Reference layout selection mark: a blue
-                            // check before the label, with the label
-                            // itself in blue bold, and no second glyph.
-                            if (item == mode)
-                              GlyphIcon(
-                                AppGlyphs.check,
-                                size: 16,
-                                color:
-                                    colorScheme.brightness == Brightness.light
-                                    ? colorScheme.primary
-                                    : colorScheme.onPrimaryContainer,
-                              ),
-                            Flexible(
-                              child: Text(
-                                _labelOf(context, item),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: style.copyWith(
-                                  color: item == mode
-                                      ? (colorScheme.brightness ==
-                                                Brightness.light
-                                            ? colorScheme.primary
-                                            : colorScheme.onPrimaryContainer)
-                                      : colorScheme.onSurfaceVariant,
-                                  fontWeight: item == mode
-                                      ? DashboardWeight.title
-                                      : DashboardWeight.value,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
+    // The same pill as the traffic page: the chosen segment is filled with
+    // the theme colour and carries no extra selection mark.
+    return SegmentedControl<Mode?>(
+      segments: [
+        for (final item in choices.items) (item, _labelOf(context, item)),
+      ],
+      value: choices.selected,
+      onChanged: (item) => _changeMode(ref, item, choices.selected),
     );
   }
 }
