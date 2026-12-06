@@ -353,7 +353,7 @@ class _SectionRule extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => const Padding(
-    padding: EdgeInsets.symmetric(vertical: 7),
+    padding: EdgeInsets.symmetric(vertical: 3),
     child: Divider(height: 1, color: SpeedColors.line),
   );
 }
