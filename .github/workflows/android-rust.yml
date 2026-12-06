@@ -287,13 +287,17 @@ jobs:
       - name: Get Flutter dependencies
         run: flutter pub get
 
-      - name: Verify speed test and dashboard controls
+      - name: Verify changed views
         run: |
           set -euo pipefail
           cp pubspec.yaml "$RUNNER_TEMP/speed-test-pubspec.yaml"
           trap 'cp "$RUNNER_TEMP/speed-test-pubspec.yaml" pubspec.yaml' EXIT
           yq -i '.hooks.user_defines.setup.build_assets = false | .hooks.user_defines.rust_api.build_assets = false' pubspec.yaml
-          flutter test test/views/speed_test_test.dart test/views/dashboard/outbound_mode_test.dart --reporter expanded
+          flutter test \
+            test/views/speed_test_test.dart \
+            test/views/dashboard/outbound_mode_test.dart \
+            test/views/backup_and_restore_test.dart \
+            --reporter expanded
 
       - name: Build arm64 APK (Rust core)
         env:

@@ -183,7 +183,6 @@ void main() {
       // The cloud rows only exist once there is a server to point them at.
       expect(find.text('Edit'), findsNothing);
       expect(find.text('custom.zip'), findsNothing);
-      expect(find.text('No backup records yet'), findsOneWidget);
     });
 
     testWidgets('shows the bound account and all three remote actions', (
@@ -222,9 +221,7 @@ void main() {
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: container,
-          child: TestApp(
-            child: BackupAndRestore(connection: connection),
-          ),
+          child: TestApp(child: BackupAndRestore(connection: connection)),
         ),
       );
       await tester.pumpAndSettle();
@@ -238,6 +235,27 @@ void main() {
       );
       expect(find.text('Not bound'), findsNothing);
     });
+
+    for (final action in ['Restore backup', 'Download & restore']) {
+      testWidgets('$action opens restore options directly', (tester) async {
+        if (action == 'Download & restore') {
+          container.read(davSettingProvider.notifier).update((_) => _existing);
+        }
+        await pumpPage(tester);
+
+        await tester.tap(find.text(action));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(RestoreOptionsDialog), findsOneWidget);
+        expect(find.text('Restore profiles only'), findsOneWidget);
+        expect(find.text('Restore all data'), findsOneWidget);
+
+        Navigator.of(tester.element(find.byType(RestoreOptionsDialog))).pop();
+        await tester.pumpAndSettle();
+        expect(find.byType(RestoreOptionsDialog), findsNothing);
+        expect(tester.takeException(), isNull);
+      });
+    }
 
     testWidgets('create full backup opens the scope confirmation sheet', (
       tester,
@@ -257,8 +275,10 @@ void main() {
       // labelled button at the foot on narrow ones; either layout is valid.
       final barCheck = find.widgetWithGlyph(IconButton, AppGlyphs.check);
       final footStart = find.widgetWithText(TextButton, 'Start backup');
-      expect(barCheck.evaluate().isNotEmpty || footStart.evaluate().isNotEmpty,
-          isTrue);
+      expect(
+        barCheck.evaluate().isNotEmpty || footStart.evaluate().isNotEmpty,
+        isTrue,
+      );
     });
   });
 

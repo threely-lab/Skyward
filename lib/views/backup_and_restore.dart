@@ -170,19 +170,6 @@ class _BackupAndRestoreState extends ConsumerState<BackupAndRestore> {
     );
   }
 
-  /// Restoring overwrites live data. Ask once, in plain language, before the
-  /// strategy sheet and the file picker appear.
-  Future<bool> _confirmRestore() async {
-    final l = context.appLocalizations;
-    final ok = await dialogs.showMessage(
-      title: l.restoreConfirmTitle,
-      message: TextSpan(text: l.restoreConfirmDesc),
-      confirmText: l.restore,
-      destructive: true,
-    );
-    return ok == true;
-  }
-
   Future<void> _backupOnWebDAV() async {
     final l = context.appLocalizations;
     final client = _davConnection.client;
@@ -200,7 +187,6 @@ class _BackupAndRestoreState extends ConsumerState<BackupAndRestore> {
   Future<void> _restoreOnWebDAV() async {
     final client = _davConnection.client;
     if (client == null) return;
-    if (!await _confirmRestore() || !mounted) return;
     final option = await _pickRestoreOption();
     if (option == null || !mounted) return;
     await _restore(option, (downloadPath) async {
@@ -225,7 +211,6 @@ class _BackupAndRestoreState extends ConsumerState<BackupAndRestore> {
   }
 
   Future<void> _restoreOnLocal() async {
-    if (!await _confirmRestore() || !mounted) return;
     final option = await _pickRestoreOption();
     if (option == null || !mounted) return;
     final file = await picker.pickerFile();
@@ -253,9 +238,6 @@ class _BackupAndRestoreState extends ConsumerState<BackupAndRestore> {
     // A page reached from the tools list, so it wears the same bar as every
     // other one: the title sits in the bar, not as a heading in the body.
     return CommonScaffold(
-      // Same row rhythm as the network page: sections separate their rows
-      // themselves instead of each card carrying a hand-drawn divider.
-      rowSeparators: true,
       isLoading: isLoading,
       title: l.backupAndRestore,
       body: ListView(
