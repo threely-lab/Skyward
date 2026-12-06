@@ -9,7 +9,6 @@ import 'package:skyward/providers/config.dart';
 import 'package:skyward/providers/core.dart';
 import 'package:skyward/state.dart';
 import 'package:skyward/views/config/dns_leak.dart';
-import 'package:skyward/views/page_large_title.dart';
 import 'package:skyward/ui/ui.dart';
 import 'package:skyward/widgets/widgets.dart';
 import 'package:material_ui/material_ui.dart';
@@ -110,7 +109,6 @@ class _DiagnosticsViewState extends ConsumerState<DiagnosticsView> {
     final appLocalizations = context.appLocalizations;
     final clashConfig = ref.watch(patchClashConfigProvider);
     final coreStatus = ref.watch(coreStatusProvider);
-    final statusBarTop = MediaQuery.paddingOf(context).top;
     final facts = <(String, String)>[
       (
         appLocalizations.coreVersion,
@@ -128,63 +126,21 @@ class _DiagnosticsViewState extends ConsumerState<DiagnosticsView> {
             : appLocalizations.disabled,
       ),
     ];
-    return CommonScaffold(
+    return BaseScaffold(
       title: appLocalizations.diagnostics,
-      largeTitle: true,
-      rowSeparators: false,
-      body: PageLargeTitle(
-        title: appLocalizations.diagnostics,
-        statusBarTop: statusBarTop,
-        subtitle: _StatusLine(status: coreStatus),
-        body: ListView(
-          padding: const EdgeInsets.symmetric(
-            horizontal: 16,
-          ).copyWith(bottom: 16 + context.bottomInset),
-          children: [
-            _OverviewCard(
-              version: 'v${globalState.packageInfo.labeledVersion}',
-            ),
-            const SizedBox(height: 12),
-            _FactGrid(facts: facts),
-            const SizedBox(height: 16),
-            const DnsLeakCheck(),
-          ],
+      body: ListView(
+        padding: const EdgeInsets.symmetric(horizontal: 16).copyWith(
+          top: context.cardTopPadding,
+          bottom: 16 + context.bottomInset,
         ),
+        children: [
+          _OverviewCard(version: 'v${globalState.packageInfo.labeledVersion}'),
+          const SizedBox(height: 12),
+          _FactGrid(facts: facts),
+          const SizedBox(height: 16),
+          const DnsLeakCheck(),
+        ],
       ),
-    );
-  }
-}
-
-class _StatusLine extends StatelessWidget {
-  const _StatusLine({required this.status});
-
-  final CoreStatus status;
-
-  @override
-  Widget build(BuildContext context) {
-    final appLocalizations = context.appLocalizations;
-    final connected = status == CoreStatus.connected;
-    final color = connected
-        ? const Color(0xFF1E9E62)
-        : context.colorScheme.onSurfaceVariant;
-    final text = switch (status) {
-      CoreStatus.connected => appLocalizations.connected,
-      CoreStatus.connecting => appLocalizations.connecting,
-      CoreStatus.disconnected => appLocalizations.disconnected,
-    };
-    return Row(
-      spacing: 8,
-      children: [
-        Container(
-          width: 8,
-          height: 8,
-          decoration: BoxDecoration(shape: BoxShape.circle, color: color),
-        ),
-        Text(
-          text,
-          style: AppTextStyle.subheadline.of(context).copyWith(color: color),
-        ),
-      ],
     );
   }
 }
@@ -238,47 +194,55 @@ class _FactGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const gap = 10.0;
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final width = (constraints.maxWidth - gap) / 2;
-        return Wrap(
-          spacing: gap,
-          runSpacing: gap,
-          children: [
-            for (final fact in facts)
-              SizedBox(
-                width: width,
-                child: Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: ShapeDecoration(
-                    color: SurfaceLevel.card.colorOf(context.colorScheme),
-                    shape: AppShape.lg,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        fact.$1,
-                        style: AppTextStyle.caption1
-                            .of(context)
-                            .copyWith(
-                              color: context.colorScheme.onSurfaceVariant,
-                            ),
-                      ),
-                      const SizedBox(height: 5),
-                      Text(
-                        fact.$2,
-                        style: AppTextStyle.subheadline.of(context),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-          ],
-        );
-      },
+    // Pair the facts and stretch each pair: a one-line status card and a
+    // two-line version card must read as the same-sized tile.
+    return Column(
+      spacing: gap,
+      children: [
+        for (var i = 0; i < facts.length; i += 2)
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final fact in facts.skip(i).take(2))
+                Expanded(child: _FactCard(fact: fact)),
+            ],
+          ),
+      ],
+    );
+  }
+}
+
+class _FactCard extends StatelessWidget {
+  const _FactCard({required this.fact});
+
+  final (String, String) fact;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: ShapeDecoration(
+        color: SurfaceLevel.card.colorOf(context.colorScheme),
+        shape: AppShape.lg,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            fact.$1,
+            style: AppTextStyle.caption1
+                .of(context)
+                .copyWith(color: context.colorScheme.onSurfaceVariant),
+          ),
+          const SizedBox(height: 5),
+          Text(
+            fact.$2,
+            style: AppTextStyle.subheadline.of(context),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
+      ),
     );
   }
 }
