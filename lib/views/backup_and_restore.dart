@@ -241,7 +241,9 @@ class _BackupAndRestoreState extends ConsumerState<BackupAndRestore> {
     // A page reached from the tools list, so it wears the same bar as every
     // other one: the title sits in the bar, not as a heading in the body.
     return CommonScaffold(
-      rowSeparators: false,
+      // Same row rhythm as the network page: sections separate their rows
+      // themselves instead of each card carrying a hand-drawn divider.
+      rowSeparators: true,
       isLoading: isLoading,
       title: l.backupAndRestore,
       body: ListView(
@@ -270,15 +272,28 @@ class _BackupAndRestoreState extends ConsumerState<BackupAndRestore> {
               ref.read(davSettingProvider.notifier).update((_) => null);
             },
           ),
-          const SizedBox(height: 16),
-          _LocalCard(
-            onBackup: () => _showCreateBackup(webdav: false),
-            onRestore: _restoreOnLocal,
+          // A heading outside the card, with both actions in the card below:
+          // the same shape as every other section on the settings pages.
+          generateSection(
+            title: l.localStorage,
+            footer: l.localBackupDesc,
+            items: [
+              ListItem(
+                leading: const IconWell(AppGlyphs.export),
+                onTap: () => _showCreateBackup(webdav: false),
+                title: Text(l.createFullBackup),
+                subtitle: Text(l.createBackupDesc),
+              ),
+              ListItem(
+                leading: const IconWell(AppGlyphs.importFile),
+                onTap: _restoreOnLocal,
+                title: Text(l.restoreBackup),
+                subtitle: Text(l.restoreBackupDesc),
+              ),
+            ],
           ),
-          const SizedBox(height: 16),
           // Restore settings are ordinary settings rows, so they take the
           // shared section shape instead of a card with a heading of its own.
-          // The section header brings its own gap above.
           generateSection(
             title: l.restoreSettings,
             items: [
@@ -306,7 +321,6 @@ class _BackupAndRestoreState extends ConsumerState<BackupAndRestore> {
               ),
             ],
           ),
-          const SizedBox(height: 16),
         ],
       ),
     );
@@ -483,58 +497,6 @@ String _maskUri(String uri) {
   return parsed.port == 0 || parsed.port == 80 || parsed.port == 443
       ? '$scheme$host'
       : '$scheme$host:${parsed.port}';
-}
-
-class _LocalCard extends StatelessWidget {
-  const _LocalCard({required this.onBackup, required this.onRestore});
-
-  final VoidCallback onBackup;
-  final VoidCallback onRestore;
-
-  @override
-  Widget build(BuildContext context) {
-    final l = context.appLocalizations;
-    return Material(
-      color: SurfaceLevel.card.colorOf(context.colorScheme),
-      shape: AppShape.xl,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(l.localStorage, style: AppTextStyle.headline.of(context)),
-            const SizedBox(height: 4),
-            Text(
-              l.localBackupDesc,
-              style: AppTextStyle.subheadline
-                  .of(context)
-                  .copyWith(color: context.colorScheme.onSurfaceVariant),
-            ),
-            const SizedBox(height: 8),
-            ListItem(
-              leading: const IconWell(AppGlyphs.export),
-              onTap: onBackup,
-              title: Text(l.createFullBackup),
-              subtitle: Text(l.createBackupDesc),
-              trailing: const GlyphIcon(AppGlyphs.chevronForward, size: 18),
-            ),
-            Divider(
-              height: 1,
-              indent: 40,
-              color: context.colorScheme.outlineVariant,
-            ),
-            ListItem(
-              leading: const IconWell(AppGlyphs.importFile),
-              onTap: onRestore,
-              title: Text(l.restoreBackup),
-              subtitle: Text(l.restoreBackupDesc),
-              trailing: const GlyphIcon(AppGlyphs.chevronForward, size: 18),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 class BackupConfirmSheet extends StatelessWidget {
