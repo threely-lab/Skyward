@@ -1,6 +1,6 @@
 name: android-rust
 
-# Builds a test APK of the Skyward App whose core is the Rust cdylib from
+# Builds an APK of the Skyward App whose core is the Rust cdylib from
 # threely-lab/skyward-core (rust-core branch), not the default gomobile Go core.
 #
 # The App's Kotlin bridge (Core.kt -> com.follow.clash.core.mobile.Mobile) is
@@ -11,7 +11,7 @@ name: android-rust
 # `com.threely.skyward.rust`, so both can be installed side by side.
 #
 # Two distribution channels, chosen at dispatch time: `release` publishes a
-# GitHub prerelease and pushes the APK to the Telegram subscription channel;
+# GitHub stable release and pushes the APK to the Telegram subscription channel;
 # `test` also publishes a GitHub prerelease (under its `rust-test-*` tag) but
 # sends the APK only to the Bot private chat, never to the subscription
 # channel. Test builds carry a -test.<run> suffix so they stay distinct from
@@ -38,7 +38,7 @@ on:
         required: false
         default: '1.0.0.99-rust'
       channel:
-        description: 'release = prerelease + subscription channel; test = prerelease + Bot private chat only'
+        description: 'release = stable release + subscription channel; test = prerelease + Bot private chat only'
         required: false
         type: choice
         options:
@@ -368,7 +368,7 @@ jobs:
             gh release upload "$tag" dist/skyward-rust-core-arm64.apk --clobber
             gh release edit "$tag" --title "$title" --notes "$notes" --prerelease="$prerelease"
           else
-            gh release create "$tag" dist/skyward-rust-core-arm64.apk --title "$title" --notes "$notes" --prerelease="$prerelease"
+            gh release create "$tag" dist/skyward-rust-core-arm64.apk --target "$GITHUB_SHA" --title "$title" --notes "$notes" --prerelease="$prerelease"
           fi
           echo "release published: $tag (prerelease=$prerelease)"
       - name: Push APK to Telegram (subscription channel)
