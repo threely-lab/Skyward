@@ -6,14 +6,6 @@ import 'package:skyward/views/dashboard/style.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// The status line under the dashboard's large title: whether the tunnel is
-/// up, and for how long. The heading itself is drawn by the shared
-/// PageLargeTitle block -- the same fixed heading every other phone tab uses
-/// -- so the home screen no longer scrolls its title away under the status
-/// bar. This line is handed to that block as its subtitle.
-///
-/// The run time lives here and nowhere else: the status card below used to
-/// repeat it, which read as the same number twice on one screen.
 class DashboardStatusLine extends ConsumerWidget {
   const DashboardStatusLine({super.key});
 
@@ -24,11 +16,28 @@ class DashboardStatusLine extends ConsumerWidget {
     final colors = DashboardColors.of(context);
     final status = ref.watch(coreStatusProvider);
     final runTime = ref.watch(runTimeProvider);
+    final suspended = runTime != null && ref.watch(suspendProvider);
+    final connected =
+        status == CoreStatus.connected && runTime != null && !suspended;
 
-    final (String label, Color tone) = switch (status) {
-      CoreStatus.connected => (appLocalizations.connected, colors.ok),
-      CoreStatus.connecting => (appLocalizations.connecting, colors.warn),
-      CoreStatus.disconnected => (
+    final (String label, Color tone) = switch ((status, runTime, suspended)) {
+      (_, null, _) => (
+        appLocalizations.notRunning,
+        colorScheme.onSurfaceVariant,
+      ),
+      (CoreStatus.connected, _, true) => (
+        appLocalizations.suspended,
+        colors.warn,
+      ),
+      (CoreStatus.connected, _, false) => (
+        appLocalizations.connected,
+        colors.ok,
+      ),
+      (CoreStatus.connecting, _, _) => (
+        appLocalizations.connecting,
+        colors.warn,
+      ),
+      (CoreStatus.disconnected, _, _) => (
         appLocalizations.disconnected,
         colorScheme.onSurfaceVariant,
       ),
@@ -38,8 +47,6 @@ class DashboardStatusLine extends ConsumerWidget {
       padding: const EdgeInsetsDirectional.only(top: 10),
       child: Row(
         children: [
-          // A soft dot behind the status glyph, tinted by the state so the
-          // line reads at a glance without a loud chip or a coloured card.
           Container(
             width: 8,
             height: 8,
@@ -56,7 +63,7 @@ class DashboardStatusLine extends ConsumerWidget {
                   .copyWith(color: colorScheme.onSurfaceVariant),
             ),
           ),
-          if (status == CoreStatus.connected) ...[
+          if (connected) ...[
             const SizedBox(width: 8),
             Text(
               '·',
