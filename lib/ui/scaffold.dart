@@ -42,9 +42,7 @@ typedef OnKeywordsUpdateCallback = void Function(List<String> keywords);
 typedef AppBarSearchStateBuilder =
     AppBarSearchState? Function(AppBarSearchState? state);
 
-/// How long the page title takes to step aside as the page scrolls up, and to
-/// come back as it scrolls down.
-const _titleAsideDuration = Duration(milliseconds: 200);
+const _actionsAsideDuration = Duration(milliseconds: 200);
 
 /// Extra room below the status bar that a large-title page's solid top strip
 /// fades out over, so content scrolling under it is not cut by a hard edge.
@@ -101,12 +99,8 @@ class CommonScaffold extends StatefulWidget {
   /// with a [ListRowSeparatorScope] so every list in the body agrees.
   final bool rowSeparators;
 
-  /// Steps the bar's actions aside with the title while the page scrolls
-  /// up, and back in while it scrolls down. On by default, so every page
-  /// behaves like the dashboard; a page opts out only when its actions
-  /// must stay in reach. Sorting and confirmation actions stay put even
-  /// when this is set, so the way out of sort mode and the page's answer
-  /// are never chased down a scroll.
+  /// Steps the bar's actions aside while the page scrolls up, and back in
+  /// while it scrolls down. Sorting and confirmation actions stay in reach.
   final bool hideActionsOnScroll;
 
   /// Opt-in static large-title page. When on, the floating bar carries no
@@ -114,7 +108,7 @@ class CommonScaffold extends StatefulWidget {
   /// the page supplies its own heading as a fixed block in the scrolling body.
   /// Nothing fades, collapses or trades places on scroll, so no title ever
   /// floats over the content. Bar actions stay put. Off by default -- every
-  /// other page keeps the original title and action behaviour untouched.
+  /// other page keeps its title in the bar.
   final bool largeTitle;
 
   const CommonScaffold({
@@ -166,10 +160,7 @@ class CommonScaffoldState extends State<CommonScaffold>
   final _searchOrigin = ValueNotifier<Rect?>(null);
   final _searchCovered = ValueNotifier(false);
 
-  /// Set while the page is being scrolled up: the title steps aside there so
-  /// the first row keeps the room it is heading into, and comes back as soon as
-  /// the page scrolls down or reaches its top.
-  final _titleAside = ValueNotifier(false);
+  final _actionsAside = ValueNotifier(false);
   final _searchButtonKey = GlobalKey();
   final _barKey = GlobalKey();
   var _searchFillsBar = true;
@@ -295,14 +286,12 @@ class CommonScaffoldState extends State<CommonScaffold>
 
   /// The bar follows the page, so only a vertical scroll counts: the tabs page
   /// horizontally between pages, and a list a card holds scrolls inside it
-  /// without moving anything the title was covering.
+  /// without moving anything the bar was covering.
   bool _handleScrolling(ScrollNotification notification) {
     final metrics = notification.metrics;
     if (metrics.axis != Axis.vertical) {
       return false;
     }
-    // Only a live vertical scroll update drives the title-aside behaviour; a
-    // card's own scroll or a horizontal tab swipe must not move the bar title.
     if (notification is! ScrollUpdateNotification) {
       return false;
     }
@@ -310,11 +299,11 @@ class CommonScaffoldState extends State<CommonScaffold>
     if (delta == null || delta == 0) {
       return false;
     }
-    // At the top there is nothing left to uncover, so the title stays where it
-    // starts even if the page is dragged on.
+    // At the top there is nothing left to uncover, so the actions stay where they
+    // start even if the page is dragged on.
     final aside = delta > 0 && metrics.pixels > metrics.minScrollExtent;
-    if (_titleAside.value != aside) {
-      _titleAside.value = aside;
+    if (_actionsAside.value != aside) {
+      _actionsAside.value = aside;
     }
     // Other listeners still get to see the scroll.
     return false;
@@ -392,7 +381,7 @@ class CommonScaffoldState extends State<CommonScaffold>
     _searchMotion.dispose();
     _searchOrigin.dispose();
     _searchCovered.dispose();
-    _titleAside.dispose();
+    _actionsAside.dispose();
     _loadingNotifier.dispose();
     _keywordsNotifier.dispose();
     super.dispose();
@@ -632,13 +621,10 @@ class CommonScaffoldState extends State<CommonScaffold>
               ),
             ],
           );
-    // A large-title page keeps its heading in the scrolling body and shows no
-    // title in the bar at all -- not even a compact one that fades in on
-    // scroll. Every other page keeps the original aside behaviour exactly.
     if (widget.largeTitle) {
       return const SizedBox.shrink();
     }
-    return _TitleAside(aside: _titleAside, child: content);
+    return content;
   }
 
   List<Widget> _buildActions(
@@ -899,7 +885,7 @@ class CommonScaffoldState extends State<CommonScaffold>
                       FadeTransition(
                         opacity: uncovered,
                         child: _ActionsAside(
-                          aside: _titleAside,
+                          aside: _actionsAside,
                           enabled: actionsAside,
                           child: underSearch(action, fades: !_searchFillsBar),
                         ),
@@ -1851,39 +1837,6 @@ class BaseScaffold extends StatelessWidget {
   }
 }
 
-/// Steps its child out of the bar while [aside] is set, and back in when the
-/// page turns around. It moves and fades rather than leaving the tree, so the
-/// bar keeps its height and whoever was looking at the title finds it in the
-/// same place on the way back.
-class _TitleAside extends StatelessWidget {
-  final ValueListenable<bool> aside;
-  final Widget child;
-
-  const _TitleAside({required this.aside, required this.child});
-
-  static const _offset = Offset(0, -0.6);
-
-  @override
-  Widget build(BuildContext context) {
-    return ValueListenableBuilder(
-      valueListenable: aside,
-      // A title that is not there must not answer taps either.
-      builder: (context, hidden, _) => IgnorePointer(
-        ignoring: hidden,
-        child: AnimatedSlide(
-          duration: _titleAsideDuration,
-          offset: hidden ? _offset : Offset.zero,
-          child: AnimatedOpacity(
-            duration: _titleAsideDuration,
-            opacity: hidden ? 0 : 1,
-            child: child,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 /// The steady bar of a large-title page: a solid strip of page colour over the
 /// status bar, tapering out just below it so content scrolling up is hidden
 /// rather than read through. The shared [FloatingHeader] is a translucent
@@ -1932,10 +1885,7 @@ class _StaticHeader extends StatelessWidget {
   }
 }
 
-/// Steps a bar action aside on the same signal as the title, and back in
-/// when the page turns around. Unlike the title, an action that is not
-/// there must also stay out of focus and semantics, or a hidden button
-/// could still be reached by keyboard or a screen reader.
+/// Hidden actions must stay out of focus and semantics as well as hit testing.
 class _ActionsAside extends StatelessWidget {
   final ValueListenable<bool> aside;
   final bool enabled;
@@ -1963,10 +1913,10 @@ class _ActionsAside extends StatelessWidget {
           child: IgnorePointer(
             ignoring: hidden,
             child: AnimatedSlide(
-              duration: _titleAsideDuration,
+              duration: _actionsAsideDuration,
               offset: hidden ? _offset : Offset.zero,
               child: AnimatedOpacity(
-                duration: _titleAsideDuration,
+                duration: _actionsAsideDuration,
                 opacity: hidden ? 0 : 1,
                 child: child,
               ),
