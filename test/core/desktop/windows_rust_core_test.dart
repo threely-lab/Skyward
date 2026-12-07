@@ -29,6 +29,9 @@ void main() {
   test(
     'Windows Rust core uses the production transport, RPC and lifecycle',
     () async {
+      final bindingOverrides = HttpOverrides.current;
+      HttpOverrides.global = null;
+      addTearDown(() => HttpOverrides.global = bindingOverrides);
       await initEditorNative();
       final directory = await Directory.systemTemp.createTemp('windows_rust');
       addTearDown(() => directory.delete(recursive: true));
@@ -103,6 +106,7 @@ void main() {
             Uri.parse('http://127.0.0.1:${origin.port}/smoke'),
           );
           final response = await request.close();
+          expect(response.statusCode, HttpStatus.ok);
           expect(
             await response.transform(utf8.decoder).join(),
             'windows-rust-app-transport-ok',
