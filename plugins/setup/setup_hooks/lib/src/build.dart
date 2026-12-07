@@ -118,11 +118,23 @@ BuildExecution _stageRustCore(
   );
   ensureDir(p.dirname(output));
   copyFile(input.path, output);
+  final inputs = [input.path];
+  final outputs = [output];
+  for (final name in ['wintun.dll', 'WINTUN-LICENSE.txt']) {
+    final dependency = p.join(p.dirname(input.path), name);
+    if (!File(dependency).existsSync()) {
+      throw BuildException('Rust Core dependency not found: $dependency');
+    }
+    final staged = p.join(p.dirname(output), name);
+    copyFile(dependency, staged);
+    inputs.add(dependency);
+    outputs.add(staged);
+  }
   return BuildExecution(
     primaryOutput: output,
     rebuilt: true,
-    inputs: [input.path],
-    outputs: [output],
+    inputs: inputs,
+    outputs: outputs,
   );
 }
 

@@ -126,6 +126,11 @@ install(FILES
   "${CORE_ARTIFACTS_DIR}/manifest.json"
   DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
   COMPONENT Runtime)
+install(FILES
+  "${CORE_ARTIFACTS_DIR}/wintun.dll"
+  "${CORE_ARTIFACTS_DIR}/WINTUN-LICENSE.txt"
+  DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
+  COMPONENT Runtime OPTIONAL)
 
 # Copy the native assets provided by the build.dart from all packages.
 set(NATIVE_ASSETS_DIR "${PROJECT_BUILD_DIR}native_assets/windows/")

@@ -18,9 +18,9 @@ permissions:
 
 env:
   FLUTTER_VERSION: '3.47.6'
-  APP_VERSION_NAME: 1.0.3.6-rust
+  APP_VERSION_NAME: 1.0.3.7-rust
   APP_CHANNEL_NAME: windows-rust
-  APP_BUILD_NUMBER: '6'
+  APP_BUILD_NUMBER: '7'
 
 jobs:
   build:
@@ -65,7 +65,10 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $core = (Resolve-Path rust-core-input/skyward-core.exe).Path
           "SKYWARD_RUST_CORE=$core" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-          $pubspec = (Get-Content pubspec.yaml -Raw) -replace '(?m)^version: .+$', 'version: 1.0.3+6'
+          foreach ($name in @('wintun.dll', 'WINTUN-LICENSE.txt')) {
+            if (!(Test-Path "rust-core-input/$name")) { throw "Missing tested Core dependency: $name" }
+          }
+          $pubspec = (Get-Content pubspec.yaml -Raw) -replace '(?m)^version: .+$', 'version: 1.0.3+7'
           $pubspec -replace '(?m)^    setup:\r?$', "    setup:`n      rust_core: rust-core-input/skyward-core.exe" |
             Set-Content pubspec.yaml -Encoding utf8
           @{
@@ -73,6 +76,7 @@ jobs:
             core = $env:CORE_SHA
             core_run = $env:CORE_RUN_ID
             core_sha256 = (Get-FileHash $core -Algorithm SHA256).Hash.ToLower()
+            wintun_sha256 = (Get-FileHash rust-core-input/wintun.dll -Algorithm SHA256).Hash.ToLower()
           } | ConvertTo-Json | Set-Content rust-core-source.json -Encoding utf8
       - name: Get dependencies
         run: flutter pub get
@@ -97,8 +101,12 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $bundle = 'build/windows/x64/runner/Release'
-          foreach ($name in @('Skyward.exe', 'SkywardCore.exe', 'SkywardHelperService.exe', 'manifest.json', 'rust_api.dll')) {
+          foreach ($name in @('Skyward.exe', 'SkywardCore.exe', 'SkywardHelperService.exe', 'manifest.json', 'rust_api.dll', 'wintun.dll', 'WINTUN-LICENSE.txt')) {
             if (!(Test-Path "$bundle/$name")) { throw "Missing package file: $name" }
+          }
+          $version = (Get-Item "$bundle/Skyward.exe").VersionInfo
+          if ($version.FileMajorPart -ne 1 -or $version.FileMinorPart -ne 0 -or $version.FileBuildPart -ne 3 -or $version.FilePrivatePart -ne 7) {
+            throw "Expected Windows file version 1.0.3.7, got $($version.FileVersion)"
           }
           $coreHash = (Get-FileHash "$bundle/SkywardCore.exe" -Algorithm SHA256).Hash.ToLower()
           $source = Get-Content rust-core-source.json -Raw | ConvertFrom-Json
@@ -107,6 +115,8 @@ jobs:
           }
           $manifest = Get-Content "$bundle/manifest.json" -Raw | ConvertFrom-Json
           if ($manifest.coreSha256 -ne $coreHash) { throw 'Core integrity manifest mismatch' }
+          $driverHash = (Get-FileHash "$bundle/wintun.dll" -Algorithm SHA256).Hash.ToLower()
+          if ($driverHash -ne $source.wintun_sha256) { throw 'Packaged Wintun differs from the tested driver' }
           $installer = @(Get-ChildItem dist -File -Filter '*-setup.exe')
           $archives = @(Get-ChildItem dist -File -Filter '*.zip')
           if ($installer.Count -ne 1 -or $archives.Count -ne 1) { throw 'Expected one installer and one ZIP' }
@@ -115,6 +125,10 @@ jobs:
           $zipCore = @(Get-ChildItem $unpacked -Recurse -File -Filter SkywardCore.exe)
           if ($zipCore.Count -ne 1 -or (Get-FileHash $zipCore[0].FullName -Algorithm SHA256).Hash.ToLower() -ne $coreHash) {
             throw 'ZIP must contain the tested Rust core'
+          }
+          $zipDriver = @(Get-ChildItem $unpacked -Recurse -File -Filter wintun.dll)
+          if ($zipDriver.Count -ne 1 -or (Get-FileHash $zipDriver[0].FullName -Algorithm SHA256).Hash.ToLower() -ne $driverHash) {
+            throw 'ZIP must contain the tested Wintun driver'
           }
           New-Item -ItemType Directory -Path windows-release -Force | Out-Null
           Copy-Item $installer[0].FullName "windows-release/Skyward-$env:APP_VERSION_NAME-windows-x64-setup.exe"
@@ -141,13 +155,13 @@ jobs:
           source_commit=$(git rev-parse HEAD)
           tag="v${APP_VERSION_NAME}-windows.1"
           cat > windows-release-notes.md <<EOF
-          Windows x64 Rust 首版，提供安装包与免安装 ZIP。
+          Windows x64 Rust 正式版，提供安装包与免安装 ZIP。
 
-          支持系统代理、HTTP/SOCKS、订阅配置与节点切换。本版暂不支持 Windows TUN；请在网络设置中关闭 TUN，使用系统代理。
+          新增 Windows TUN 支持，内置官方签名 Wintun 驱动。开启 TUN 时使用现有 Helper 管理员授权，支持 TCP、UDP、IPv4/IPv6 DNS，以及自定义路由与排除网段。继续支持系统代理、HTTP/SOCKS、订阅配置与节点切换。
 
           保留当前 Android 正式版中的界面调整：备份恢复入口与卡片分割线、首页模式胶囊及测速间距。
 
-          已在 Windows CI 验证命名管道与进程 PID、真实 App 传输与 RPC、配置加载、代理连通和进程生命周期。桌面交互仍需实机试用。
+          已在 Windows CI 创建真实 Wintun 网卡，验证不经过系统代理的 TCP/UDP、IPv4/IPv6 DNS、TUN 开关、停止/重启及 App 断开清理；同时验证桌面传输、RPC、Helper 与包内内核和驱动哈希。桌面交互仍需实机试用。
 
           App source: ${source_commit}
           Rust core: ${CORE_SHA}
@@ -155,5 +169,5 @@ jobs:
           Build: https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}
           EOF
           gh release create "$tag" windows-release/* --target "$source_commit" \
-            --title "Skyward ${APP_VERSION_NAME} — Windows x64" \
-            --notes-file windows-release-notes.md --prerelease --latest=false
+            --title "Skyward ${APP_VERSION_NAME} — Windows x64 正式版" \
+            --notes-file windows-release-notes.md --latest=false
