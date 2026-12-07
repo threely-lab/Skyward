@@ -305,6 +305,20 @@ jobs:
       - name: Get Flutter dependencies
         run: flutter pub get
 
+      - name: Bundle only databases read by the Rust core
+        run: |
+          set -euo pipefail
+          yq -i '.flutter.assets |= map(select(. != "assets/data/")) + ["assets/data/GEOIP.dat", "assets/data/GEOSITE.dat"]' pubspec.yaml
+
+      - name: Verify Rust geo initialization and assets
+        run: |
+          set -euo pipefail
+          cp pubspec.yaml "$RUNNER_TEMP/geo-pubspec.yaml"
+          trap 'cp "$RUNNER_TEMP/geo-pubspec.yaml" pubspec.yaml' EXIT
+          yq -i '.hooks.user_defines.setup.build_assets = false' pubspec.yaml
+          flutter analyze --no-fatal-infos lib/core/controller.dart test/core/geo_assets_test.dart
+          flutter test --dart-define=APP_CHANNEL=rust test/core/geo_assets_test.dart test/core/controller_test.dart --reporter expanded
+
       - name: Verify changed views
         run: |
           set -euo pipefail
@@ -363,6 +377,29 @@ jobs:
           mkdir -p dist && cp "$APK" dist/skyward-rust-core-arm64.apk
           "$ANDROID_HOME"/build-tools/35.0.0/apksigner verify --verbose dist/skyward-rust-core-arm64.apk | head -8
           echo "size: $(stat -c%s dist/skyward-rust-core-arm64.apk) bytes"
+          python3 - <<'PY'
+          import json, pathlib, zipfile
+          apk = pathlib.Path('dist/skyward-rust-core-arm64.apk')
+          baseline = 45144661
+          with zipfile.ZipFile(apk) as package:
+              names = set(package.namelist())
+              for name in ('ASN.mmdb', 'GEOIP.metadb'):
+                  assert not any(path.endswith('/' + name) for path in names), name
+              for name in ('GEOIP.dat', 'GEOSITE.dat'):
+                  assert 'assets/flutter_assets/assets/data/' + name in names, name
+              report = {
+                  'baseline_bytes': baseline,
+                  'apk_bytes': apk.stat().st_size,
+                  'saved_bytes': baseline - apk.stat().st_size,
+                  'saved_percent': round((1 - apk.stat().st_size / baseline) * 100, 2),
+                  'native_libraries': [
+                      {'name': info.filename, 'bytes': info.file_size, 'compressed_bytes': info.compress_size}
+                      for info in package.infolist() if info.filename.endswith('.so')
+                  ],
+              }
+          pathlib.Path('dist/apk-size-report.json').write_text(json.dumps(report, indent=2))
+          print(json.dumps(report, indent=2))
+          PY
           # Confirm the signature is the fixed test key (stable across builds).
           CERT=$("$ANDROID_HOME"/build-tools/35.0.0/apksigner verify --print-certs dist/skyward-rust-core-arm64.apk \
             | grep -i 'SHA-256' | head -1 | sed 's/.*: //' | tr -d ' ' | tr 'A-Z' 'a-z')
@@ -497,5 +534,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: skyward-rust-core-arm64
-          path: dist/skyward-rust-core-arm64.apk
+          path: |
+            dist/skyward-rust-core-arm64.apk
+            dist/apk-size-report.json
           if-no-files-found: error

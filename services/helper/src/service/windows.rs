@@ -30,6 +30,9 @@ const SERVICE_POLL_INTERVAL: Duration = Duration::from_millis(100);
 const SERVICE_RESTART_DELAY: Duration = Duration::from_secs(5);
 const SERVICE_FAILURE_RESET_PERIOD: Duration = Duration::from_secs(24 * 60 * 60);
 
+#[path = "windows_install.rs"]
+mod install;
+
 const ERROR_SERVICE_ALREADY_RUNNING: i32 = 1056;
 const ERROR_SERVICE_DOES_NOT_EXIST: i32 = 1060;
 const ERROR_SERVICE_CANNOT_ACCEPT_CTRL: i32 = 1061;
@@ -154,7 +157,7 @@ fn install_service(owner_pid: u32) -> Result<()> {
     .context("open Windows service manager")?;
     remove_existing_service(&manager)?;
 
-    let executable_path = std::env::current_exe().context("resolve helper executable path")?;
+    let executable_path = install::protected_executable()?;
     let service_info = ServiceInfo {
         name: OsString::from(SERVICE_NAME),
         display_name: OsString::from(SERVICE_NAME),

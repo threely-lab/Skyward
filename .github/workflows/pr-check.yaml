@@ -26,6 +26,71 @@ env:
   FLUTTER_VERSION: '3.50.1'
 
 jobs:
+  helper:
+    name: Helper security (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-2022]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: services/helper
+      - name: Check helper formatting
+        run: cargo fmt --manifest-path services/helper/Cargo.toml -- --check
+      - name: Test portable helper boundaries
+        if: runner.os == 'Linux'
+        run: cargo test --locked --manifest-path services/helper/Cargo.toml
+      - name: Test Windows service boundaries
+        if: runner.os == 'Windows'
+        run: cargo test --locked --manifest-path services/helper/Cargo.toml --features windows-service
+      - name: Verify protected Windows service installation
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $source = Join-Path $env:RUNNER_TEMP 'helper-portable'
+          New-Item -ItemType Directory -Path $source | Out-Null
+          Copy-Item "$env:WINDIR/System32/whoami.exe" "$source/SkywardCore.exe"
+          $env:CORE_NAME = 'SkywardCore.exe'
+          $env:CORE_SHA256 = (Get-FileHash "$source/SkywardCore.exe" -Algorithm SHA256).Hash.ToLower()
+          cargo build --locked --manifest-path services/helper/Cargo.toml --features windows-service
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Copy-Item services/helper/target/debug/helper.exe "$source/helper.exe"
+          $installed = Join-Path $env:ProgramFiles 'SkywardHelper/SkywardHelperService.exe'
+          try {
+            & "$source/helper.exe" install --owner-pid $PID
+            if ($LASTEXITCODE) { throw 'Helper installation failed' }
+            $service = Get-CimInstance Win32_Service -Filter "Name='SkywardHelperService'"
+            if ($service.State -ne 'Running' -or -not $service.PathName.StartsWith('"' + $installed + '"')) {
+              throw "Service did not start from protected storage: $($service.PathName)"
+            }
+            if ((Get-FileHash (Join-Path (Split-Path $installed) 'SkywardCore.exe') -Algorithm SHA256).Hash.ToLower() -ne $env:CORE_SHA256) {
+              throw 'Installed Core differs from verified source'
+            }
+            foreach ($path in @((Split-Path $installed), $installed, (Join-Path (Split-Path $installed) 'SkywardCore.exe'))) {
+              $acl = Get-Acl -LiteralPath $path
+              foreach ($rule in $acl.Access) {
+                $sid = $rule.IdentityReference.Translate([System.Security.Principal.SecurityIdentifier]).Value
+                if ($sid -eq 'S-1-5-32-545' -and $rule.AccessControlType -eq 'Allow' -and ($rule.FileSystemRights -band [System.Security.AccessControl.FileSystemRights]::Write)) {
+                  throw "Users can write protected Helper files: $path"
+                }
+              }
+            }
+            $port = (Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Services\SkywardHelperService\Runtime').Port
+            $ping = Invoke-WebRequest -Uri "http://127.0.0.1:$port/ping?coreSha256=$env:CORE_SHA256" -NoProxy
+            if ($ping.StatusCode -ne 200 -or $ping.Headers['x-skyward-helper-protocol'] -ne '9') {
+              throw 'Installed Helper protocol check failed'
+            }
+            Write-Output 'Portable Helper installs and runs from protected Program Files with protocol 9'
+          } finally {
+            if (Test-Path $installed) { & $installed uninstall }
+          }
+
   dart:
     name: Dart analyze & test
     runs-on: ubuntu-latest

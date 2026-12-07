@@ -1834,7 +1834,9 @@ The helper owns its Windows Service Control Manager lifecycle through two elevat
 
 - `SkywardHelperService.exe install --owner-pid <pid>` reads the account of that process (the app, which Dart names with
   its own PID because the elevated installer may be another administrator), stops and removes any stale registration,
-  creates the auto-start service for the current executable path with `--owner-sid <SID>` as its launch argument,
+  copies the Helper and hash-verified Core into the ACL-protected `Program Files/SkywardHelper` directory,
+  pins any external Wintun DLL to the official 0.14.1 distribution for the target architecture, and
+  creates the auto-start service for the protected Helper path with `--owner-sid <SID>` as its launch argument,
   starts it, and waits for the running state. A service started without an owner exits instead of serving anyone.
 - `SkywardHelperService.exe uninstall` stops the service, waits for shutdown, removes its registration, and is also used
   by the Windows package uninstaller.

@@ -69,9 +69,8 @@ class CoreController {
 
   static Future<void> initGeo() async {
     final homePath = await appPath.homeDirPath;
-    const geoFileNameList = [MMDB, GEOIP, GEOSITE, ASN];
     try {
-      for (final geoFileName in geoFileNameList) {
+      for (final geoFileName in initialGeoFileNames) {
         final geoFile = File(join(homePath, geoFileName));
         final isExists = await geoFile.exists();
         if (isExists) {
@@ -89,6 +88,10 @@ class CoreController {
       rethrow;
     }
   }
+
+  static const initialGeoFileNames = buildChannel == 'rust'
+      ? [GEOIP, GEOSITE]
+      : [MMDB, GEOIP, GEOSITE, ASN];
 
   Future<bool> init(int version) async {
     await ensureHomeDir();
