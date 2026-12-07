@@ -153,7 +153,10 @@ class ThemeColorItem extends ConsumerWidget {
               onDelete: (color) => _handleDelete(context, ref, color),
               onAdd: () => _handleAdd(context, ref),
             ),
-            const ColorStyleItem(bordered: false),
+            const Material(
+              type: MaterialType.transparency,
+              child: ColorStyleItem(bordered: false),
+            ),
           ],
         ),
       ),
