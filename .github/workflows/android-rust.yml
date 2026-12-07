@@ -318,10 +318,17 @@ jobs:
             test/views/dashboard/large_title_test.dart
           flutter test \
             test/ui/ \
-            test/widgets/ \
+            test/widgets/scaffold_*_test.dart \
+            test/widgets/appbar_actions_test.dart \
+            test/widgets/connections_view_test.dart \
+            test/widgets/scroll_to_end_box_test.dart \
+            test/views/requests_test.dart \
+            test/views/dns_queries_view_test.dart \
+            test/views/logs_view_test.dart \
             test/views/speed_test_test.dart \
             test/views/dashboard/large_title_test.dart \
             test/views/dashboard/outbound_mode_test.dart \
+            test/views/dashboard/scroll_test.dart \
             test/views/backup_and_restore_test.dart \
             --reporter expanded
 
