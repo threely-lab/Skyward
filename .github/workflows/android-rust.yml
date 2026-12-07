@@ -1,7 +1,7 @@
 name: android-rust
 
 # Builds an APK of the Skyward App whose core is the Rust cdylib from
-# threely-lab/skyward-core (rust-core branch), not the default gomobile Go core.
+# threely-lab/skyward-core, not the default gomobile Go core.
 #
 # The App's Kotlin bridge (Core.kt -> com.follow.clash.core.mobile.Mobile) is
 # unchanged; Gradle is switched to the hand-written JNI classes + prebuilt
@@ -26,7 +26,7 @@ on:
   workflow_dispatch:
     inputs:
       core_run_id:
-        description: 'Use the Android core artifact from this successful skyward-core Actions run (test channel only)'
+        description: 'Use the Android core artifact from this successful skyward-core Actions run'
         required: false
         default: ''
       so_url:
@@ -49,6 +49,11 @@ on:
         description: 'Update log sent with the Telegram message'
         required: false
         default: ''
+      notify_telegram:
+        description: 'Send the APK and update log to Telegram'
+        type: boolean
+        required: false
+        default: true
 
 permissions:
   contents: write
@@ -207,12 +212,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           CORE_RUN_ID: ${{ inputs.core_run_id }}
-          CHANNEL: ${{ inputs.channel }}
           SO_URL: ${{ inputs.so_url || 'https://github.com/threely-lab/skyward-core/releases/download/rust-core-so/skyward-core-android-arm64.zip' }}
         run: |
           set -euo pipefail
           if [ -n "$CORE_RUN_ID" ]; then
-            [ "$CHANNEL" = test ] || { echo 'core_run_id is for test builds only'; exit 1; }
             [[ "$CORE_RUN_ID" =~ ^[0-9]+$ ]] || exit 1
             conclusion=$(gh run view "$CORE_RUN_ID" --repo threely-lab/skyward-core --json conclusion --jq .conclusion)
             [ "$conclusion" = success ] || { echo 'Core build has not succeeded'; exit 1; }
@@ -235,6 +238,7 @@ jobs:
           cp -f /tmp/core-pkg/jni/com/follow/clash/core/mobile/*.java \
                 android/core/src/main/java/com/follow/clash/core/mobile/ 2>/dev/null || true
           echo "so installed: $(stat -c%s android/core/src/main/jniLibs/arm64-v8a/libskyward_core.so) bytes"
+          sha256sum /tmp/core.zip android/core/src/main/jniLibs/arm64-v8a/libskyward_core.so
 
       - name: Enable Rust core in Gradle
         run: |
@@ -336,6 +340,13 @@ jobs:
           if [ "$CERT" != "$EXPECTED_CERT" ]; then
             echo "::error::unexpected signer cert (expected $EXPECTED_CERT)"; exit 1
           fi
+          unzip -p dist/skyward-rust-core-arm64.apk lib/arm64-v8a/libskyward_core.so > /tmp/apk-core.so
+          source_id=$(readelf -n android/core/src/main/jniLibs/arm64-v8a/libskyward_core.so | awk '/Build ID:/ {print $3}')
+          packaged_id=$(readelf -n /tmp/apk-core.so | awk '/Build ID:/ {print $3}')
+          [ -n "$source_id" ] && [ "$source_id" = "$packaged_id" ] \
+            || { echo 'Packaged Rust core does not match the selected artifact'; exit 1; }
+          echo "Rust core build ID: $packaged_id"
+          sha256sum dist/skyward-rust-core-arm64.apk /tmp/apk-core.so
 
       - name: Publish GitHub release
         env:
@@ -372,7 +383,7 @@ jobs:
           fi
           echo "release published: $tag (prerelease=$prerelease)"
       - name: Push APK to Telegram (subscription channel)
-        if: inputs.channel != 'test'
+        if: inputs.channel != 'test' && inputs.notify_telegram
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
@@ -411,7 +422,7 @@ jobs:
           echo "APK + notes pushed to Telegram (subscription channel)"
 
       - name: Push APK to Telegram (Bot private chat, test builds)
-        if: inputs.channel == 'test'
+        if: inputs.channel == 'test' && inputs.notify_telegram
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_PREVIEW_CHAT_ID }}
