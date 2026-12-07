@@ -1,3 +1,4 @@
+import 'package:skyward/common/constant.dart';
 import 'package:skyward/common/service_probe.dart';
 import 'package:skyward/core/controller.dart';
 import 'package:skyward/core/interface.dart';
@@ -80,6 +81,60 @@ void main() {
     container.read(outboundIpProbeProvider.notifier).watch(routedOutbound);
 
     expect((await asked()).proxyName, directOutbound);
+  });
+
+  testWidgets('a DNS epoch retries a failed address while the VPN is off', (
+    tester,
+  ) async {
+    when(() => core.outboundIp(any())).thenAnswer(
+      (_) async => const OutboundIpResult(
+        error: 'probe failed',
+        coreEpoch: 1,
+        picksVersion: 1,
+      ),
+    );
+    final container = build(proxied: false);
+    container.read(outboundIpProbeProvider.notifier).watch(routedOutbound);
+    await tester.pump();
+    expect(
+      container.read(outboundIpProbeProvider).entryOf(routedOutbound).phase,
+      ProbePhase.failed,
+    );
+    final first =
+        verify(() => core.outboundIp(captureAny())).captured.single
+            as OutboundIpParams;
+    expect(first.proxyName, directOutbound);
+
+    when(() => core.outboundIp(any())).thenAnswer(
+      (_) async => const OutboundIpResult(
+        url: 'https://www.cloudflare.com/cdn-cgi/trace',
+        body: 'ip=2.2.2.2\nloc=US\n',
+        chains: ['DIRECT'],
+        coreEpoch: 2,
+        picksVersion: 1,
+      ),
+    );
+    container
+        .read(routeTrackerProvider.notifier)
+        .applySnapshot(const RouteSnapshot(coreEpoch: 2, picksVersion: 1));
+    await tester.pump();
+    expect(
+      container.read(outboundIpProbeProvider).isLoading(routedOutbound),
+      isTrue,
+    );
+    await tester.pump(probeMoveSettleDuration);
+
+    final retried =
+        verify(() => core.outboundIp(captureAny())).captured.single
+            as OutboundIpParams;
+    expect(retried.proxyName, directOutbound);
+    final entry = container
+        .read(outboundIpProbeProvider)
+        .entryOf(routedOutbound);
+    expect(entry.phase, ProbePhase.fresh);
+    expect(entry.value?.ip, '2.2.2.2');
+    expect(entry.stamp?.coreEpoch, 2);
+    expect(entry.stamp?.proxied, isFalse);
   });
 
   test('looks a node up through itself', () async {

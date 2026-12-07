@@ -358,6 +358,15 @@ jobs:
           flutter analyze --no-fatal-infos lib/common/ip_quality.dart lib/providers/ip_quality.dart lib/models/ip_quality.dart lib/features/ip_quality/labels.dart lib/views/dashboard/widgets/current_outbound.dart test/common/ip_quality_test.dart test/providers/ip_quality_test.dart test/models/ip_quality_test.dart test/views/dashboard/current_outbound_test.dart
           flutter test test/common/ip_quality_test.dart test/providers/ip_quality_test.dart test/models/ip_quality_test.dart test/views/dashboard/current_outbound_test.dart --reporter expanded
 
+      - name: Verify direct IP recovery after DNS and network changes
+        run: |
+          set -euo pipefail
+          cp pubspec.yaml "$RUNNER_TEMP/direct-ip-pubspec.yaml"
+          trap 'cp "$RUNNER_TEMP/direct-ip-pubspec.yaml" pubspec.yaml' EXIT
+          yq -i '.hooks.user_defines.setup.build_assets = false | .hooks.user_defines.rust_api.build_assets = true' pubspec.yaml
+          flutter analyze --no-fatal-infos test/providers/outbound_ip_test.dart
+          flutter test test/providers/outbound_ip_test.dart test/providers/route_state_test.dart test/providers/routed_probe_test.dart --reporter expanded
+
       - name: Build arm64 APK (Rust core)
         env:
           ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
