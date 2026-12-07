@@ -145,6 +145,20 @@ jobs:
           git push origin "rust-test-${resolved}" \
             || echo "::warning::could not record ${resolved} for the next build"
 
+      - name: Increment Android build number
+        run: |
+          set -euo pipefail
+          current=$(sed -n 's/^version: //p' pubspec.yaml)
+          base_number="${current##*+}"
+          [[ "$base_number" =~ ^[0-9]+$ ]] || exit 1
+          build_number=$(( base_number + GITHUB_RUN_NUMBER ))
+          awk -v version="${current%+*}+${build_number}" \
+            '/^version:/ {print "version: " version; next} {print}' \
+            pubspec.yaml > pubspec.yaml.new
+          mv pubspec.yaml.new pubspec.yaml
+          echo "BUILD_NUMBER=$build_number" >> "$GITHUB_ENV"
+          echo "Android arm64 versionCode: $(( build_number + 2000 ))"
+
       - name: Collect English changelog since last release tag
         id: changelog
         env:
@@ -308,7 +322,7 @@ jobs:
           ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
           APP_VERSION_NAME: ${{ env.VERSION }}
           APP_CHANNEL_NAME: rust
-          APP_BUILD_NUMBER: ${{ github.run_number }}
+          APP_BUILD_NUMBER: ${{ env.BUILD_NUMBER }}
         run: |
           set -euo pipefail
           # Keep the signing props written by the keystore step; append SDK paths.
@@ -346,6 +360,11 @@ jobs:
           [ -n "$source_id" ] && [ "$source_id" = "$packaged_id" ] \
             || { echo 'Packaged Rust core does not match the selected artifact'; exit 1; }
           echo "Rust core build ID: $packaged_id"
+          badging=$("$ANDROID_HOME"/build-tools/35.0.0/aapt dump badging dist/skyward-rust-core-arm64.apk)
+          version_code=$(sed -n "s/^package:.*versionCode='\([0-9]*\)'.*/\1/p" <<< "$badging")
+          [ "$version_code" = "$(( BUILD_NUMBER + 2000 ))" ] \
+            || { echo 'Unexpected Android versionCode'; exit 1; }
+          echo "${badging%%$'\n'*}"
           sha256sum dist/skyward-rust-core-arm64.apk /tmp/apk-core.so
 
       - name: Publish GitHub release
@@ -371,7 +390,7 @@ jobs:
             prerelease="false"
           fi
           # The App reads this marker to tell a rebuild from its original.
-          notes="${notes} <!-- skyward:build-number:${{ github.run_number }} -->"
+          notes="${notes} <!-- skyward:build-number:${{ env.BUILD_NUMBER }} -->"
           if [ -n "${CHANGELOG:-}" ]; then
             notes=$(printf '%s\n\n%s' "$notes" "$CHANGELOG")
           fi
