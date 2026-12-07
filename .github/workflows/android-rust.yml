@@ -339,6 +339,7 @@ jobs:
       - name: Verify APK
         env:
           EXPECTED_CERT: 618247c29a1519d757287f7f3c10fb288afa2d369bfe36bc3b4d4d6b2ec6820a
+          ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
         run: |
           set -euo pipefail
           APK=$(find build/app/outputs dist -name '*.apk' 2>/dev/null | head -1)
@@ -355,11 +356,12 @@ jobs:
             echo "::error::unexpected signer cert (expected $EXPECTED_CERT)"; exit 1
           fi
           unzip -p dist/skyward-rust-core-arm64.apk lib/arm64-v8a/libskyward_core.so > /tmp/apk-core.so
-          source_id=$(readelf -n android/core/src/main/jniLibs/arm64-v8a/libskyward_core.so | awk '/Build ID:/ {print $3}')
-          packaged_id=$(readelf -n /tmp/apk-core.so | awk '/Build ID:/ {print $3}')
-          [ -n "$source_id" ] && [ "$source_id" = "$packaged_id" ] \
+          cp android/core/src/main/jniLibs/arm64-v8a/libskyward_core.so /tmp/expected-core.so
+          "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip" \
+            --strip-unneeded /tmp/expected-core.so
+          cmp /tmp/expected-core.so /tmp/apk-core.so \
             || { echo 'Packaged Rust core does not match the selected artifact'; exit 1; }
-          echo "Rust core build ID: $packaged_id"
+          echo 'Packaged Rust core matches the selected artifact after stripping'
           badging=$("$ANDROID_HOME"/build-tools/35.0.0/aapt dump badging dist/skyward-rust-core-arm64.apk)
           version_code=$(sed -n "s/^package:.*versionCode='\([0-9]*\)'.*/\1/p" <<< "$badging")
           [ "$version_code" = "$(( BUILD_NUMBER + 2000 ))" ] \
