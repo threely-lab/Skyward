@@ -1,0 +1,88 @@
+name: rust-telegram
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Existing Rust release tag whose APK should be sent to Telegram'
+        required: true
+        type: string
+      changelog:
+        description: 'Update log included with the APK'
+        required: false
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Download and verify the released APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
+            --json name,url,isPrerelease,assets > "$RUNNER_TEMP/rust-release.json"
+          digest=$(jq -er '.assets[] | select(.name == "skyward-rust-core-arm64.apk") | .digest' \
+            "$RUNNER_TEMP/rust-release.json")
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] \
+            || { echo 'Release APK has no SHA-256 digest'; exit 1; }
+          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
+            --pattern skyward-rust-core-arm64.apk --dir "$RUNNER_TEMP"
+          printf '%s  %s\n' "${digest#sha256:}" "$RUNNER_TEMP/skyward-rust-core-arm64.apk" \
+            | sha256sum --check -
+
+      - name: Send APK and changelog to Telegram
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_PREVIEW_CHAT_ID: ${{ secrets.TELEGRAM_PREVIEW_CHAT_ID }}
+          CHANGELOG: ${{ inputs.changelog }}
+        run: |
+          set -euo pipefail
+          if jq -e '.isPrerelease' "$RUNNER_TEMP/rust-release.json" >/dev/null; then
+            chat_id="${TELEGRAM_PREVIEW_CHAT_ID:-}"
+            target='Bot private chat'
+          else
+            chat_id="${TELEGRAM_CHAT_ID:-}"
+            target='subscription channel'
+          fi
+          if [ -z "$chat_id" ] || [ -z "${TELEGRAM_BOT_TOKEN:-}" ]; then
+            echo "::error::Telegram secrets missing for $target"
+            exit 1
+          fi
+          apk="$RUNNER_TEMP/skyward-rust-core-arm64.apk"
+          if [ "$(stat -c%s "$apk")" -gt 52428800 ]; then
+            echo '::error::APK exceeds the Telegram cloud Bot API upload limit'
+            exit 1
+          fi
+          title=$(jq -r '.name' "$RUNNER_TEMP/rust-release.json")
+          url=$(jq -r '.url' "$RUNNER_TEMP/rust-release.json")
+          {
+            printf '%s（补发）\n\n' "$title"
+            printf 'Android arm64-v8a · com.threely.skyward.rust\n'
+            printf '沿用原签名，可覆盖安装 Rust 版。\n'
+            if [ -n "$CHANGELOG" ]; then
+              printf '\n%s\n' "$CHANGELOG"
+            fi
+            printf '\n%s\n' "$url"
+          } > "$RUNNER_TEMP/telegram-caption.txt"
+          curl --fail --silent --show-error --max-time 180 \
+            --output "$RUNNER_TEMP/telegram-response.json" \
+            --form "chat_id=$chat_id" \
+            --form "document=@$apk" \
+            --form "caption=<$RUNNER_TEMP/telegram-caption.txt" \
+            "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendDocument"
+          if ! jq -e '.ok == true' "$RUNNER_TEMP/telegram-response.json" >/dev/null; then
+            jq -r '.description // "Telegram delivery failed"' "$RUNNER_TEMP/telegram-response.json" >&2
+            exit 1
+          fi
+          echo "Telegram delivered to $target"
+          jq -r '"message_id=\(.result.message_id)"' "$RUNNER_TEMP/telegram-response.json"
+          printf 'Sent **%s** to **%s**.\n\n%s\n' "$title" "$target" "$url" >> "$GITHUB_STEP_SUMMARY"
