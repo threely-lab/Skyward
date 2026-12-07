@@ -12,7 +12,7 @@ void main() {
     expect(
       CoreController.initialGeoFileNames,
       rustCore
-          ? ['GEOIP.dat', 'GEOSITE.dat']
+          ? <String>[]
           : ['GEOIP.metadb', 'GEOIP.dat', 'GEOSITE.dat', 'ASN.mmdb'],
     );
     expect(
@@ -26,5 +26,14 @@ void main() {
       final data = await rootBundle.load('assets/data/$name');
       expect(data.lengthInBytes, greaterThan(0), reason: name);
     }
+  });
+
+  test('Rust Geo databases are downloaded instead of bundled', () async {
+    if (const String.fromEnvironment('APP_CHANNEL') != 'rust') return;
+    final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);
+    expect(
+      manifest.listAssets().where((name) => name.startsWith('assets/data/')),
+      isEmpty,
+    );
   });
 }

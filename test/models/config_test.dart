@@ -529,6 +529,12 @@ void main() {
       expect(config.geodataLoader, GeodataLoader.memconservative);
       expect(config.interfaceNameMode, InterfaceNameMode.clear);
       expect(config.interfaceName, '');
+      expect(config.geoAutoUpdate, buildChannel == 'rust');
+      expect(PatchClashConfig.fromJson({}).geoAutoUpdate, config.geoAutoUpdate);
+      expect(
+        PatchClashConfig.fromJson({'geo-auto-update': false}).geoAutoUpdate,
+        isFalse,
+      );
     });
 
     test('custom values survive round-trip', () {

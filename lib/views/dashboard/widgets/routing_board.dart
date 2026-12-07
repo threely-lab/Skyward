@@ -133,7 +133,7 @@ class _RoutingBoardCardState extends ConsumerState<RoutingBoardCard>
   /// A province does not change while the phone stays where it is, and the
   /// lookup costs a round trip through the Core. Fifteen minutes is long
   /// enough to survive a carrier reassignment and short enough to follow one;
-  /// a lookup that failed is worth retrying in a minute.
+  /// a lookup that failed is retried in ten seconds.
   Future<void> _askLocation() async {
     if (_locationPending) {
       return;
@@ -150,13 +150,15 @@ class _RoutingBoardCardState extends ConsumerState<RoutingBoardCard>
         return;
       }
       if (location == null) {
-        _locationWait = const Duration(minutes: 1);
+        _locationWait = const Duration(seconds: 10);
         return;
       }
-      _locationWait = const Duration(minutes: 15);
+      _locationWait = location.org == null
+          ? const Duration(seconds: 10)
+          : const Duration(minutes: 15);
       setState(() => _location = location);
     } catch (error) {
-      _locationWait = const Duration(minutes: 1);
+      _locationWait = const Duration(seconds: 10);
       commonPrint.log(
         'routing board location error: $error',
         logLevel: coreFailureLogLevel(error),

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:skyward/common/constant.dart';
+import 'package:skyward/common/geo.dart';
 import 'package:skyward/core/controller.dart';
 import 'package:skyward/models/models.dart';
 import 'package:flutter/foundation.dart';
@@ -267,24 +268,19 @@ final class IpLocation {
     longitude: _decimal(json['longitude']),
   );
 
-  /// Baidu's lookup answers in Chinese and is reachable from the mainland
-  /// without a proxy, which is the case that matters: the other providers are
-  /// asked for the same thing over a connection that may not reach them.
-  factory IpLocation.fromBaidu(Map<String, dynamic> json) {
+  factory IpLocation.fromIpIp(Map<String, dynamic> json) {
     final data = json['data'];
     final fields = data is Map ? data : const {};
+    final location = fields['location'];
+    final parts = location is List ? location : const [];
+    String? part(int index) =>
+        index < parts.length ? _text(parts[index]) : null;
     return IpLocation(
-      ip: _text(json['ip']) ?? '',
-      countryCode: switch (_text(fields['country'])) {
-        '中国' => 'CN',
-        '中国香港' => 'HK',
-        '中国澳门' => 'MO',
-        '中国台湾' => 'TW',
-        _ => '',
-      },
-      region: _text(fields['prov']),
-      city: _text(fields['city']),
-      org: _text(fields['isp']),
+      ip: _text(fields['ip']) ?? '',
+      countryCode: geoCountryOfNode(part(0) ?? '')?.code ?? '',
+      region: part(1),
+      city: part(2),
+      org: part(4),
     );
   }
 
@@ -315,9 +311,7 @@ final class IpLocation {
 /// usable answer, so every entry has to name one: a provider that answers with
 /// a country alone would win the race and leave the board without it.
 final Map<String, IpLocation Function(String)> ipLocationSources = {
-  'https://qifu-api.baidubce.com/ip/local/geo/v1/district': _location(
-    IpLocation.fromBaidu,
-  ),
+  'https://myip.ipip.net/json': _location(IpLocation.fromIpIp),
   'https://ipinfo.io/json': _location(IpLocation.fromIpInfoIo),
   'https://api.ip.sb/geoip': _location(IpLocation.fromIpSb),
   'https://get.geojs.io/v1/ip/geo.json': _location(IpLocation.fromGeoJs),
@@ -337,26 +331,35 @@ Future<IpLocation?> lookupIpLocation(
   String proxyName, {
   Duration timeout = outboundIpTimeoutDuration,
 }) async {
-  final result = await lookupOutboundIp(
-    core,
-    proxyName,
-    urls: ipLocationSources.keys.toList(),
-    timeout: timeout,
-  );
-  if (result == null || result.error != null || result.body.isEmpty) {
-    return null;
+  final sources = ipLocationSources.keys.toList();
+  final watch = Stopwatch()..start();
+  IpLocation? fallback;
+  while (sources.isNotEmpty && watch.elapsed < timeout) {
+    final result = await lookupOutboundIp(
+      core,
+      proxyName,
+      urls: List.of(sources),
+      timeout: timeout - watch.elapsed,
+    );
+    if (result == null || result.error != null || !sources.remove(result.url)) {
+      break;
+    }
+    try {
+      final location = ipLocationSources[result.url]!(result.body);
+      if (ipAddressOf(location.ip) == null || location.countryCode.isEmpty) {
+        continue;
+      }
+      fallback ??= location;
+      if (location.org != null) {
+        return location;
+      }
+    } on FormatException {
+      continue;
+    } on TypeError {
+      continue;
+    }
   }
-  final parse = ipLocationSources[result.url];
-  if (parse == null) {
-    return null;
-  }
-  try {
-    return parse(result.body);
-  } on FormatException {
-    return null;
-  } on TypeError {
-    return null;
-  }
+  return fallback;
 }
 
 /// A provider that answers for a target instead of for the caller.

@@ -232,6 +232,92 @@ void main() {
     });
   });
 
+  group('lookupIpLocation', () {
+    test('reads the local carrier and place from IPIP', () async {
+      when(() => core.outboundIp(any())).thenAnswer(
+        (_) async => OutboundIpResult(
+          url: 'https://myip.ipip.net/json',
+          body: jsonEncode({
+            'ret': 'ok',
+            'data': {
+              'ip': '203.0.113.7',
+              'location': ['中国', '广东', '深圳', '', '电信'],
+            },
+          }),
+        ),
+      );
+
+      final location = await lookupIpLocation(controller, directOutbound);
+
+      expect(location?.ip, '203.0.113.7');
+      expect(location?.countryCode, 'CN');
+      expect(location?.region, '广东');
+      expect(location?.city, '深圳');
+      expect(location?.org, '电信');
+      final sent =
+          verify(() => core.outboundIp(captureAny())).captured.single
+              as OutboundIpParams;
+      expect(sent.proxyName, directOutbound);
+    });
+
+    test('continues after malformed and incomplete winners', () async {
+      final asked = <List<String>>[];
+      final answers = [
+        const OutboundIpResult(url: 'https://myip.ipip.net/json', body: 'bad'),
+        const OutboundIpResult(
+          url: 'https://ipinfo.io/json',
+          body: '{"ip":"203.0.113.7","country":"CN"}',
+        ),
+        const OutboundIpResult(
+          url: 'https://api.ip.sb/geoip',
+          body: '{"ip":"203.0.113.7","country_code":"CN","isp":"电信"}',
+        ),
+      ];
+      when(() => core.outboundIp(any())).thenAnswer((invocation) async {
+        final params =
+            invocation.positionalArguments.single as OutboundIpParams;
+        asked.add(params.urls);
+        return answers.removeAt(0);
+      });
+
+      final location = await lookupIpLocation(controller, directOutbound);
+
+      expect(location?.org, '电信');
+      expect(asked, hasLength(3));
+      expect(asked[1], isNot(contains('https://myip.ipip.net/json')));
+      expect(asked[2], isNot(contains('https://ipinfo.io/json')));
+    });
+
+    test('keeps a country-only fallback when carrier lookups fail', () async {
+      final answers = [
+        const OutboundIpResult(
+          url: 'https://ipinfo.io/json',
+          body: '{"ip":"203.0.113.7","country":"CN"}',
+        ),
+        const OutboundIpResult(error: 'timeout'),
+      ];
+      when(
+        () => core.outboundIp(any()),
+      ).thenAnswer((_) async => answers.removeAt(0));
+
+      final location = await lookupIpLocation(controller, directOutbound);
+
+      expect(location?.countryCode, 'CN');
+      expect(location?.org, isNull);
+    });
+
+    test('rejects error documents without an address', () async {
+      when(() => core.outboundIp(any())).thenAnswer(
+        (_) async => const OutboundIpResult(
+          url: 'https://ipinfo.io/json',
+          body: '{"error":"rate limit"}',
+        ),
+      );
+
+      expect(await lookupIpLocation(controller, directOutbound), isNull);
+    });
+  });
+
   group('lookupTargetLocation', () {
     test('puts an address to every provider at once', () async {
       final asked = <String>[];

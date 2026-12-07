@@ -90,7 +90,7 @@ class CoreController {
   }
 
   static const initialGeoFileNames = buildChannel == 'rust'
-      ? [GEOIP, GEOSITE]
+      ? <String>[]
       : [MMDB, GEOIP, GEOSITE, ASN];
 
   Future<bool> init(int version) async {
