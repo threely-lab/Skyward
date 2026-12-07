@@ -214,3 +214,7 @@ button.nav-a { background: none; border: 0; cursor: pointer; font: inherit; }
   border-radius: 999px;
   padding-inline: 10px;
 }
+
+/* The loader and footer mark are the actual flame logo image now, not the
+   old three-bar SVG; keep its aspect ratio inside the square slots. */
+.loader-mark, .wordmark-mark { object-fit: contain; }
