@@ -84,7 +84,10 @@ void main() {
           await rpc.invoke<String>(
             method: CoreMethod.setupConfig,
             arguments: {
-              'base': {'path': profile.path, 'overlay': ''},
+              'base': {
+                'path': profile.path,
+                'overlay': jsonEncode({'mixed-port': port, 'mode': 'rule'}),
+              },
               'selected-map': <String, String>{},
             },
           ),
