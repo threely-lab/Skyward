@@ -1,7 +1,10 @@
+import 'dart:io';
+
 import 'package:logging/logging.dart';
 import 'package:path/path.dart' as p;
 
 import 'build_cache.dart';
+import 'error.dart';
 import 'fingerprint.dart';
 import 'go_builder.dart';
 import 'options.dart';
@@ -54,13 +57,16 @@ Future<BuildReport> buildPlatform(BuildRequest request) async {
     final dir => collectPackageInputs(dir),
   };
 
-  final core = await GoBuilder(
-    rootDir: rootDir,
-    config: config,
-    cache: cache,
-    notice: notice,
-    harnessInputs: harnessInputs,
-  ).build(target);
+  final rustCore = Platform.environment['SKYWARD_RUST_CORE'];
+  final core = rustCore == null
+      ? await GoBuilder(
+          rootDir: rootDir,
+          config: config,
+          cache: cache,
+          notice: notice,
+          harnessInputs: harnessInputs,
+        ).build(target)
+      : _stageRustCore(rootDir, config, target, rustCore);
   if (!target.hasHelper) {
     _log.info('Done in ${stopwatch.elapsed}: ${core.primaryOutput}');
     return _report([core]);
@@ -87,6 +93,35 @@ Future<BuildReport> buildPlatform(BuildRequest request) async {
     '${helper.primaryOutput}',
   );
   return _report([core, helper], extraOutputs: [manifestPath]);
+}
+
+BuildExecution _stageRustCore(
+  String rootDir,
+  BuildConfig config,
+  Target target,
+  String source,
+) {
+  if (target.goos != 'windows' || target.goarch != 'amd64') {
+    throw BuildException('The prebuilt Rust Core requires Windows amd64');
+  }
+  final input = File(p.absolute(source));
+  if (!input.existsSync()) {
+    throw BuildException('Rust Core not found: ${input.path}');
+  }
+  final output = p.join(
+    rootDir,
+    config.outputDir,
+    target.platformDir,
+    '${config.coreName}${target.executableExtension}',
+  );
+  ensureDir(p.dirname(output));
+  copyFile(input.path, output);
+  return BuildExecution(
+    primaryOutput: output,
+    rebuilt: true,
+    inputs: [input.path],
+    outputs: [output],
+  );
 }
 
 BuildReport _report(

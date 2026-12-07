@@ -40,6 +40,16 @@ on:
           - amd64
           - arm64
         default: amd64
+      rust_core:
+        description: Build the Windows Rust edition
+        type: boolean
+        default: false
+      core_run_id:
+        description: Successful skyward-core rust-core workflow run (Rust edition)
+        type: string
+      core_sha:
+        description: Exact Rust core source commit (Rust edition)
+        type: string
 
 concurrency:
   group: preview-desktop-${{ inputs.ref || 'beta' }}-${{ inputs.arch || 'amd64' }}
@@ -53,7 +63,17 @@ env:
   GO_VERSION: '1.27.4'
 
 jobs:
+  rust:
+    if: inputs.rust_core == true
+    uses: ./.github/workflows/windows-rust.yaml
+    with:
+      ref: ${{ inputs.ref || 'dev' }}
+      core_run_id: ${{ inputs.core_run_id }}
+      core_sha: ${{ inputs.core_sha }}
+    secrets: inherit
+
   preview:
+    if: inputs.rust_core != true
     name: Windows ${{ inputs.arch || 'amd64' }}
     # The arm runner is the only one that builds an arm64 Windows binary, and
     # it needs Rust set up by hand; the x64 one has it in the image.

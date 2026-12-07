@@ -1,0 +1,156 @@
+name: windows-rust
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        type: string
+        required: true
+      core_run_id:
+        type: string
+        required: true
+      core_sha:
+        type: string
+        required: true
+
+permissions:
+  contents: write
+
+env:
+  FLUTTER_VERSION: '3.47.6'
+  APP_VERSION_NAME: 1.0.3.6-rust
+  APP_CHANNEL_NAME: windows-rust
+  APP_BUILD_NUMBER: '6'
+
+jobs:
+  build:
+    name: Windows Rust x64 packages
+    runs-on: windows-2022
+    timeout-minutes: 120
+    steps:
+      - name: Enable git long paths
+        run: git config --global core.longpaths true
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ inputs.ref }}
+          submodules: recursive
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+        with:
+          key: windows-rust
+          workspaces: |
+            services/helper
+            plugins/rust_api/rust
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+        with:
+          channel: master
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - name: Download the verified Rust core
+        env:
+          GH_TOKEN: ${{ secrets.MIRROR_TOKEN || github.token }}
+          CORE_RUN_ID: ${{ inputs.core_run_id }}
+          CORE_SHA: ${{ inputs.core_sha }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:CORE_RUN_ID -notmatch '^\d+$' -or $env:CORE_SHA -notmatch '^[0-9a-f]{40}$') {
+            throw 'An exact Rust core run and commit are required'
+          }
+          $run = gh run view $env:CORE_RUN_ID --repo threely-lab/skyward-core --json conclusion,headSha | ConvertFrom-Json
+          if ($LASTEXITCODE -or $run.conclusion -ne 'success' -or $run.headSha -ne $env:CORE_SHA) {
+            throw 'Rust core CI must succeed at the requested commit'
+          }
+          gh run download $env:CORE_RUN_ID --repo threely-lab/skyward-core --name skyward-core-rust-windows-x64 --dir rust-core-input
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $core = (Resolve-Path rust-core-input/skyward-core.exe).Path
+          "SKYWARD_RUST_CORE=$core" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          (Get-Content pubspec.yaml -Raw) -replace '(?m)^version: .+$', 'version: 1.0.3+6' |
+            Set-Content pubspec.yaml -Encoding utf8
+          @{
+            app = (git rev-parse HEAD)
+            core = $env:CORE_SHA
+            core_run = $env:CORE_RUN_ID
+            core_sha256 = (Get-FileHash $core -Algorithm SHA256).Hash.ToLower()
+          } | ConvertTo-Json | Set-Content rust-core-source.json -Encoding utf8
+      - name: Get dependencies
+        run: flutter pub get
+      - name: Verify the build hook package
+        working-directory: plugins/setup/setup_hooks
+        run: |
+          dart pub get
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          dart analyze
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          dart test
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Verify Windows Helper contracts
+        run: cargo test --manifest-path services/helper/Cargo.toml --features windows-service
+      - name: Verify desktop lifecycle and real Rust core connection
+        run: flutter test test/core/desktop/ test/core/service_test.dart test/core/protocol_contract_test.dart --reporter expanded
+      - name: Package installer and ZIP
+        shell: bash
+        run: dart setup.dart windows --env stable -v
+      - name: Verify and name packages
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $bundle = 'build/windows/x64/runner/Release'
+          foreach ($name in @('Skyward.exe', 'SkywardCore.exe', 'SkywardHelperService.exe', 'manifest.json', 'rust_api.dll')) {
+            if (!(Test-Path "$bundle/$name")) { throw "Missing package file: $name" }
+          }
+          $coreHash = (Get-FileHash "$bundle/SkywardCore.exe" -Algorithm SHA256).Hash.ToLower()
+          $source = Get-Content rust-core-source.json -Raw | ConvertFrom-Json
+          if ($coreHash -ne $source.core_sha256) { throw 'Packaged Core differs from the tested Rust binary' }
+          $manifest = Get-Content "$bundle/manifest.json" -Raw | ConvertFrom-Json
+          if ($manifest.coreSha256 -ne $coreHash) { throw 'Core integrity manifest mismatch' }
+          $installer = @(Get-ChildItem dist -Recurse -File -Filter '*.exe')
+          $archives = @(Get-ChildItem dist -Recurse -File -Filter '*.zip')
+          if ($installer.Count -ne 1 -or $archives.Count -ne 1) { throw 'Expected one installer and one ZIP' }
+          $unpacked = Join-Path $env:RUNNER_TEMP 'windows-rust-zip'
+          Expand-Archive -LiteralPath $archives[0].FullName -DestinationPath $unpacked
+          $zipCore = @(Get-ChildItem $unpacked -Recurse -File -Filter SkywardCore.exe)
+          if ($zipCore.Count -ne 1 -or (Get-FileHash $zipCore[0].FullName -Algorithm SHA256).Hash.ToLower() -ne $coreHash) {
+            throw 'ZIP must contain the tested Rust core'
+          }
+          New-Item -ItemType Directory -Path windows-release -Force | Out-Null
+          Copy-Item $installer[0].FullName "windows-release/Skyward-$env:APP_VERSION_NAME-windows-x64-setup.exe"
+          Copy-Item $archives[0].FullName "windows-release/Skyward-$env:APP_VERSION_NAME-windows-x64.zip"
+          Copy-Item rust-core-source.json windows-release/
+          Get-ChildItem windows-release -File | ForEach-Object {
+            $hash = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower()
+            "$hash  $($_.Name)"
+          } | Set-Content windows-release/SHA256SUMS.txt -Encoding ascii
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: skyward-windows-rust-x64
+          path: windows-release/*
+          if-no-files-found: error
+          retention-days: 30
+      - name: Publish Windows Rust packages
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CORE_SHA: ${{ inputs.core_sha }}
+          CORE_RUN_ID: ${{ inputs.core_run_id }}
+        run: |
+          set -euo pipefail
+          source_commit=$(git rev-parse HEAD)
+          tag="v${APP_VERSION_NAME}-windows.1"
+          cat > windows-release-notes.md <<EOF
+          Windows x64 Rust 首版，提供安装包与免安装 ZIP。
+
+          支持系统代理、HTTP/SOCKS、订阅配置与节点切换。本版暂不支持 Windows TUN；请在网络设置中关闭 TUN，使用系统代理。
+
+          保留当前 Android 正式版中的界面调整：备份恢复入口与卡片分割线、首页模式胶囊及测速间距。
+
+          已在 Windows CI 验证命名管道与进程 PID、真实 App 传输与 RPC、配置加载、代理连通和进程生命周期。桌面交互仍需实机试用。
+
+          App source: ${source_commit}
+          Rust core: ${CORE_SHA}
+          Core CI: https://github.com/threely-lab/skyward-core/actions/runs/${CORE_RUN_ID}
+          Build: https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}
+          EOF
+          gh release create "$tag" windows-release/* --target "$source_commit" \
+            --title "Skyward ${APP_VERSION_NAME} — Windows x64" \
+            --notes-file windows-release-notes.md --prerelease --latest=false
