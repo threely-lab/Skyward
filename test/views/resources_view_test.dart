@@ -75,6 +75,33 @@ void main() {
     fail('timed out waiting for $finder');
   }
 
+  testWidgets('geo resources match the selected core', (tester) async {
+    const size = Size(1000, 1000);
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final container = createContainer();
+    container.read(viewSizeProvider.notifier).update((_) => size);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const TestApp(child: ResourcesView()),
+      ),
+    );
+    await pumpUntilFound(tester, find.text(GeoResource.GEOIP.name));
+    await tester.pumpAndSettle();
+    for (final type in GeoResource.values) {
+      final expected =
+          buildChannel != 'rust' ||
+          type == GeoResource.GEOIP ||
+          type == GeoResource.GEOSITE;
+      expect(find.text(type.name), expected ? findsOneWidget : findsNothing);
+    }
+    expect(tester.takeException(), null);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets('a geo row opens its link editor without a per-row action', (
     tester,
   ) async {

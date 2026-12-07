@@ -1,8 +1,8 @@
 import 'package:drift/native.dart';
+import 'package:skyward/common/constant.dart';
 import 'package:skyward/core/controller.dart';
 import 'package:skyward/core/interface.dart';
 import 'package:skyward/database/database.dart' as db;
-import 'package:skyward/enum/enum.dart';
 import 'package:skyward/l10n/l10n.dart';
 import 'package:skyward/providers/action.dart';
 import 'package:skyward/providers/core.dart';
@@ -56,7 +56,7 @@ void main() {
 
       expect(failures.expand((items) => items), isEmpty);
       expect(requests, {
-        for (final geoResource in GeoResource.values) geoResource.name: 1,
+        for (final geoResource in supportedGeoResources) geoResource.name: 1,
       });
     },
   );

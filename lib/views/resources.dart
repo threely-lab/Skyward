@@ -59,7 +59,7 @@ class _ResourcesViewState extends ConsumerState<ResourcesView> {
     }
     final resources = _readResources();
     final loads = <String, Future<FileInfo?>>{
-      for (final type in GeoResource.values)
+      for (final type in supportedGeoResources)
         type.updatingKey: _geoFileInfo(type),
       for (final provider in resources.ruleProviders)
         provider.updatingKey: provider.fileInfo,
@@ -166,7 +166,7 @@ class _ResourcesViewState extends ConsumerState<ResourcesView> {
     final resources = _resources;
     final (:iconSets, :ruleProviders, :scripts) = resources ?? _noResources;
     final resourceKeys = [
-      for (final geoResource in GeoResource.values) geoResource.updatingKey,
+      for (final geoResource in supportedGeoResources) geoResource.updatingKey,
       for (final iconSet in iconSets) iconSet.updatingKey,
       for (final provider in ruleProviders) provider.updatingKey,
       for (final script in scripts) script.updatingKey,
@@ -215,7 +215,7 @@ class _ResourcesViewState extends ConsumerState<ResourcesView> {
             generateSection(
               title: appLocalizations.geoResources,
               items: [
-                for (final geoResource in GeoResource.values)
+                for (final geoResource in supportedGeoResources)
                   _GeoResourceItem(geoResource, preloaded: _fileInfos),
               ],
             ),

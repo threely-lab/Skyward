@@ -316,8 +316,9 @@ jobs:
           cp pubspec.yaml "$RUNNER_TEMP/geo-pubspec.yaml"
           trap 'cp "$RUNNER_TEMP/geo-pubspec.yaml" pubspec.yaml' EXIT
           yq -i '.hooks.user_defines.setup.build_assets = false' pubspec.yaml
-          flutter analyze --no-fatal-infos lib/core/controller.dart test/core/geo_assets_test.dart
-          flutter test --dart-define=APP_CHANNEL=rust test/core/geo_assets_test.dart test/core/controller_test.dart --reporter expanded
+          flutter analyze --no-fatal-infos lib/core/controller.dart lib/common/constant.dart lib/views/resources.dart lib/providers/actions/resources.dart test/core/geo_assets_test.dart test/providers/resources_action_test.dart test/views/resources_view_test.dart
+          flutter test --dart-define=APP_CHANNEL=rust test/core/geo_assets_test.dart test/core/controller_test.dart test/providers/resources_action_test.dart --reporter expanded
+          flutter test --dart-define=APP_CHANNEL=rust test/views/resources_view_test.dart --plain-name='geo resources match the selected core' --reporter expanded
 
       - name: Verify changed views
         run: |
@@ -344,6 +345,8 @@ jobs:
             test/views/dashboard/outbound_mode_test.dart \
             test/views/dashboard/scroll_test.dart \
             test/views/backup_and_restore_test.dart \
+            test/views/resources_view_test.dart \
+            test/providers/resources_action_test.dart \
             --reporter expanded
 
       - name: Build arm64 APK (Rust core)

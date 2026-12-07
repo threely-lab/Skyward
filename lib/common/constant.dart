@@ -52,6 +52,10 @@ const buildNumber = String.fromEnvironment('APP_BUILD_NUMBER');
 // releases leave it empty and wear no label.
 const buildChannel = String.fromEnvironment('APP_CHANNEL');
 
+const supportedGeoResources = buildChannel == 'rust'
+    ? [GeoResource.GEOIP, GeoResource.GEOSITE]
+    : GeoResource.values;
+
 const disclaimerVersion = 1;
 
 String _randomPipeId() {
@@ -138,6 +142,7 @@ const bootRecordKey = 'boot_record';
 const appliedConfigMd5Key = 'applied_config_md5';
 const defaultSystemDnsFallback = '223.5.5.5';
 const repository = 'threely-lab/Skyward';
+
 /// The Rust kernel lives in its own repository under the same account.
 const coreRepository = 'threely-lab/skyward-core';
 const maxMobileWidth = 600;
