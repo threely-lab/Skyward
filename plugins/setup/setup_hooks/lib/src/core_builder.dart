@@ -123,6 +123,7 @@ final class CoreBuilder implements Builder {
       rootDir: rootDir,
       harnessDir: p.join(p.fromUri(input.packageRoot), 'setup_hooks'),
       target: target,
+      rustCorePath: input.userDefines.path('rust_core')?.toFilePath(),
     );
   }
 

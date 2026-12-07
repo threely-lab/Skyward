@@ -101,6 +101,22 @@ void main() {
       expect(request.rootDir, repository.path);
       expect(request.harnessDir, p.join(packageRoot.path, 'setup_hooks'));
       expect(request.target, Target.linuxAmd64);
+      expect(request.rustCorePath, isNull);
+    });
+
+    test('resolves the prebuilt Rust core from the workspace user-define', () {
+      final request = const CoreBuilder().requestFor(
+        buildInput(
+          os: OS.windows,
+          architecture: Architecture.x64,
+          userDefines: {'rust_core': 'rust-core-input/skyward-core.exe'},
+        ),
+      )!;
+
+      expect(
+        request.rustCorePath,
+        p.join(repository.path, 'rust-core-input', 'skyward-core.exe'),
+      );
     });
 
     test('skips the macOS slice the host does not run', () {

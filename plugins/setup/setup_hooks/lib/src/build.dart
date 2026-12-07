@@ -19,12 +19,14 @@ class BuildRequest {
     required this.rootDir,
     required this.target,
     this.harnessDir,
+    this.rustCorePath,
   });
 
   final String rootDir;
   final Target target;
 
   final String? harnessDir;
+  final String? rustCorePath;
 }
 
 class BuildReport {
@@ -57,7 +59,7 @@ Future<BuildReport> buildPlatform(BuildRequest request) async {
     final dir => collectPackageInputs(dir),
   };
 
-  final rustCore = Platform.environment['SKYWARD_RUST_CORE'];
+  final rustCore = request.rustCorePath;
   final core = rustCore == null
       ? await GoBuilder(
           rootDir: rootDir,

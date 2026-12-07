@@ -65,7 +65,8 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $core = (Resolve-Path rust-core-input/skyward-core.exe).Path
           "SKYWARD_RUST_CORE=$core" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-          (Get-Content pubspec.yaml -Raw) -replace '(?m)^version: .+$', 'version: 1.0.3+6' |
+          $pubspec = (Get-Content pubspec.yaml -Raw) -replace '(?m)^version: .+$', 'version: 1.0.3+6'
+          $pubspec -replace '(?m)^    setup:\r?$', "    setup:`n      rust_core: rust-core-input/skyward-core.exe" |
             Set-Content pubspec.yaml -Encoding utf8
           @{
             app = (git rev-parse HEAD)
@@ -101,11 +102,13 @@ jobs:
           }
           $coreHash = (Get-FileHash "$bundle/SkywardCore.exe" -Algorithm SHA256).Hash.ToLower()
           $source = Get-Content rust-core-source.json -Raw | ConvertFrom-Json
-          if ($coreHash -ne $source.core_sha256) { throw 'Packaged Core differs from the tested Rust binary' }
+          if ($coreHash -ne $source.core_sha256) {
+            throw "Packaged Core $coreHash differs from the tested Rust binary $($source.core_sha256)"
+          }
           $manifest = Get-Content "$bundle/manifest.json" -Raw | ConvertFrom-Json
           if ($manifest.coreSha256 -ne $coreHash) { throw 'Core integrity manifest mismatch' }
-          $installer = @(Get-ChildItem dist -Recurse -File -Filter '*.exe')
-          $archives = @(Get-ChildItem dist -Recurse -File -Filter '*.zip')
+          $installer = @(Get-ChildItem dist -File -Filter '*-setup.exe')
+          $archives = @(Get-ChildItem dist -File -Filter '*.zip')
           if ($installer.Count -ne 1 -or $archives.Count -ne 1) { throw 'Expected one installer and one ZIP' }
           $unpacked = Join-Path $env:RUNNER_TEMP 'windows-rust-zip'
           Expand-Archive -LiteralPath $archives[0].FullName -DestinationPath $unpacked
