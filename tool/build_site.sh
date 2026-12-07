@@ -110,20 +110,27 @@ if [[ -s "$releases_list" ]]; then
   rust_release="$(node -e '
     try {
       const list = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
-      const rust = (Array.isArray(list) ? list : [])
-        .filter((r) => /-rust$/.test(r.tag_name) && !r.prerelease)
+      const all = Array.isArray(list) ? list : [];
+      // Two channels: the Rust core on Android (`-rust`) and on Windows
+      // (`-rust-windows.N`). Keep the newest non-prerelease of each so the
+      // card can offer both platforms without trusting /releases/latest.
+      const pick = (re) => all.filter((r) => re.test(r.tag_name) && !r.prerelease)
         .sort((a, b) => new Date(b.published_at) - new Date(a.published_at))[0];
-      if (!rust) { console.log(""); process.exit(0); }
-      console.log(JSON.stringify({
-        tag: rust.tag_name,
-        name: rust.name,
-        publishedAt: rust.published_at,
-        url: rust.html_url,
-        prerelease: Boolean(rust.prerelease),
-        assets: (rust.assets || []).map((a) => ({
-          name: a.name, size: a.size, url: a.browser_download_url || a.url,
-        })),
-      }));
+      const pack = (r) => r ? {
+        tag: r.tag_name,
+        name: r.name,
+        publishedAt: r.published_at,
+        url: r.html_url,
+        prerelease: Boolean(r.prerelease),
+        assets: (r.assets || [])
+          .filter((a) => /\.(apk|exe|zip|dmg|deb|rpm|appimage)$/i.test(a.name))
+          .map((a) => ({
+            name: a.name, size: a.size, url: a.browser_download_url || a.url,
+          })),
+      } : null;
+      const out = { android: pack(pick(/-rust$/)), windows: pack(pick(/-rust-windows(?:\.\d+)?$/)) };
+      if (!out.android && !out.windows) { console.log(""); process.exit(0); }
+      console.log(JSON.stringify(out));
     } catch { console.log(""); }
   ' "$releases_list")"
   if [[ -n "$rust_release" ]]; then
