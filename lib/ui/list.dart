@@ -128,6 +128,10 @@ class ListItem<T> extends StatelessWidget {
   final double? minTileHeight;
   final void Function()? onTap;
 
+  /// Off for a row that already sits inside another card: it then draws no
+  /// background of its own and blends into the container around it.
+  final bool bordered;
+
   /// When true and [trailing] is null, a forward chevron is drawn so a
   /// tappable row reads as "tap to open / edit" the way [ListItem.open] does.
   /// Off by default so action rows (backup, restore, ...) keep their clean look.
@@ -147,6 +151,7 @@ class ListItem<T> extends StatelessWidget {
     this.arrow = false,
     this.minVerticalPadding = listRowVerticalPadding,
     this.tileTitleAlignment = ListTileTitleAlignment.center,
+    this.bordered = true,
   }) : _action = const _DefaultAction();
 
   ListItem.open({
@@ -165,6 +170,7 @@ class ListItem<T> extends StatelessWidget {
     this.minTileHeight,
     this.minVerticalPadding = listRowVerticalPadding,
     this.tileTitleAlignment = ListTileTitleAlignment.center,
+    this.bordered = true,
   }) : _action = _OpenAction(
          widget: widget,
          onChanged: onChanged,
@@ -186,6 +192,7 @@ class ListItem<T> extends StatelessWidget {
     this.arrow = false,
     this.minVerticalPadding = listRowVerticalPadding,
     this.tileTitleAlignment = ListTileTitleAlignment.center,
+    this.bordered = true,
   }) : _action = _NextAction(widget: widget),
        onTap = null;
 
@@ -206,6 +213,7 @@ class ListItem<T> extends StatelessWidget {
     this.minTileHeight,
     this.minVerticalPadding = listRowVerticalPadding,
     this.tileTitleAlignment = ListTileTitleAlignment.center,
+    this.bordered = true,
   }) : _action = _OptionsAction<T>(
          options: options,
          value: value,
@@ -237,6 +245,7 @@ class ListItem<T> extends StatelessWidget {
     this.arrow = false,
     this.minVerticalPadding = listRowVerticalPadding,
     this.tileTitleAlignment = ListTileTitleAlignment.center,
+    this.bordered = true,
   }) : _action = _InputAction(
          title: dialogTitle,
          value: value,
@@ -263,6 +272,7 @@ class ListItem<T> extends StatelessWidget {
     this.minTileHeight,
     this.minVerticalPadding = listRowVerticalPadding,
     this.tileTitleAlignment = ListTileTitleAlignment.center,
+    this.bordered = true,
   }) : _action = _CheckboxAction(value: value, onChanged: onChanged),
        trailing = null,
        onTap = null;
@@ -281,6 +291,7 @@ class ListItem<T> extends StatelessWidget {
     this.minTileHeight,
     this.minVerticalPadding = listRowVerticalPadding,
     this.tileTitleAlignment = ListTileTitleAlignment.center,
+    this.bordered = true,
   }) : _action = _ToggleAction(value: value, onChanged: onChanged),
        trailing = null,
        onTap = null;
@@ -337,7 +348,9 @@ class ListItem<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final position = ItemPositionProvider.of(context)?.position;
+    final position = bordered
+        ? ItemPositionProvider.of(context)?.position
+        : null;
     switch (_action) {
       case final _OpenAction openDelegate:
         final child = openDelegate.widget;

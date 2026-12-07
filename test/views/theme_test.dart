@@ -103,6 +103,21 @@ void main() {
       expect(find.byTooltip('Reset'), findsNothing);
     });
 
+    testWidgets('colors and style share one card', (tester) async {
+      await pumpThemeView(tester);
+
+      final card = find.byKey(const ValueKey('colorsCard'));
+      expect(card, findsOneWidget);
+      expect(
+        find.descendant(of: card, matching: find.text('Color style')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: card, matching: find.byType(DecorationListItem)),
+        findsNothing,
+      );
+    });
+
     testWidgets('picks a color and the style of its scheme', (tester) async {
       await pumpThemeView(tester);
 
@@ -348,7 +363,6 @@ void main() {
       await pick(tester, 'Tab animation', 'Fade');
       expect(readSetting().tabAnimation, TabAnimation.fade);
     });
-
   });
 
   group('font family', () {

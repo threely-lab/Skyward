@@ -132,14 +132,31 @@ class ThemeColorItem extends ConsumerWidget {
         ),
       ),
     );
-    return _ColorSwatches(
-      colors: [null, ...themeColors.primaryColors],
-      selected: themeColors.primaryColor,
-      onSelect: (color) =>
-          _update(ref, (state) => state.copyWith(primaryColor: color)),
-      onEdit: (color) => _handleEdit(context, ref, color),
-      onDelete: (color) => _handleDelete(context, ref, color),
-      onAdd: () => _handleAdd(context, ref),
+    final level = context.raisedSurfaceLevel;
+    return Container(
+      key: const ValueKey('colorsCard'),
+      decoration: ShapeDecoration(
+        color: level.colorOf(context.colorScheme),
+        shape: AppShape.xl,
+      ),
+      child: SurfaceScope(
+        level: level,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _ColorSwatches(
+              colors: [null, ...themeColors.primaryColors],
+              selected: themeColors.primaryColor,
+              onSelect: (color) =>
+                  _update(ref, (state) => state.copyWith(primaryColor: color)),
+              onEdit: (color) => _handleEdit(context, ref, color),
+              onDelete: (color) => _handleDelete(context, ref, color),
+              onAdd: () => _handleAdd(context, ref),
+            ),
+            const ColorStyleItem(bordered: false),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -152,7 +169,11 @@ bool themeColorsAreDefault(ThemeProps state) =>
     state.colorStyle == ColorStyle.vivid;
 
 class ColorStyleItem extends ConsumerWidget {
-  const ColorStyleItem({super.key});
+  const ColorStyleItem({super.key, this.bordered = true});
+
+  /// Off when the row sits inside another card, so the color swatches and the
+  /// style picker share one container instead of drawing two nested ones.
+  final bool bordered;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -164,6 +185,7 @@ class ColorStyleItem extends ConsumerWidget {
       options: ColorStyle.values,
       value: style,
       textBuilder: (style) => style.label,
+      bordered: bordered,
       onChanged: (style) => ref
           .read(themeSettingProvider.notifier)
           .update((state) => state.copyWith(colorStyle: style)),
@@ -196,64 +218,55 @@ class _ColorSwatches extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final appLocalizations = context.appLocalizations;
-    final colorScheme = context.colorScheme;
-    final level = context.raisedSurfaceLevel;
     final systemColor = ref
         .watch(dynamicColorProvider)
         .seedOf(Theme.of(context).brightness);
-    return Container(
+    return Padding(
       padding: const EdgeInsets.all(_inset),
-      decoration: ShapeDecoration(
-        color: level.colorOf(colorScheme),
-        shape: AppShape.xl,
-      ),
-      child: SurfaceScope(
-        level: level,
-        child: LayoutBuilder(
-          builder: (_, constraints) {
-            const cell = _ColorSwatch.size;
-            final width = constraints.maxWidth;
-            final columns = max(
-              1,
-              ((width + _minGap) / (cell + _minGap)).floor(),
-            );
-            final gap = columns > 1
-                ? ((width - columns * cell) / (columns - 1)).floorToDouble()
-                : 0.0;
-            return Wrap(
-              spacing: gap,
-              runSpacing: gap,
-              children: [
-                for (final color in colors)
-                  _ColorSwatch(
-                    color: color == null ? null : Color(color),
-                    systemColor: systemColor,
-                    isSelected: color == selected,
-                    label: color == null
-                        ? appLocalizations.followSystem
-                        : Color(color).hex,
-                    onPressed: () => onSelect(color),
-                    menuItems: color == null
-                        ? null
-                        : [
-                            CommonPopupMenuItem(
-                              glyph: AppGlyphs.edit,
-                              label: appLocalizations.edit,
-                              onPressed: () => onEdit(color),
-                            ),
-                            CommonPopupMenuItem(
-                              danger: true,
-                              glyph: AppGlyphs.delete,
-                              label: appLocalizations.delete,
-                              onPressed: () => onDelete(color),
-                            ),
-                          ],
-                  ),
-                _AddColorButton(onPressed: onAdd),
-              ],
-            );
-          },
-        ),
+      child: LayoutBuilder(
+        builder: (_, constraints) {
+          const cell = _ColorSwatch.size;
+          final width = constraints.maxWidth;
+          final columns = max(
+            1,
+            ((width + _minGap) / (cell + _minGap)).floor(),
+          );
+          final gap = columns > 1
+              ? ((width - columns * cell) / (columns - 1)).floorToDouble()
+              : 0.0;
+          return Wrap(
+            spacing: gap,
+            runSpacing: gap,
+            children: [
+              for (final color in colors)
+                _ColorSwatch(
+                  color: color == null ? null : Color(color),
+                  systemColor: systemColor,
+                  isSelected: color == selected,
+                  label: color == null
+                      ? appLocalizations.followSystem
+                      : Color(color).hex,
+                  onPressed: () => onSelect(color),
+                  menuItems: color == null
+                      ? null
+                      : [
+                          CommonPopupMenuItem(
+                            glyph: AppGlyphs.edit,
+                            label: appLocalizations.edit,
+                            onPressed: () => onEdit(color),
+                          ),
+                          CommonPopupMenuItem(
+                            danger: true,
+                            glyph: AppGlyphs.delete,
+                            label: appLocalizations.delete,
+                            onPressed: () => onDelete(color),
+                          ),
+                        ],
+                ),
+              _AddColorButton(onPressed: onAdd),
+            ],
+          );
+        },
       ),
     );
   }

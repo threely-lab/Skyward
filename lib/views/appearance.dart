@@ -68,13 +68,7 @@ class AppearanceView extends ConsumerWidget {
                   onPressed: () => _resetColors(context, ref),
                 ),
             ],
-            items: const [
-              Padding(
-                padding: EdgeInsets.only(bottom: 8),
-                child: ThemeColorItem(),
-              ),
-              ColorStyleItem(),
-            ],
+            items: const [ThemeColorItem()],
           ),
           _Section(
             title: appLocalizations.navigationSection,
@@ -105,7 +99,12 @@ class AppearanceView extends ConsumerWidget {
 /// One card of rows, set in from the page edge, with an optional title that
 /// also carries the section's action.
 class _Section extends StatelessWidget {
-  const _Section({this.title, this.actions = const [], this.top = 16, required this.items});
+  const _Section({
+    this.title,
+    this.actions = const [],
+    this.top = 16,
+    required this.items,
+  });
 
   final String? title;
   final List<IconButtonData> actions;
