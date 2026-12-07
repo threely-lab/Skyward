@@ -475,10 +475,13 @@ force or is being asked again. The mechanism has three parts.
 
 `ipQuality(ip)` in `lib/providers/ip_quality.dart` is keyed by the outbound IP found, so a route change reaches it as
 a new IP and an unchanged IP reuses the result. A lookup races its sources the way the IP check does and takes the
-first one that determines a type. A success is saved to the `IpQualities` table and answers for that IP, across
-restarts, until `ipQualityMaxAge` (three days) has passed; a shown result is asked again when it expires,
-and invalidating the provider (the sheet's check again) skips the saved record. A failure is not saved, and Riverpod's
-automatic retry is off because a retry after an HTTP 429 spends the same per-outbound-IP quota again.
+first declared type with both organization and ASN. If no complete declared result arrives, the fallback favors network
+metadata, then a declared type; an unrecognized type retains its metadata as `unknown`. Only results with a known type,
+organization, and ASN are saved to the `IpQualities` table and reused across restarts for `ipQualityMaxAge` (three days).
+Incomplete stored records are skipped, and incomplete live results expire after `ipQualityFailureCooldown` (five minutes).
+A shown result is asked again when it expires, and invalidating the provider (the sheet's check again) skips the saved
+record. A failure is not saved, and Riverpod's automatic retry is off because a retry after an HTTP 429 spends the same
+per-outbound-IP quota again.
 
 ## UI Layer
 

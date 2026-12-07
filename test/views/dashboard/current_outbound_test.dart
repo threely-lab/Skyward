@@ -296,6 +296,26 @@ void main() {
       expect(find.text('AS64500'), findsOneWidget);
     });
 
+    testWidgets('shows organization and ASN even without an IP type', (
+      tester,
+    ) async {
+      _useTallView(tester);
+      await tester.pumpWidget(
+        _app((_, _) async => _residential.copyWith(type: IpType.unknown)),
+      );
+      await tester.pump();
+
+      expect(find.text('Unknown type'), findsOneWidget);
+      expect(_chip(tester, 'Quality Unknown').tone, DashboardChipTone.idle);
+      expect(find.text('Example Broadband'), findsOneWidget);
+      await tester.tap(find.byTooltip('Outbound IP details'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('AS64500'), findsOneWidget);
+      expect(find.text('Example Broadband'), findsNWidgets(2));
+      expect(find.text("Couldn't determine the IP type"), findsNothing);
+    });
+
     testWidgets('a phone puts the two rates side by side at the header end', (
       tester,
     ) async {

@@ -587,9 +587,9 @@ enum DashboardCardSize { hero, tall, compact, speedTest }
 
 enum DnsQueryInitiator { app, rule, direct, proxy, other }
 
-enum IpType { residential, mobile, business, hosting }
+enum IpType { residential, mobile, business, hosting, unknown }
 
-enum IpQualityLevel { good, normal, risky }
+enum IpQualityLevel { good, normal, risky, unknown }
 
 enum IpQualitySource {
   identMe('ident.me'),

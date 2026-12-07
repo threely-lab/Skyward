@@ -25,7 +25,12 @@ class _SourceFailure implements Exception {
 
 typedef _Answer = ({IpQuality quality, bool inferred});
 
-/// A later wave only starts while the earlier ones are still unanswered, so
+int _answerScore(_Answer answer) =>
+    (answer.quality.organization != null ? 2 : 0) +
+    (answer.quality.asn != null ? 2 : 0) +
+    (!answer.inferred ? 1 : 0);
+
+/// A later wave only starts while earlier results remain incomplete, so
 /// the sources with the tightest free quotas are asked last and rarely.
 const _waves = [
   [IpQualitySource.identMe, IpQualitySource.ipApiCom, IpQualitySource.ipQuery],
@@ -55,7 +60,7 @@ class _Lookup {
 
   final _completer = Completer<IpQuality>();
   final _failures = <IpQualityFailure>[];
-  IpQuality? _fallback;
+  _Answer? _fallback;
   int _wave = 0;
   int _inFlight = 0;
   Timer? _timer;
@@ -97,8 +102,11 @@ class _Lookup {
     if (_completer.isCompleted) {
       return;
     }
-    if (answer.inferred) {
-      _fallback ??= answer.quality;
+    if (answer.inferred || !answer.quality.isComplete) {
+      final fallback = _fallback;
+      if (fallback == null || _answerScore(answer) > _answerScore(fallback)) {
+        _fallback = answer;
+      }
       _advance();
       return;
     }
@@ -128,11 +136,13 @@ class _Lookup {
     }
     final fallback = _fallback;
     if (fallback != null) {
-      _completer.complete(fallback);
+      _completer.complete(fallback.quality);
+      cancelToken.cancel();
       return;
     }
     _failures.sort((a, b) => a.source.index.compareTo(b.source.index));
     _completer.completeError(IpQualityLookupException(_failures));
+    cancelToken.cancel();
   }
 }
 
@@ -334,8 +344,9 @@ _Answer? _fromIpApiIs(String ip, Map<String, dynamic> json) {
       mobile: _flag(json['is_mobile']),
       declared: _declaredType(company['type']) ?? _declaredType(asn['type']),
     ),
-    organization: _text(company['name']) ?? _text(asn['org']),
-    asn: _asn(asn['asn']),
+    organization:
+        _text(company['name']) ?? _text(asn['org']) ?? _text(json['company']),
+    asn: _asn(asn['asn']) ?? _asn(json['asn']),
     isProxy: _flag(json['is_proxy']),
     isVpn: _flag(json['is_vpn']),
     isTor: _flag(json['is_tor']),
@@ -343,8 +354,6 @@ _Answer? _fromIpApiIs(String ip, Map<String, dynamic> json) {
   );
 }
 
-/// An inferred type is the source's silence about hosting and mobile taken
-/// as residential; it only stands in when no source states a type.
 _Answer? _quality(
   String ip,
   IpQualitySource source,
@@ -357,13 +366,13 @@ _Answer? _quality(
   bool isTor = false,
   bool isAbuser = false,
 }) {
-  if (type == null) {
+  if (type == null && organization == null && asn == null) {
     return null;
   }
   final quality = IpQuality(
     ip: ip,
     source: source,
-    type: type,
+    type: type ?? IpType.unknown,
     organization: organization,
     asn: asn,
     isProxy: isProxy,
@@ -371,7 +380,7 @@ _Answer? _quality(
     isTor: isTor,
     isAbuser: isAbuser,
   );
-  return (quality: quality, inferred: inferred);
+  return (quality: quality, inferred: inferred || type == null);
 }
 
 IpType? _pickType({
@@ -390,7 +399,8 @@ IpType? _pickType({
 
 IpType? _declaredType(Object? value) {
   return switch (value) {
-    'isp' => IpType.residential,
+    'isp' || 'residential' => IpType.residential,
+    'cellular' || 'mobile' => IpType.mobile,
     'business' || 'education' || 'government' || 'banking' => IpType.business,
     'hosting' => IpType.hosting,
     _ => null,
@@ -404,7 +414,7 @@ Map<String, dynamic> _object(Object? value) {
 bool _flag(Object? value) => value == true;
 
 String? _text(Object? value) {
-  return value is String && value.isNotEmpty ? value : null;
+  return value is String && value.trim().isNotEmpty ? value.trim() : null;
 }
 
 int? _asn(Object? value) {

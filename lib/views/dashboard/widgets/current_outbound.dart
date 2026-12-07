@@ -634,7 +634,8 @@ class _IpChips extends StatelessWidget {
                     '${context.appLocalizations.ipQualityShort} ${quality.level.label(context)}',
                 tone: switch (quality.level) {
                   IpQualityLevel.good => DashboardChipTone.ok,
-                  IpQualityLevel.normal => DashboardChipTone.idle,
+                  IpQualityLevel.normal ||
+                  IpQualityLevel.unknown => DashboardChipTone.idle,
                   IpQualityLevel.risky => DashboardChipTone.warn,
                 },
                 large: large,

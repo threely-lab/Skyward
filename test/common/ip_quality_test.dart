@@ -247,7 +247,7 @@ void main() {
   });
 
   test(
-    'takes the first source that states a type and cancels the rest',
+    'takes the first complete declared result and cancels the rest',
     () async {
       final lookup = _lookup({
         'ip-api.com': _ok({
@@ -258,6 +258,8 @@ void main() {
         'ident.me': _ok({
           'ip': _ip,
           'type': 'business',
+          'aso': 'Example Business',
+          'asn': 64500,
         }, const Duration(milliseconds: 40)),
         'api.ipquery.io': _ok({
           'risk': {'is_datacenter': true},
@@ -280,7 +282,8 @@ void main() {
   test('asks the later waves only while the earlier ones fail', () async {
     final lookup = _lookup({
       'iplocate.io': _ok({
-        'company': {'type': 'hosting'},
+        'company': {'name': 'Example Hosting', 'type': 'hosting'},
+        'asn': {'asn': 64500},
       }),
     });
 
@@ -304,7 +307,8 @@ void main() {
       final lookup = _lookup({
         'ident.me': _ok({'ip': _ip, 'type': 'isp'}, const Duration(seconds: 2)),
         'iplocate.io': _ok({
-          'company': {'type': 'business'},
+          'company': {'name': 'Example Business', 'type': 'business'},
+          'asn': {'asn': 64500},
         }, const Duration(milliseconds: 10)),
       }, hedge: const Duration(milliseconds: 50));
 
@@ -348,14 +352,98 @@ void main() {
     },
   );
 
+  test('reads cellular networks from ident.me with their ASN', () async {
+    final lookup = _lookup({
+      'ident.me': _ok({
+        'ip': _ip,
+        'type': 'cellular',
+        'aso': 'Example Mobile',
+        'asn': 64500,
+      }),
+    });
+
+    final quality = await lookup.result;
+
+    expect(quality.type, IpType.mobile);
+    expect(quality.organization, 'Example Mobile');
+    expect(quality.asn, 64500);
+  });
+
+  test('keeps ASN data from the compact ipapi.is response', () async {
+    final lookup = _lookup({
+      'api.ipapi.is': _ok({
+        'ip': _ip,
+        'company': 'Example Network',
+        'asn': 'AS64500 Example Network',
+      }),
+    });
+
+    final quality = await lookup.result;
+
+    expect(quality.source, IpQualitySource.ipApiIs);
+    expect(quality.type, IpType.unknown);
+    expect(quality.organization, 'Example Network');
+    expect(quality.asn, 64500);
+  });
+
+  test('keeps network data when the source has no recognized type', () async {
+    final lookup = _lookup({
+      'ident.me': _ok({
+        'ip': _ip,
+        'type': 'other',
+        'aso': 'Example Network',
+        'asn': 64500,
+      }),
+    });
+
+    final quality = await lookup.result;
+
+    expect(quality.type, IpType.unknown);
+    expect(quality.organization, 'Example Network');
+    expect(quality.asn, 64500);
+  });
+
+  test('waits for ASN instead of accepting a faster type-only reply', () async {
+    final lookup = _lookup({
+      'ident.me': _ok({'ip': _ip, 'type': 'hosting'}),
+      'api.ipquery.io': _ok({
+        'ip': _ip,
+        'isp': {'asn': 'AS64500', 'org': 'Example Hosting'},
+        'risk': {'is_datacenter': true},
+      }, const Duration(milliseconds: 30)),
+    });
+
+    final quality = await lookup.result;
+
+    expect(quality.source, IpQualitySource.ipQuery);
+    expect(quality.type, IpType.hosting);
+    expect(quality.organization, 'Example Hosting');
+    expect(quality.asn, 64500);
+  });
+
+  test('prefers fallback replies that include organization and ASN', () async {
+    final lookup = _lookup({
+      'ip-api.com': _ok({'status': 'success'}),
+      'api.ipquery.io': _ok({
+        'isp': {'asn': 'AS64500', 'org': 'Example Broadband'},
+        'risk': {'is_datacenter': false, 'is_mobile': false},
+      }, const Duration(milliseconds: 30)),
+    });
+
+    final quality = await lookup.result;
+
+    expect(quality.source, IpQualitySource.ipQuery);
+    expect(quality.type, IpType.residential);
+    expect(quality.organization, 'Example Broadband');
+    expect(quality.asn, 64500);
+  });
+
   test('lists why each source failed when none determines a type', () async {
     final lookup = _lookup({
       'ident.me': _ok({'ip': '198.51.100.1', 'type': 'isp'}),
       'ip-api.com': _ok({'status': 'fail', 'message': 'private range'}),
       'api.ipquery.io': _status(429),
-      'iplocate.io': _ok({
-        'company': {'name': 'Example Leasing'},
-      }),
+      'iplocate.io': _ok({}),
       'proxycheck.io': _ok({'status': 'denied', 'message': 'limit reached'}),
       'api.ipapi.is': _ok({
         'is_datacenter': true,

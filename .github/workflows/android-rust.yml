@@ -349,6 +349,15 @@ jobs:
             test/providers/resources_action_test.dart \
             --reporter expanded
 
+      - name: Verify IP organization and ASN lookup
+        run: |
+          set -euo pipefail
+          cp pubspec.yaml "$RUNNER_TEMP/ip-quality-pubspec.yaml"
+          trap 'cp "$RUNNER_TEMP/ip-quality-pubspec.yaml" pubspec.yaml' EXIT
+          yq -i '.hooks.user_defines.setup.build_assets = false | .hooks.user_defines.rust_api.build_assets = true' pubspec.yaml
+          flutter analyze --no-fatal-infos lib/common/ip_quality.dart lib/providers/ip_quality.dart lib/models/ip_quality.dart lib/features/ip_quality/labels.dart lib/views/dashboard/widgets/current_outbound.dart test/common/ip_quality_test.dart test/providers/ip_quality_test.dart test/models/ip_quality_test.dart test/views/dashboard/current_outbound_test.dart
+          flutter test test/common/ip_quality_test.dart test/providers/ip_quality_test.dart test/models/ip_quality_test.dart test/views/dashboard/current_outbound_test.dart --reporter expanded
+
       - name: Build arm64 APK (Rust core)
         env:
           ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
