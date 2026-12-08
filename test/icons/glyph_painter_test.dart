@@ -19,11 +19,13 @@ final _glyphs = {
   'resources': AppGlyphs.resources,
   'logs': AppGlyphs.logs,
   'moreHorizontal': AppGlyphs.moreHorizontal,
+  'moreLarge': AppGlyphs.moreLarge,
   'target': AppGlyphs.target,
   'arrowBack': AppGlyphs.arrowBack,
   'chevronBack': AppGlyphs.chevronBack,
   'chevronForward': AppGlyphs.chevronForward,
   'chevronDown': AppGlyphs.chevronDown,
+  'unfold': AppGlyphs.unfold,
   'chevronUp': AppGlyphs.chevronUp,
   'picker': AppGlyphs.picker,
   'caretDown': AppGlyphs.caretDown,
@@ -132,6 +134,11 @@ final _glyphs = {
   'wifiOff': AppGlyphs.wifiOff,
   'gavel': AppGlyphs.gavel,
   'appsList': AppGlyphs.appsList,
+  'iconTile': AppGlyphs.iconTile,
+  'mapSheet': AppGlyphs.mapSheet,
+  'globe': AppGlyphs.globe,
+  'skip': AppGlyphs.skip,
+  'power': AppGlyphs.power,
   'collapsed sidebar': AppGlyphs.sidebar(0),
   'expanded sidebar': AppGlyphs.sidebar(1),
   'play': AppGlyphs.playPause(0),
@@ -139,6 +146,29 @@ final _glyphs = {
   'play pause midway': AppGlyphs.playPause(0.5),
   'play pause overshoot': AppGlyphs.playPause(1.1),
 };
+
+bool _samePaths(List<GlyphShape> left, List<GlyphShape> right) {
+  if (left.length != right.length) {
+    return false;
+  }
+  for (var i = 0; i < left.length; i++) {
+    final a = left[i];
+    final b = right[i];
+    if (a.runtimeType != b.runtimeType ||
+        a.role != b.role ||
+        a.solid != b.solid) {
+      return false;
+    }
+    if (a case GlyphPath(:final data, :final fillType)) {
+      if (b is! GlyphPath || b.data != data || b.fillType != fillType) {
+        return false;
+      }
+    } else if (a.path != b.path) {
+      return false;
+    }
+  }
+  return true;
+}
 
 Future<Uint8List> _render(
   Glyph glyph,
@@ -205,27 +235,64 @@ void main() {
     expect(_alphaAt(filled, 12, 13.1), greaterThan(0));
   });
 
+  test('Keyline solid settings keeps its center transparent', () async {
+    final pixels = await _render(AppGlyphs.settings, 1);
+
+    expect(_alphaAt(pixels, 12, 12), 0);
+    expect(_alphaAt(pixels, 12, 4), greaterThan(0));
+  });
+
+  test(
+    'SVG even-odd cutouts stay hollow through a variant transition',
+    () async {
+      const cutout = GlyphPath(
+        'M2 2H22V22H2ZM8 8H16V16H8Z',
+        fillType: PathFillType.evenOdd,
+        solid: true,
+      );
+      const glyph = Glyph([cutout], filledShapes: [cutout]);
+      for (final fill in [0.0, 0.5, 1.0]) {
+        final pixels = await _render(glyph, fill);
+        expect(_alphaAt(pixels, 12, 12), 0);
+        expect(_alphaAt(pixels, 4, 4), 255);
+      }
+    },
+  );
+
   for (final MapEntry(key: name, value: glyph) in _glyphs.entries) {
-    test('$name fills into a different shape than its outline', () async {
+    test('$name renders its outline and filled variants', () async {
       final outline = await _render(glyph, 0);
       final filled = await _render(glyph, 1);
 
       expect(outline.any((channel) => channel != 0), isTrue);
-      if (glyph.shapes.any((shape) => !shape.solid)) {
+      final hasDistinctFill =
+          glyph.filledShapes != null &&
+          !_samePaths(glyph.shapes, glyph.filledShapes!);
+      final lineOnlyFill =
+          glyph.filledShapes == null &&
+          glyph.shapes.any((shape) => !shape.solid);
+      if (hasDistinctFill || lineOnlyFill) {
         expect(filled, isNot(outline));
+        if (hasDistinctFill) {
+          final midpoint = await _render(glyph, 0.5);
+          expect(midpoint, isNot(outline));
+          expect(midpoint, isNot(filled));
+        }
       } else {
-        expect(filled, outline, reason: 'solid shapes are already filled');
+        expect(filled, outline, reason: 'the upstream variants share a shape');
       }
     });
 
-    test('$name shows no detail midway', () async {
-      final bodies = Glyph([
-        for (final shape in glyph.shapes)
-          if (shape.role != GlyphRole.detail) shape,
-      ]);
+    if (glyph.filledShapes == null) {
+      test('$name shows no detail midway', () async {
+        final bodies = Glyph([
+          for (final shape in glyph.shapes)
+            if (shape.role != GlyphRole.detail) shape,
+        ]);
 
-      expect(await _render(glyph, 0.5), await _render(bodies, 0.5));
-    });
+        expect(await _render(glyph, 0.5), await _render(bodies, 0.5));
+      });
+    }
 
     test('$name stays even under a translucent color', () async {
       for (final fill in [0.0, 0.25, 0.75, 1.0]) {

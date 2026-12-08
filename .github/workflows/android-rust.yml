@@ -368,6 +368,16 @@ jobs:
           flutter analyze --no-fatal-infos test/providers/outbound_ip_test.dart
           flutter test test/providers/outbound_ip_test.dart test/providers/route_state_test.dart test/providers/routed_probe_test.dart --reporter expanded
 
+      - name: Verify Keyline glyphs
+        run: |
+          set -euo pipefail
+          cp pubspec.yaml "$RUNNER_TEMP/glyph-pubspec.yaml"
+          trap 'cp "$RUNNER_TEMP/glyph-pubspec.yaml" pubspec.yaml' EXIT
+          yq -i '.hooks.user_defines.setup.build_assets = false' pubspec.yaml
+          dart format --output=none --set-exit-if-changed lib/ui/icons test/icons
+          flutter analyze --no-fatal-infos lib/ui/icons test/icons
+          flutter test test/icons test/lint/material_icons_test.dart test/lint/filled_button_glyphs_test.dart test/lint/ui_layering_test.dart --reporter expanded
+
       - name: Build arm64 APK (Rust core)
         env:
           ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}

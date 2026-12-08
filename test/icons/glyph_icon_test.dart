@@ -105,4 +105,34 @@ void main() {
     expect(tester.getSize(paint), const Size.square(24));
     expect(tester.getCenter(paint), tester.getCenter(find.byType(GlyphIcon)));
   });
+
+  testWidgets(
+    'menu marks keep the row size and ink under a filled icon theme',
+    (tester) async {
+      final scheme = ColorScheme.fromSeed(seedColor: const Color(0xFF3366CC));
+      await tester.pumpWidget(
+        Theme(
+          data: ThemeData(
+            colorScheme: scheme,
+            iconTheme: const IconThemeData(size: 48, fill: 1),
+          ),
+          child: const Directionality(
+            textDirection: TextDirection.ltr,
+            child: Center(child: MaterialMenuWell(MenuTone.settings)),
+          ),
+        ),
+      );
+
+      final paint = tester.widget<CustomPaint>(find.byType(CustomPaint));
+      final painter = paint.painter! as GlyphPainter;
+      expect(
+        tester.getSize(find.byType(MaterialMenuWell)),
+        const Size.square(40),
+      );
+      expect(paint.size, const Size.square(28));
+      expect(painter.glyph, AppGlyphs.settings);
+      expect(painter.color, scheme.onSurface);
+      expect(painter.fill, 0);
+    },
+  );
 }

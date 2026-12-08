@@ -510,20 +510,23 @@ A test that builds its own `MaterialApp` registers `AppUiLocalizations.delegate`
 
 ## Icons
 
-`lib/ui/icons/` holds every icon the app shows. Nothing in `lib/` uses the Material icon font, and
-`test/lint/material_icons_test.dart` fails on any `Icons.*` or `AnimatedIcons.*`, so every icon shares one stroke and
-can animate its shape.
-A `Glyph` is a list of shapes on a 24-unit grid, stroked at `Glyph.strokeWidth` with round caps and joins and
-superellipse corners; a curve the primitive shapes cannot draw is a `GlyphPath`, SVG path data traced along the
-stroke's center. Each shape has a role that decides its filled form, the way SF Symbols and Fluent pair an
-outlined icon with its filled variant:
+`lib/ui/icons/` holds the app's functional icons. `test/lint/material_icons_test.dart` fails on any `Icons.*` or
+`AnimatedIcons.*` in `lib/`. Static feature marks use Keyline Icons' rounded outline and solid paths, pinned in
+`tool/generate_keyline_glyphs.py` and licensed by `assets/images/KEYLINE_LICENSE.txt`. Regenerate from that upstream
+checkout with `python3 tool/generate_keyline_glyphs.py <checkout>`, then `dart format lib/ui/icons/keyline_glyphs.dart`.
+`AppGlyphs` keeps the app's names and `MaterialMenuIcon` uses the same glyphs in settings and search rows.
+
+`Glyph` keeps both variants on a 24-unit canvas, with Keyline's 2-unit stroke and each SVG path's fill rule.
+`GlyphPainter` crossfades the pair as selection fills; a mark whose upstream variants are identical keeps its shape.
+The sidebar and play/pause marks keep their continuous state-driven geometry. These custom glyphs use
+`Glyph.strokeWidth`, round caps and joins, and superellipse primitives. Their shapes have roles for filling:
 
 - `body` fills;
 - `detail` is cut out of the fill, and a `solid` detail such as a dot is cut as an area;
 - `line` stays a stroke, for parts that belong to no body, like a handle or a link between nodes; it thickens from
   `Glyph.strokeWidth` toward 2.2 as the glyph fills, so a glyph of lines alone still carries weight in a filled button.
 
-`GlyphPainter` paints any point between the two forms. Each body fills inward from its outline, reaching half its
+For custom geometry, each body fills inward from its outline, reaching half its
 shorter side, which no point of the body lies beyond, as `fill` reaches 1. Details thin away over the first half and
 return as cutouts over the second, so a detail is never a stroke and a cutout at once. The glyph is painted opaque into
 one layer that carries the color's alpha: a translucent color, such as a disabled one, then stays even where strokes
@@ -533,13 +536,13 @@ text when `Glyph.matchTextDirection` is set.
 `AnimatedGlyph` drives a `GlyphIcon` from its `filled` flag and pops briefly when it fills. A glyph whose shape follows
 some other state, like the sidebar toggle that tracks the pane's width, is a builder in `AppGlyphs` such as
 `AppGlyphs.sidebar(progress)`. A new glyph goes in `AppGlyphs` and in the list `test/icons/glyph_painter_test.dart` runs
-through its checks; it is named for what it means in the app, one glyph per meaning, with SF Symbols and Fluent as the
-reference for the metaphor. Tests find one with `find.byGlyph` from `test/helpers/glyph_finders.dart`.
+through its checks; it is named for what it means in the app and mapped to a Keyline pair.
+Tests find one with `find.byGlyph` from `test/helpers/glyph_finders.dart`.
 
 Icons are outlined by default and filled inside a filled button: `IconButton.filled` and `.filledTonal`, and
 `FilledButton` in its tonal and icon forms draw their glyph with `fill: 1`, because an outline on a tinted
-container reads weaker than the container it sits in. A glyph with no body only thickens its lines and still takes
-`fill: 1`, so the rule holds if the glyph later gains one. `test/lint/filled_button_glyphs_test.dart` checks every
+container reads weaker than the container it sits in. A mark whose variants match still takes `fill: 1`.
+`test/lint/filled_button_glyphs_test.dart` checks every
 `GlyphIcon` written inside such a button; an icon that reaches the button from elsewhere, as through a helper that picks
 the button variant, gets its fill by hand or from `IconThemeData.fill`. Everywhere else fill marks state only: the
 selected destination, a pinned window, a lit torch. The phone's floating navigation bar is the one exception: like an iOS

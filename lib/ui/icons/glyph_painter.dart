@@ -27,11 +27,15 @@ class GlyphPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    if (glyph.filledShapes != null) {
+      _paintVariants(canvas, size);
+      return;
+    }
     final opaque = color.withValues(alpha: 1);
-    final stroke = _stroke(opaque, Glyph.strokeWidth);
+    final stroke = _stroke(opaque, glyph.weight);
     final line = _stroke(
       opaque,
-      lerpDouble(Glyph.strokeWidth, _filledLineWidth, fill.clamp(0, 1))!,
+      lerpDouble(glyph.weight, _filledLineWidth, fill.clamp(0, 1))!,
     );
     final area = Paint()..color = opaque;
     Paint paintFor(GlyphShape shape) => shape.solid
@@ -73,6 +77,36 @@ class GlyphPainter extends CustomPainter {
         canvas.drawPath(shape.path, paintFor(shape));
       }
     }
+    canvas.restore();
+    canvas.restore();
+  }
+
+  void _paintVariants(Canvas canvas, Size size) {
+    final opaque = color.withValues(alpha: 1);
+    canvas.save();
+    canvas.scale(size.shortestSide / Glyph.size);
+    if (color.a < 1) {
+      canvas.saveLayer(
+        _grid,
+        Paint()..color = Color.fromRGBO(0, 0, 0, color.a),
+      );
+    } else {
+      canvas.save();
+    }
+    void draw(List<GlyphShape> shapes) {
+      final area = Paint()..color = opaque;
+      final stroke = _stroke(opaque, glyph.weight);
+      for (final shape in shapes) {
+        canvas.drawPath(shape.path, shape.solid ? area : stroke);
+      }
+    }
+
+    _crossfade(
+      canvas,
+      fill,
+      () => draw(glyph.shapes),
+      () => draw(glyph.filledShapes!),
+    );
     canvas.restore();
     canvas.restore();
   }
@@ -127,6 +161,39 @@ class GlyphPainter extends CustomPainter {
       glyph != oldDelegate.glyph ||
       fill != oldDelegate.fill ||
       color != oldDelegate.color;
+}
+
+void _crossfade(
+  Canvas canvas,
+  double progress,
+  VoidCallback from,
+  VoidCallback to,
+) {
+  if (progress <= 0) {
+    from();
+    return;
+  }
+  if (progress >= 1) {
+    to();
+    return;
+  }
+  // Add premultiplied layers so overlapping strokes keep the same opacity.
+  canvas.saveLayer(_grid, Paint());
+  canvas.saveLayer(
+    _grid,
+    Paint()..color = Color.fromRGBO(0, 0, 0, 1 - progress),
+  );
+  from();
+  canvas.restore();
+  canvas.saveLayer(
+    _grid,
+    Paint()
+      ..color = Color.fromRGBO(0, 0, 0, progress)
+      ..blendMode = BlendMode.plus,
+  );
+  to();
+  canvas.restore();
+  canvas.restore();
 }
 
 Paint _stroke(Color color, double width) => Paint()

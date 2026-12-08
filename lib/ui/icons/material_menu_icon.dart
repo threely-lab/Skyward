@@ -1,8 +1,8 @@
+import 'package:skyward/ui/icons/app_glyphs.dart';
+import 'package:skyward/ui/icons/glyph.dart';
+import 'package:skyward/ui/icons/glyph_icon.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 
-/// A menu mark from Google's Material Symbols set (Apache-2.0), drawn large
-/// in the page's ink colour with no tile behind it, as on the icon gallery.
 enum MenuTone {
   dashboard,
   proxies,
@@ -26,26 +26,26 @@ enum MenuTone {
 }
 
 extension MenuToneStyle on MenuTone {
-  String get asset => switch (this) {
-    MenuTone.dashboard => 'dashboard',
-    MenuTone.proxies => 'route',
-    MenuTone.config => 'tune',
-    MenuTone.search => 'search',
-    MenuTone.mine => 'person',
-    MenuTone.requests => 'history',
-    MenuTone.connections => 'hub',
-    MenuTone.dns => 'dns',
-    MenuTone.resources => 'resources',
-    MenuTone.logs => 'list_alt',
-    MenuTone.settings => 'settings',
-    MenuTone.node => 'public',
-    MenuTone.style => 'palette',
-    MenuTone.sort => 'sort',
-    MenuTone.layout => 'grid_view',
-    MenuTone.size => 'format_size',
-    MenuTone.iconStyle => 'image',
-    MenuTone.hideTimeout => 'visibility_off',
-    MenuTone.group => 'layers',
+  Glyph get glyph => switch (this) {
+    MenuTone.dashboard => AppGlyphs.dashboard,
+    MenuTone.proxies => AppGlyphs.proxies,
+    MenuTone.config => AppGlyphs.sliders,
+    MenuTone.search => AppGlyphs.search,
+    MenuTone.mine => AppGlyphs.account,
+    MenuTone.requests => AppGlyphs.requests,
+    MenuTone.connections => AppGlyphs.connections,
+    MenuTone.dns => AppGlyphs.dns,
+    MenuTone.resources => AppGlyphs.resources,
+    MenuTone.logs => AppGlyphs.logs,
+    MenuTone.settings => AppGlyphs.settings,
+    MenuTone.node => AppGlyphs.proxies,
+    MenuTone.style => AppGlyphs.palette,
+    MenuTone.sort => AppGlyphs.sort,
+    MenuTone.layout => AppGlyphs.dashboard,
+    MenuTone.size => AppGlyphs.textSize,
+    MenuTone.iconStyle => AppGlyphs.iconTile,
+    MenuTone.hideTimeout => AppGlyphs.eyeOff,
+    MenuTone.group => AppGlyphs.layers,
   };
 }
 
@@ -57,14 +57,11 @@ class MaterialMenuIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SvgPicture.asset(
-      'assets/images/material_icons/${tone.asset}.svg',
-      width: size,
-      height: size,
-      colorFilter: ColorFilter.mode(
-        Theme.of(context).colorScheme.onSurface,
-        BlendMode.srcIn,
-      ),
+    return GlyphIcon(
+      tone.glyph,
+      size: size,
+      fill: 0,
+      color: Theme.of(context).colorScheme.onSurface,
     );
   }
 }

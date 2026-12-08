@@ -6,9 +6,16 @@ import 'package:path_parsing/path_parsing.dart';
 enum GlyphRole { body, detail, line }
 
 class Glyph {
-  const Glyph(this.shapes, {this.matchTextDirection = false});
+  const Glyph(
+    this.shapes, {
+    this.filledShapes,
+    this.weight = strokeWidth,
+    this.matchTextDirection = false,
+  });
 
   final List<GlyphShape> shapes;
+  final List<GlyphShape>? filledShapes;
+  final double weight;
   final bool matchTextDirection;
 
   static const size = 24.0;
@@ -65,81 +72,26 @@ class GlyphCircle extends GlyphShape {
       Path()..addOval(Rect.fromCircle(center: Offset(x, y), radius: radius));
 }
 
-class GlyphOval extends GlyphShape {
-  const GlyphOval(this.left, this.top, this.right, this.bottom, {super.role});
-
-  final double left;
-  final double top;
-  final double right;
-  final double bottom;
-
-  @override
-  Path get path => Path()..addOval(Rect.fromLTRB(left, top, right, bottom));
-}
-
-class GlyphArc extends GlyphShape {
-  const GlyphArc(
-    this.x,
-    this.y,
-    this.radius,
-    this.start,
-    this.sweep, {
+class GlyphPath extends GlyphShape {
+  const GlyphPath(
+    this.data, {
+    this.fillType = PathFillType.nonZero,
     super.role,
+    super.solid,
   });
 
-  final double x;
-  final double y;
-  final double radius;
-  final double start;
-  final double sweep;
-
-  @override
-  Path get path => Path()
-    ..addArc(
-      Rect.fromCircle(center: Offset(x, y), radius: radius),
-      start,
-      sweep,
-    );
-}
-
-/// Joins two circles of [radius] with a line whose round caps end on their
-/// strokes, so a cap never pokes into a hollow node.
-class GlyphLink extends GlyphShape {
-  const GlyphLink(this.from, this.to, this.radius)
-    : super(role: GlyphRole.line);
-
-  final Offset from;
-  final Offset to;
-  final double radius;
-
-  @override
-  Path get path {
-    final delta = to - from;
-    final inset = delta / delta.distance * (radius + Glyph.strokeWidth);
-    final start = from + inset;
-    final end = to - inset;
-    return Path()
-      ..moveTo(start.dx, start.dy)
-      ..lineTo(end.dx, end.dy);
-  }
-}
-
-/// SVG path data on the glyph grid, for curves the other shapes cannot draw.
-/// Like them it traces the center of the stroke, not an outline to fill.
-class GlyphPath extends GlyphShape {
-  const GlyphPath(this.data, {super.role, super.solid});
-
   final String data;
+  final PathFillType fillType;
 
   static final _parsed = Expando<Path>();
 
   @override
-  Path get path => _parsed[this] ??= _parse(data);
+  Path get path => _parsed[this] ??= _parse(data, fillType);
 
-  static Path _parse(String data) {
+  static Path _parse(String data, PathFillType fillType) {
     final writer = _PathWriter();
     writeSvgPathDataToPath(data, writer);
-    return writer.path;
+    return writer.path..fillType = fillType;
   }
 }
 
