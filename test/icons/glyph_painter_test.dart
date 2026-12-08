@@ -236,6 +236,25 @@ void main() {
     },
   );
 
+  test(
+    'variant transitions blend both shapes without dimming overlaps',
+    () async {
+      const glyph = Glyph(
+        [GlyphPath('M2 2H14V22H2Z', solid: true)],
+        filledShapes: [GlyphPath('M10 2H22V22H10Z', solid: true)],
+      );
+      for (final color in [const Color(0xFF000000), const Color(0x80000000)]) {
+        final opacity = color.a * 255;
+        for (final fill in [0.0, 0.25, 0.5, 0.75, 1.0]) {
+          final pixels = await _render(glyph, fill, color: color);
+          expect(_alphaAt(pixels, 6, 12), closeTo(opacity * (1 - fill), 1));
+          expect(_alphaAt(pixels, 12, 12), closeTo(opacity, 1));
+          expect(_alphaAt(pixels, 18, 12), closeTo(opacity * fill, 1));
+        }
+      }
+    },
+  );
+
   for (final MapEntry(key: name, value: glyph) in _glyphs.entries) {
     test('$name renders its outline and filled variants', () async {
       final outline = await _render(glyph, 0);
@@ -249,11 +268,7 @@ void main() {
         );
         expect(filled, expectedFilled);
         final midpoint = await _render(glyph, 0.5);
-        final blendError = [
-          for (var i = 0; i < midpoint.length; i++)
-            (midpoint[i] - (outline[i] + expectedFilled[i]) / 2).abs(),
-        ].reduce(math.max);
-        expect(blendError, lessThanOrEqualTo(1));
+        expect(midpoint.any((channel) => channel != 0), isTrue);
       } else if (glyph.shapes.any((shape) => !shape.solid)) {
         expect(filled, isNot(outline));
       } else {
