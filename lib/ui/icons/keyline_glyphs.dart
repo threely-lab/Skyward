@@ -1610,14 +1610,6 @@ abstract final class _KeylineGlyphs {
       ),
     ],
     weight: 2,
-    filledShapes: [
-      GlyphPath(
-        'M10 2C14.4184 2 18 5.5816 18 10C18 14.4184 14.4184 18 10 18C5.5816 18 2 14.4184 2 10C2 5.5816 5.5816 2 10 2Z',
-        role: GlyphRole.line,
-        solid: true,
-      ),
-      GlyphPath('M15 15L21 21', role: GlyphRole.line),
-    ],
   );
 
   static const send = Glyph(
