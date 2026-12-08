@@ -128,6 +128,7 @@ class _CurrentOutboundCardState extends ConsumerState<CurrentOutboundCard>
     );
     final cells = _Cells(
       quality: quality,
+      info: shown,
       loading: loading,
       gap: metrics.cellGap,
     );
@@ -180,6 +181,7 @@ class _CurrentOutboundCardState extends ConsumerState<CurrentOutboundCard>
                       ),
                       child: _Cells(
                         quality: quality,
+                        info: shown,
                         loading: loading,
                         gap: metrics.cellGap,
                         vertical: true,
@@ -489,7 +491,8 @@ class _ExitRow extends StatelessWidget {
               shape: AppShape.xs,
               standsOff: true,
               child: InkWell(
-                onTap: () => showIpQualitySheet(context, ip: info.ip),
+                onTap: () =>
+                    showIpQualitySheet(context, ip: info.ip, info: info),
                 customBorder: AppShape.xs,
                 hoverColor: Colors.transparent,
                 splashColor: Colors.transparent,
@@ -788,12 +791,14 @@ class _CountryBadgeState extends State<_CountryBadge>
 class _Cells extends StatelessWidget {
   const _Cells({
     required this.quality,
+    required this.info,
     required this.loading,
     required this.gap,
     this.vertical = false,
   });
 
   final IpQuality? quality;
+  final IpInfo? info;
   final bool loading;
   final double gap;
 
@@ -805,11 +810,15 @@ class _Cells extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final appLocalizations = context.appLocalizations;
-    final organization = switch (quality) {
-      IpQuality(organization: final name?) when name.isNotEmpty => name,
-      IpQuality(asn: final asn?) => 'AS$asn',
-      _ => null,
-    };
+    final organization =
+        switch (quality?.organization) {
+          final name? when name.trim().isNotEmpty => name,
+          _ => info?.organization,
+        } ??
+        switch (quality?.asn ?? info?.asn) {
+          final asn? => 'AS$asn',
+          _ => null,
+        };
     // The run time is shown once, in the large-title status line at the top
     // of the page. Repeating it here put the same clock on screen twice, so
     // the card keeps only the organisation (and its gap to the start button).

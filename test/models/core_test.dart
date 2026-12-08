@@ -5,6 +5,36 @@ import 'package:skyward/models/models.dart';
 import 'package:test/test.dart';
 
 void main() {
+  group('OutboundIpResult', () {
+    test('older cores without geo metadata remain compatible', () {
+      final result = OutboundIpResult.fromJson({
+        'url': 'https://example.test',
+        'body': 'ip=8.8.8.8',
+      });
+      expect(result.geo, isEmpty);
+    });
+
+    test('local geo metadata survives the method response round trip', () {
+      const result = OutboundIpResult(
+        url: 'https://example.test',
+        body: 'ip=8.8.8.8',
+        coreEpoch: 12,
+        geo: {
+          'ip': '8.8.8.8',
+          'country-code': 'US',
+          'organization': 'GOOGLE',
+          'asn': 15169,
+        },
+      );
+      expect(
+        OutboundIpResult.fromJson(
+          jsonDecode(jsonEncode(result.toJson())) as Map<String, dynamic>,
+        ),
+        result,
+      );
+    });
+  });
+
   group('SetupParams', () {
     test('fromJson uses snake-case keys', () {
       final json = {

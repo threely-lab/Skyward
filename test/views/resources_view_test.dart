@@ -92,11 +92,7 @@ void main() {
     await pumpUntilFound(tester, find.text(GeoResource.GEOIP.name));
     await tester.pumpAndSettle();
     for (final type in GeoResource.values) {
-      final expected =
-          buildChannel != 'rust' ||
-          type == GeoResource.GEOIP ||
-          type == GeoResource.GEOSITE;
-      expect(find.text(type.name), expected ? findsOneWidget : findsNothing);
+      expect(find.text(type.name), findsOneWidget);
     }
     expect(tester.takeException(), null);
     await tester.pumpWidget(const SizedBox.shrink());

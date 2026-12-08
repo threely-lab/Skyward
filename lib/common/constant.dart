@@ -52,9 +52,7 @@ const buildNumber = String.fromEnvironment('APP_BUILD_NUMBER');
 // releases leave it empty and wear no label.
 const buildChannel = String.fromEnvironment('APP_CHANNEL');
 
-const supportedGeoResources = buildChannel == 'rust'
-    ? [GeoResource.GEOIP, GeoResource.GEOSITE]
-    : GeoResource.values;
+const supportedGeoResources = GeoResource.values;
 
 const disclaimerVersion = 1;
 

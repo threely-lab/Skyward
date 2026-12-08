@@ -167,6 +167,12 @@ final Map<String, IpInfo Function(String)> ipInfoSources = {
   'https://api.country.is': _json(IpInfo.fromCountryIsJson),
   'https://api.ipquery.io/?format=json': _json(IpInfo.fromIpQueryJson),
   'https://ident.me/json': _json(IpInfo.fromIdentMeJson),
+  'https://myip.ipip.net/json': (body) {
+    final location = IpLocation.fromIpIp(
+      jsonDecode(body) as Map<String, dynamic>,
+    );
+    return IpInfo(ip: location.ip, countryCode: location.countryCode);
+  },
 };
 
 /// Raw so the route stamp survives; [parseOutboundIp] reads the address.
@@ -179,7 +185,16 @@ Future<OutboundIpResult?> lookupOutboundIp(
   return core.outboundIp(
     OutboundIpParams(
       proxyName: proxyName,
-      urls: urls ?? ipInfoSources.keys.toList(),
+      urls:
+          urls ??
+          [
+            if (proxyName == directOutbound) 'https://myip.ipip.net/json',
+            ...ipInfoSources.keys.where(
+              (url) =>
+                  proxyName != directOutbound ||
+                  url != 'https://myip.ipip.net/json',
+            ),
+          ],
       timeout: timeout.inMilliseconds,
     ),
   );
@@ -189,22 +204,31 @@ IpInfo? parseOutboundIp(OutboundIpResult? result) {
   if (result == null || result.error != null || result.body.isEmpty) {
     return null;
   }
-  final parse = ipInfoSources[result.url];
-  if (parse == null) return null;
+  IpInfo? info;
   try {
-    return parse(result.body);
+    info = ipInfoSources[result.url]?.call(result.body);
   } on FormatException {
-    return null;
+    info = null;
   } on TypeError {
-    return null;
+    info = null;
   }
+  final geo = result.geo;
+  final ip = info?.ip ?? geo['ip'];
+  if (ip is! String || ipAddressOf(ip) == null) return null;
+  if (geo['ip'] != ip) return info;
+  return IpInfo(
+    ip: ip,
+    countryCode: info?.countryCode.isNotEmpty == true
+        ? info!.countryCode
+        : geo['country-code'] as String? ?? '',
+    organization: geo['organization'] as String?,
+    asn: geo['asn'] as int?,
+  );
 }
 
 /// Where an address sits, to the province when the provider says so.
 ///
-/// [IpInfo] carries what the status card needs and no more, and every provider
-/// it asks answers with a country. The board wants the region, so it asks a
-/// narrower set of providers that name one.
+/// Online location fields take precedence over metadata from the local databases.
 @immutable
 final class IpLocation {
   const IpLocation({
@@ -307,9 +331,7 @@ final class IpLocation {
   };
 }
 
-/// Providers that name a province. The Core races them and takes the first
-/// usable answer, so every entry has to name one: a provider that answers with
-/// a country alone would win the race and leave the board without it.
+/// Providers that can name a province and carrier.
 final Map<String, IpLocation Function(String)> ipLocationSources = {
   'https://myip.ipip.net/json': _location(IpLocation.fromIpIp),
   'https://ipinfo.io/json': _location(IpLocation.fromIpInfoIo),
@@ -324,14 +346,17 @@ IpLocation Function(String) _location(
   return (body) => parse(jsonDecode(body) as Map<String, dynamic>);
 }
 
-/// Asks the Core to leave by [proxyName] and read the address back with the
-/// providers that name a province.
+/// Location and address sources share the same deadline and local metadata.
 Future<IpLocation?> lookupIpLocation(
   CoreController core,
   String proxyName, {
   Duration timeout = outboundIpTimeoutDuration,
 }) async {
-  final sources = ipLocationSources.keys.toList();
+  final sources = {
+    ipLocationSources.keys.first,
+    ...ipInfoSources.keys,
+    ...ipLocationSources.keys,
+  }.toList();
   final watch = Stopwatch()..start();
   IpLocation? fallback;
   while (sources.isNotEmpty && watch.elapsed < timeout) {
@@ -345,7 +370,21 @@ Future<IpLocation?> lookupIpLocation(
       break;
     }
     try {
-      final location = ipLocationSources[result.url]!(result.body);
+      final parse = ipLocationSources[result.url];
+      IpLocation? parsed;
+      try {
+        parsed = parse?.call(result.body);
+      } on FormatException {
+        parsed = null;
+      } on TypeError {
+        parsed = null;
+      }
+      if (parsed == null || ipAddressOf(parsed.ip) == null) {
+        final info = parseOutboundIp(result);
+        if (info == null) continue;
+        parsed = IpLocation(ip: info.ip, countryCode: info.countryCode);
+      }
+      final location = _withLocalLocation(parsed, result.geo);
       if (ipAddressOf(location.ip) == null || location.countryCode.isEmpty) {
         continue;
       }
@@ -360,6 +399,21 @@ Future<IpLocation?> lookupIpLocation(
     }
   }
   return fallback;
+}
+
+IpLocation _withLocalLocation(IpLocation location, Map<String, dynamic> geo) {
+  if (geo['ip'] != location.ip) return location;
+  return IpLocation(
+    ip: location.ip,
+    countryCode: location.countryCode.isNotEmpty
+        ? location.countryCode
+        : geo['country-code'] as String? ?? '',
+    region: location.region ?? geo['region'] as String?,
+    city: location.city ?? geo['city'] as String?,
+    org: location.org ?? geo['organization'] as String?,
+    latitude: location.latitude ?? (geo['latitude'] as num?)?.toDouble(),
+    longitude: location.longitude ?? (geo['longitude'] as num?)?.toDouble(),
+  );
 }
 
 /// A provider that answers for a target instead of for the caller.

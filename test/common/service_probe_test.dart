@@ -173,6 +173,19 @@ void main() {
   });
 
   group('lookupOutboundIp', () {
+    test('DIRECT starts with IPIP and keeps every fallback source', () async {
+      when(() => core.outboundIp(any())).thenAnswer((_) async => null);
+
+      await lookupOutboundIp(controller, directOutbound);
+
+      final sent =
+          verify(() => core.outboundIp(captureAny())).captured.single
+              as OutboundIpParams;
+      expect(sent.urls.first, 'https://myip.ipip.net/json');
+      expect(sent.urls, unorderedEquals(ipInfoSources.keys));
+      expect(sent.urls.toSet(), hasLength(sent.urls.length));
+    });
+
     test('hands the Core every source and parses the one that won', () async {
       late OutboundIpParams sent;
       when(() => core.outboundIp(any())).thenAnswer((invocation) async {
@@ -230,9 +243,165 @@ void main() {
         );
       }
     });
+
+    test('combines the returned IP with matching local country and ASN', () {
+      final info = parseOutboundIp(
+        OutboundIpResult.fromJson({
+          'url': 'https://www.cloudflare.com/cdn-cgi/trace',
+          'body': 'ip=8.8.8.8\n',
+          'geo': {
+            'ip': '8.8.8.8',
+            'country-code': 'US',
+            'organization': 'GOOGLE',
+            'asn': 15169,
+          },
+        }),
+      );
+
+      expect(
+        info,
+        const IpInfo(
+          ip: '8.8.8.8',
+          countryCode: 'US',
+          organization: 'GOOGLE',
+          asn: 15169,
+        ),
+      );
+    });
+
+    test('preserves the online country when adding local ASN data', () {
+      final info = parseOutboundIp(
+        const OutboundIpResult(
+          url: 'https://api.country.is',
+          body: '{"ip":"1.1.1.1","country":"HK"}',
+          geo: {
+            'ip': '1.1.1.1',
+            'country-code': 'AU',
+            'organization': 'CLOUDFLARENET',
+            'asn': 13335,
+          },
+        ),
+      );
+
+      expect(info?.countryCode, 'HK');
+      expect(info?.asn, 13335);
+    });
+
+    test('a local result can recover an unsupported or malformed body', () {
+      for (final url in ['https://unknown.example', 'https://api.country.is']) {
+        final info = parseOutboundIp(
+          OutboundIpResult(
+            url: url,
+            body: 'address=2001:4860:4860::8888',
+            geo: const {
+              'ip': '2001:4860:4860::8888',
+              'country-code': 'US',
+              'organization': 'GOOGLE',
+              'asn': 15169,
+            },
+          ),
+        );
+
+        expect(info?.ip, '2001:4860:4860::8888');
+        expect(info?.asn, 15169);
+      }
+    });
+
+    test('never adds local metadata for a different address', () {
+      final info = parseOutboundIp(
+        const OutboundIpResult(
+          url: 'https://api.country.is',
+          body: '{"ip":"1.1.1.1","country":"AU"}',
+          geo: {
+            'ip': '8.8.8.8',
+            'country-code': 'US',
+            'organization': 'GOOGLE',
+            'asn': 15169,
+          },
+        ),
+      );
+
+      expect(info, const IpInfo(ip: '1.1.1.1', countryCode: 'AU'));
+    });
   });
 
   group('lookupIpLocation', () {
+    test(
+      'address fallbacks participate before location sources time out',
+      () async {
+        when(() => core.outboundIp(any())).thenAnswer((invocation) async {
+          final params =
+              invocation.positionalArguments.single as OutboundIpParams;
+          expect(params.urls, containsAll(ipInfoSources.keys));
+          expect(params.urls, containsAll(ipLocationSources.keys));
+          return const OutboundIpResult(
+            url: 'https://www.cloudflare.com/cdn-cgi/trace',
+            body: 'ip=8.8.8.8\nloc=US\n',
+            geo: {
+              'ip': '8.8.8.8',
+              'country-code': 'US',
+              'organization': 'GOOGLE',
+              'asn': 15169,
+            },
+          );
+        });
+
+        final location = await lookupIpLocation(controller, directOutbound);
+
+        expect(location?.ip, '8.8.8.8');
+        expect(location?.countryCode, 'US');
+        expect(location?.org, 'GOOGLE');
+        verify(() => core.outboundIp(any())).called(1);
+      },
+    );
+
+    test('local City metadata fills an incomplete location response', () async {
+      when(() => core.outboundIp(any())).thenAnswer(
+        (_) async => const OutboundIpResult(
+          url: 'https://ipinfo.io/json',
+          body: '{"ip":"81.2.69.142"}',
+          geo: {
+            'ip': '81.2.69.142',
+            'country-code': 'GB',
+            'region': '英格兰',
+            'city': '伦敦',
+            'organization': 'Example Network',
+            'latitude': 51.5142,
+            'longitude': -0.0931,
+          },
+        ),
+      );
+
+      final location = await lookupIpLocation(controller, directOutbound);
+
+      expect(location?.countryCode, 'GB');
+      expect(location?.region, '英格兰');
+      expect(location?.city, '伦敦');
+      expect(location?.org, 'Example Network');
+      expect(location?.latitude, 51.5142);
+    });
+
+    test('online carrier and region take precedence over local fields', () async {
+      when(() => core.outboundIp(any())).thenAnswer(
+        (_) async => const OutboundIpResult(
+          url: 'https://ipinfo.io/json',
+          body:
+              '{"ip":"8.8.8.8","country":"US","region":"California","org":"Online Network"}',
+          geo: {
+            'ip': '8.8.8.8',
+            'country-code': 'US',
+            'region': 'Local Region',
+            'organization': 'GOOGLE',
+          },
+        ),
+      );
+
+      final location = await lookupIpLocation(controller, directOutbound);
+
+      expect(location?.region, 'California');
+      expect(location?.org, 'Online Network');
+    });
+
     test('reads the local carrier and place from IPIP', () async {
       when(() => core.outboundIp(any())).thenAnswer(
         (_) async => OutboundIpResult(

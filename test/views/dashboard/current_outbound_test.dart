@@ -97,6 +97,7 @@ Widget _card({DashboardDensity density = DashboardDensity.standard}) =>
 Widget _app(
   Future<IpQuality> Function(Ref ref, String ip) quality, {
   DashboardDensity density = DashboardDensity.standard,
+  IpInfo info = const IpInfo(ip: _ip, countryCode: 'GB'),
 }) {
   return TestApp(
     locale: const Locale('en'),
@@ -104,11 +105,8 @@ Widget _app(
       profilesProvider.overrideWithValue(const [_profile]),
       suspendProvider.overrideWithValue(false),
       outboundIpProbeProvider.overrideWithBuild(
-        (_, _) => const RoutedProbeState({
-          routedOutbound: ProbeEntry(
-            phase: ProbePhase.fresh,
-            value: IpInfo(ip: _ip, countryCode: 'GB'),
-          ),
+        (_, _) => RoutedProbeState({
+          routedOutbound: ProbeEntry(phase: ProbePhase.fresh, value: info),
         }),
       ),
       ipQualityProvider.overrideWith(quality),
@@ -294,6 +292,55 @@ void main() {
       await tester.pump();
 
       expect(find.text('AS64500'), findsOneWidget);
+    });
+
+    testWidgets('local organization and ASN remain when online lookup fails', (
+      tester,
+    ) async {
+      _useTallView(tester);
+      await tester.pumpWidget(
+        _app(
+          (_, _) async => throw const IpQualityLookupException([]),
+          info: const IpInfo(
+            ip: _ip,
+            countryCode: 'GB',
+            organization: 'Local Broadband',
+            asn: 64501,
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.text('Local Broadband'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Outbound IP details'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Local Broadband'), findsNWidgets(2));
+      expect(find.text('AS64501'), findsOneWidget);
+      expect(find.text('ASN.mmdb'), findsOneWidget);
+      expect(find.text("Couldn't determine the IP type"), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('local ASN names a network while online lookup is pending', (
+      tester,
+    ) async {
+      final pending = Completer<IpQuality>();
+      await tester.pumpWidget(
+        _app(
+          (_, _) => pending.future,
+          info: const IpInfo(ip: _ip, countryCode: 'GB', asn: 64501),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.text('AS64501'), findsOneWidget);
+      expect(find.byType(SkeletonText), findsNothing);
+
+      pending.complete(_residential);
+      await tester.pumpAndSettle();
+      expect(find.text('Example Broadband'), findsOneWidget);
+      expect(find.text('AS64501'), findsNothing);
     });
 
     testWidgets('shows organization and ASN even without an IP type', (

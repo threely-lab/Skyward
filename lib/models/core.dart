@@ -246,6 +246,7 @@ abstract class OutboundIpResult with _$OutboundIpResult {
     @Default('') String body,
     @Default(0) int delay,
     @Default([]) List<String> chains,
+    @Default({}) Map<String, dynamic> geo,
     String? error,
     @JsonKey(name: 'core-epoch') @Default(0) int coreEpoch,
     @JsonKey(name: 'picks-version') @Default(0) int picksVersion,
