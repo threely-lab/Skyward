@@ -438,15 +438,13 @@ class Request {
   }
 
   /// Rust and Go builds are separate release lines with different signatures
-  /// and applicationIds. A Rust app must only ever be offered `-rust` tags; a
-  /// Go tag cannot be installed and would silently swap cores.
+  /// and applicationIds. Only Android Rust builds can install `-rust` tags.
   List<dynamic> _filterByCore(List<dynamic> releases) {
     final isAndroid = !system.isDesktop;
     final isRustAndroid =
         isAndroid &&
         globalState.hasPackageInfo &&
         globalState.packageInfo.packageName.endsWith('.rust');
-    if (!isAndroid) return releases;
     return releases.where((release) {
       final tag = release is Map ? release['tag_name'] : null;
       if (tag is! String) return true;

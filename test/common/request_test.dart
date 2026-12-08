@@ -146,6 +146,31 @@ void main() {
       expect(await request.checkForUpdate(), isNull);
     });
 
+    test('does not offer an Android Rust release to desktop', () async {
+      final installed = globalState.packageInfo;
+      addTearDown(() => globalState.packageInfo = installed);
+      globalState.packageInfo = PackageInfo(
+        appName: installed.appName,
+        packageName: 'com.threely.skyward',
+        version: '1.0.3.20',
+        buildNumber: '2026122814',
+      );
+      final request = requestAnswering({
+        'api.github.com': () => ResponseBody.fromString(
+          '[{"tag_name":"v1.0.3.21-rust","name":"Skyward 1.0.3.21-rust",'
+          '"body":"<!-- skyward:build-number:2026122815 -->",'
+          '"draft":false,"prerelease":false,"assets":'
+          '[{"name":"skyward-rust-core-arm64.apk"}]}]',
+          200,
+          headers: {
+            Headers.contentTypeHeader: [Headers.jsonContentType],
+          },
+        ),
+      });
+
+      expect(await request.checkForUpdate(), isNull);
+    });
+
     test('caches the release list on a successful fetch', () async {
       final request = requestAnswering({
         'api.github.com': () => ResponseBody.fromString(
