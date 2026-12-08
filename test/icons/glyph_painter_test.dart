@@ -147,29 +147,6 @@ final _glyphs = {
   'play pause overshoot': AppGlyphs.playPause(1.1),
 };
 
-bool _samePaths(List<GlyphShape> left, List<GlyphShape> right) {
-  if (left.length != right.length) {
-    return false;
-  }
-  for (var i = 0; i < left.length; i++) {
-    final a = left[i];
-    final b = right[i];
-    if (a.runtimeType != b.runtimeType ||
-        a.role != b.role ||
-        a.solid != b.solid) {
-      return false;
-    }
-    if (a case GlyphPath(:final data, :final fillType)) {
-      if (b is! GlyphPath || b.data != data || b.fillType != fillType) {
-        return false;
-      }
-    } else if (a.path != b.path) {
-      return false;
-    }
-  }
-  return true;
-}
-
 Future<Uint8List> _render(
   Glyph glyph,
   double fill, {
@@ -265,21 +242,22 @@ void main() {
       final filled = await _render(glyph, 1);
 
       expect(outline.any((channel) => channel != 0), isTrue);
-      final hasDistinctFill =
-          glyph.filledShapes != null &&
-          !_samePaths(glyph.shapes, glyph.filledShapes!);
-      final lineOnlyFill =
-          glyph.filledShapes == null &&
-          glyph.shapes.any((shape) => !shape.solid);
-      if (hasDistinctFill || lineOnlyFill) {
+      if (glyph.filledShapes case final shapes?) {
+        final expectedFilled = await _render(
+          Glyph(shapes, weight: glyph.weight),
+          0,
+        );
+        expect(filled, expectedFilled);
+        final midpoint = await _render(glyph, 0.5);
+        final blendError = [
+          for (var i = 0; i < midpoint.length; i++)
+            (midpoint[i] - (outline[i] + expectedFilled[i]) / 2).abs(),
+        ].reduce(math.max);
+        expect(blendError, lessThanOrEqualTo(1));
+      } else if (glyph.shapes.any((shape) => !shape.solid)) {
         expect(filled, isNot(outline));
-        if (hasDistinctFill) {
-          final midpoint = await _render(glyph, 0.5);
-          expect(midpoint, isNot(outline));
-          expect(midpoint, isNot(filled));
-        }
       } else {
-        expect(filled, outline, reason: 'the upstream variants share a shape');
+        expect(filled, outline, reason: 'solid shapes are already filled');
       }
     });
 
