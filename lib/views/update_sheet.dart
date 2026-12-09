@@ -179,9 +179,18 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
             tooltip: l.close,
             onPressed: () => Navigator.of(context).pop(),
           ),
-          const Spacer(),
-          Text(l.update, style: AppTextStyle.headline.of(context)),
-          const Spacer(),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Text(
+                l.update,
+                maxLines: 2,
+                softWrap: true,
+                textAlign: TextAlign.center,
+                style: AppTextStyle.headline.of(context),
+              ),
+            ),
+          ),
           _UpdateHeaderButton(
             glyph: AppGlyphs.settings,
             tooltip: l.settings,
