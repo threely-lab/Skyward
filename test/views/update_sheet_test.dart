@@ -193,6 +193,20 @@ void main() {
         expect(card.bottom, lessThanOrEqualTo(size.height - 24));
         expect(card.height, lessThanOrEqualTo(300));
         expect(find.byType(SheetDragHandle), findsNothing);
+        if (!baseline) {
+          final backdrop = tester.widget<Image>(
+            find.byKey(const ValueKey('update-backdrop')),
+          );
+          expect(backdrop.alignment, Alignment.centerRight);
+          expect(
+            (backdrop.image as AssetImage).assetName,
+            'assets/images/update_backdrop.jpg',
+          );
+          expect(
+            tester.getSize(find.byKey(const ValueKey('update-backdrop'))),
+            card.size,
+          );
+        }
       },
     );
   }

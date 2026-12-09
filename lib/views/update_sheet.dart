@@ -9,7 +9,6 @@ import 'package:skyward/state.dart';
 import 'package:skyward/ui/icons/icons.dart';
 import 'package:skyward/ui/ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
 enum _UpdatePhase {
@@ -294,127 +293,101 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
           children: [
             _header(context),
             Flexible(
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final spacious =
-                      constraints.maxHeight > 260 &&
-                      MediaQuery.textScalerOf(context).scale(17) < 26;
-                  return SingleChildScrollView(
-                    key: const ValueKey('update-content'),
-                    padding: const EdgeInsets.fromLTRB(24, 8, 24, 4),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Text(
-                          globalState.isPre
-                              ? l.updatePrereleaseChannel
-                              : l.updateStableChannel,
-                          style: AppTextStyle.footnote
-                              .of(context)
-                              .copyWith(color: scheme.onSurfaceVariant),
-                        ),
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.center,
-                          children: [
-                            Expanded(
-                              child: Text(
-                                version,
-                                key: const ValueKey('update-version'),
-                                style: AppTextStyle.title1
-                                    .of(context, emphasized: true)
-                                    .copyWith(color: scheme.primary),
-                              ),
-                            ),
-                            if (spacious)
-                              ExcludeSemantics(
-                                child: SizedBox(
-                                  width: 96,
-                                  height: 96,
-                                  child: SvgPicture.asset(
-                                    'assets/images/update_rocket.svg',
-                                    fit: BoxFit.contain,
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
-                        const SizedBox(height: 10),
-                        Semantics(
-                          liveRegion: true,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 7,
-                            ),
-                            decoration: ShapeDecoration(
-                              color: color.withValues(alpha: 0.10),
-                              shape: AppShape.full,
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                if (phase == _UpdatePhase.checking)
-                                  CommonCircleLoading(size: 18, color: color)
-                                else
-                                  GlyphIcon(glyph, size: 18, color: color),
-                                const SizedBox(width: 8),
-                                Flexible(
-                                  child: Text(
-                                    status,
-                                    style: AppTextStyle.subheadline
-                                        .of(context, emphasized: true)
-                                        .copyWith(color: color),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.only(top: 12),
-                          child: Text(
-                            caption,
-                            style: AppTextStyle.subheadline
-                                .of(context)
-                                .copyWith(color: scheme.onSurfaceVariant),
-                          ),
-                        ),
-                        if (phase == _UpdatePhase.downloading) ...[
-                          const SizedBox(height: 20),
-                          LinearProgressIndicator(
-                            key: const ValueKey('update-progress'),
-                            value: progress,
-                            minHeight: 6,
-                            semanticsLabel: l.versionUpdateDownloading,
-                          ),
-                          if (progress != null) ...[
-                            const SizedBox(height: 10),
-                            Text(
-                              '${(progress * 100).round()}%',
-                              style: AppTextStyle.subheadline.of(context),
-                            ),
-                          ],
-                        ],
-                        if (notes != null &&
-                            notes.toPlainText().trim().isNotEmpty)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 20),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                Text(
-                                  l.updateReleaseNotes,
-                                  style: AppTextStyle.headline.of(context),
-                                ),
-                                const SizedBox(height: 8),
-                                Text.rich(notes),
-                              ],
-                            ),
-                          ),
-                      ],
+              child: SingleChildScrollView(
+                key: const ValueKey('update-content'),
+                padding: const EdgeInsets.fromLTRB(24, 8, 24, 4),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      globalState.isPre
+                          ? l.updatePrereleaseChannel
+                          : l.updateStableChannel,
+                      style: AppTextStyle.footnote
+                          .of(context)
+                          .copyWith(color: scheme.onSurfaceVariant),
                     ),
-                  );
-                },
+                    Text(
+                      version,
+                      key: const ValueKey('update-version'),
+                      style: AppTextStyle.title1
+                          .of(context, emphasized: true)
+                          .copyWith(color: scheme.primary),
+                    ),
+                    const SizedBox(height: 10),
+                    Semantics(
+                      liveRegion: true,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 7,
+                        ),
+                        decoration: ShapeDecoration(
+                          color: color.withValues(alpha: 0.10),
+                          shape: AppShape.full,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (phase == _UpdatePhase.checking)
+                              CommonCircleLoading(size: 18, color: color)
+                            else
+                              GlyphIcon(glyph, size: 18, color: color),
+                            const SizedBox(width: 8),
+                            Flexible(
+                              child: Text(
+                                status,
+                                style: AppTextStyle.subheadline
+                                    .of(context, emphasized: true)
+                                    .copyWith(color: color),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: Text(
+                        caption,
+                        style: AppTextStyle.subheadline
+                            .of(context)
+                            .copyWith(color: scheme.onSurfaceVariant),
+                      ),
+                    ),
+                    if (phase == _UpdatePhase.downloading) ...[
+                      const SizedBox(height: 20),
+                      LinearProgressIndicator(
+                        key: const ValueKey('update-progress'),
+                        value: progress,
+                        minHeight: 6,
+                        semanticsLabel: l.versionUpdateDownloading,
+                      ),
+                      if (progress != null) ...[
+                        const SizedBox(height: 10),
+                        Text(
+                          '${(progress * 100).round()}%',
+                          style: AppTextStyle.subheadline.of(context),
+                        ),
+                      ],
+                    ],
+                    if (notes != null && notes.toPlainText().trim().isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 20),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Text(
+                              l.updateReleaseNotes,
+                              style: AppTextStyle.headline.of(context),
+                            ),
+                            const SizedBox(height: 8),
+                            Text.rich(notes),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
             Padding(
@@ -465,34 +438,59 @@ class _UpdateGlassSurface extends StatelessWidget {
 
   final Widget child;
 
+  static const _backdrop = 'assets/images/update_backdrop.jpg';
+
   @override
   Widget build(BuildContext context) {
     final scheme = context.colorScheme;
     final dark = scheme.brightness == Brightness.dark;
+    final surface = SurfaceLevel.page.colorOf(scheme);
+    final plain = MediaQuery.highContrastOf(context);
     return DecoratedBox(
       decoration: ShapeDecoration(
-        color: SurfaceLevel.page
-            .colorOf(scheme)
-            .withValues(
-              alpha: MediaQuery.highContrastOf(context) ? 0.98 : 0.88,
-            ),
+        color: surface,
         shape: AppShape.all(AppCorner.alert),
         shadows: menuShadows(scheme),
       ),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            stops: const [0, 0.32, 1],
-            colors: [
-              Colors.white.withValues(alpha: dark ? 0.09 : 0.48),
-              scheme.surface.withValues(alpha: 0),
-              scheme.primary.withValues(alpha: dark ? 0.025 : 0.035),
-            ],
+      child: Stack(
+        fit: StackFit.passthrough,
+        children: [
+          if (!plain)
+            Positioned.fill(
+              child: IgnorePointer(
+                child: Image.asset(
+                  _backdrop,
+                  key: const ValueKey('update-backdrop'),
+                  fit: BoxFit.cover,
+                  alignment: Alignment.centerRight,
+                  filterQuality: FilterQuality.medium,
+                  opacity: AlwaysStoppedAnimation(dark ? 0.42 : 1),
+                  excludeFromSemantics: true,
+                ),
+              ),
+            ),
+          Positioned.fill(
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.centerLeft,
+                    end: Alignment.centerRight,
+                    stops: const [0, 0.30, 0.55, 0.78, 1],
+                    colors: [
+                      surface,
+                      surface.withValues(alpha: 0.96),
+                      surface.withValues(alpha: 0.72),
+                      surface.withValues(alpha: dark ? 0.34 : 0.28),
+                      surface.withValues(alpha: dark ? 0.14 : 0.02),
+                    ],
+                  ),
+                ),
+              ),
+            ),
           ),
-        ),
-        child: Material(type: MaterialType.transparency, child: child),
+          Material(type: MaterialType.transparency, child: child),
+        ],
       ),
     );
   }
