@@ -51,7 +51,10 @@ def import_config():
     with open(SOURCE_CONFIG, encoding="utf-8") as handle:
         text = handle.read()
 
-    text = re.sub(r"(?m)^mixed-port:.*$", "mixed-port: 7892", text, count=1)
+    if re.search(r"(?m)^mixed-port:", text):
+        text = re.sub(r"(?m)^mixed-port:.*$", "mixed-port: 7892", text, count=1)
+    else:
+        text = "mixed-port: 7892\n" + text
     text = re.sub(r"(?m)^port:.*$", "port: 0", text, count=1)
     text = re.sub(r"(?m)^socks-port:.*$", "socks-port: 0", text, count=1)
     text = re.sub(r"(?m)^allow-lan:.*$", "allow-lan: false", text, count=1)
