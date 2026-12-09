@@ -317,8 +317,25 @@ jobs:
           trap 'cp "$RUNNER_TEMP/update-sheet-pubspec.yaml" pubspec.yaml' EXIT
           yq -i '.hooks.user_defines.setup.build_assets = false | .hooks.user_defines.rust_api.build_assets = true' pubspec.yaml
           dart format --output=none --set-exit-if-changed lib/views/update_sheet.dart lib/providers/update.dart lib/providers/actions/common.dart lib/plugins/download.dart test/views/update_sheet_test.dart test/plugins/download_test.dart test/providers/update_test.dart
-          flutter analyze --no-fatal-infos lib/views/update_sheet.dart lib/views/tools.dart lib/providers/update.dart lib/providers/action.dart lib/plugins/download.dart lib/ui/sheet.dart lib/ui/snap_sheet.dart test/views/update_sheet_test.dart test/plugins/download_test.dart test/providers/update_test.dart
-          flutter test test/views/update_sheet_test.dart test/plugins/download_test.dart test/widgets/update_dialog_test.dart test/widgets/snap_sheet_test.dart test/providers/common_action_test.dart test/providers/update_test.dart test/l10n test/lint --reporter expanded
+          flutter analyze --no-fatal-infos lib/views/update_sheet.dart lib/views/tools.dart lib/providers/update.dart lib/providers/actions/common.dart lib/plugins/download.dart lib/ui/sheet.dart lib/ui/snap_sheet.dart test/views/update_sheet_test.dart test/plugins/download_test.dart test/providers/update_test.dart
+          flutter test \
+            test/views/update_sheet_test.dart \
+            test/plugins/download_test.dart \
+            test/widgets/update_dialog_test.dart \
+            test/widgets/snap_sheet_test.dart \
+            test/providers/common_action_test.dart \
+            test/providers/update_test.dart \
+            test/l10n \
+            test/lint/circular_progress_test.dart \
+            test/lint/dead_file_test.dart \
+            test/lint/disposable_field_test.dart \
+            test/lint/icon_button_tooltip_test.dart \
+            test/lint/scaffold_bottom_inset_test.dart \
+            test/lint/sheet_scroll_controller_test.dart \
+            test/lint/superellipse_corners_test.dart \
+            test/lint/typography_test.dart \
+            test/lint/ui_layering_test.dart \
+            --reporter expanded
 
       - name: Capture update sheet before redesign
         env:
@@ -328,10 +345,12 @@ jobs:
         run: |
           set -euo pipefail
           cp pubspec.yaml "$RUNNER_TEMP/update-sheet-before-pubspec.yaml"
-          trap 'cp "$RUNNER_TEMP/update-sheet-before-pubspec.yaml" pubspec.yaml; rm -f lib/views/update_sheet_before.dart test/views/update_sheet_before_test.dart' EXIT
+          trap 'cp "$RUNNER_TEMP/update-sheet-before-pubspec.yaml" pubspec.yaml; rm -f lib/views/update_sheet_before.dart lib/ui/stage_sheet_before.dart test/views/update_sheet_before_test.dart' EXIT
           yq -i '.hooks.user_defines.setup.build_assets = false | .hooks.user_defines.rust_api.build_assets = true' pubspec.yaml
           git fetch --no-tags --depth=1 origin 51fa3eaae521014fccb5e6bb1067948867c8f773
           git show 51fa3eaae521014fccb5e6bb1067948867c8f773:lib/views/update_sheet.dart > lib/views/update_sheet_before.dart
+          git show 51fa3eaae521014fccb5e6bb1067948867c8f773:lib/ui/stage_sheet.dart > lib/ui/stage_sheet_before.dart
+          sed -i "/import 'dart:async';/a import 'package:skyward/ui/stage_sheet_before.dart';" lib/views/update_sheet_before.dart
           sed 's|package:skyward/views/update_sheet.dart|package:skyward/views/update_sheet_before.dart|' test/views/update_sheet_test.dart > test/views/update_sheet_before_test.dart
           flutter test test/views/update_sheet_before_test.dart --reporter expanded
 

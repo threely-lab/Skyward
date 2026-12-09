@@ -15,8 +15,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
+import '../helpers/preferences.dart';
 import '../helpers/test_app.dart';
 
 final _release = <String, dynamic>{
@@ -68,8 +68,8 @@ void main() {
   });
 
   setUp(() async {
-    SharedPreferences.setMockInitialValues({});
-    await Preferences().rebind();
+    await mockPreferences();
+    globalState.appEnv = 'stable';
     globalState.packageInfo = PackageInfo(
       appName: 'Skyward',
       packageName: 'com.threely.skyward.rust',
@@ -154,22 +154,30 @@ void main() {
     });
   }
 
-  if (Platform.environment['UPDATE_SCREENSHOT_BASELINE'] == 'true') {
-    for (final brightness in Brightness.values) {
-      testWidgets('captures ${brightness.name} before redesign', (
-        tester,
-      ) async {
-        await open(
-          tester,
-          brightness: brightness,
-          locale: const Locale('zh', 'CN'),
-        );
-        await tester.pumpAndSettle();
-        await capture(tester, 'before-latest-${brightness.name}');
-      });
+  final baseline = Platform.environment['UPDATE_SCREENSHOT_BASELINE'] == 'true';
+  for (final brightness in Brightness.values) {
+    for (final size in [const Size(390, 844), const Size(1200, 800)]) {
+      for (final found in [false, true]) {
+        final phase = found ? 'found' : 'latest';
+        final layout = size.width == 390 ? 'phone' : 'desktop';
+        final revision = baseline ? 'before' : 'after';
+        final name = '$revision-$phase-${brightness.name}-$layout';
+        testWidgets('captures $name', (tester) async {
+          await open(
+            tester,
+            check: () async => found ? _release : null,
+            size: size,
+            brightness: brightness,
+            locale: const Locale('zh', 'CN'),
+          );
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          await capture(tester, name);
+        });
+      }
     }
-    return;
   }
+  if (baseline) return;
 
   testWidgets('checking resolves to latest with no download meter', (
     tester,

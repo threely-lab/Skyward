@@ -368,13 +368,7 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   if (phase == _UpdatePhase.checking)
-                                    SizedBox.square(
-                                      dimension: 18,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                        color: color,
-                                      ),
-                                    )
+                                    CommonCircleLoading(size: 18, color: color)
                                   else
                                     GlyphIcon(glyph, size: 18, color: color),
                                   const SizedBox(width: 8),
@@ -615,13 +609,10 @@ class _UpdatePrimaryButton extends StatelessWidget {
             shape: AppShape.md,
           ).merge(ElasticPress.buttonStyle),
           child: busy
-              ? SizedBox.square(
-                  dimension: 22,
-                  child: CircularProgressIndicator(
-                    color: scheme.onPrimary,
-                    strokeWidth: 2,
-                    semanticsLabel: label,
-                  ),
+              ? CommonCircleLoading(
+                  size: 22,
+                  color: scheme.onPrimary,
+                  semanticLabel: label,
                 )
               : Text(
                   label,
