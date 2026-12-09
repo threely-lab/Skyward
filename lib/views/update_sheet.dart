@@ -196,6 +196,9 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
   Widget build(BuildContext context) {
     final l = context.appLocalizations;
     final scheme = context.colorScheme;
+    final largeText =
+        MediaQuery.textScalerOf(context).scale(AppTextStyle.body.size) >
+        AppTextStyle.body.size * 1.3;
     final transfer = ref.watch(updateDownloadStateProvider);
     final prepared = ref.watch(preparedUpdateStateProvider);
     final loading = ref.watch(loadingProvider(LoadingTag.updateDownload));
@@ -310,7 +313,7 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
                       alignment: Alignment.centerLeft,
                       child: FractionallySizedBox(
                         key: const ValueKey('update-summary'),
-                        widthFactor: 0.66,
+                        widthFactor: largeText ? 1 : 0.66,
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -424,11 +427,6 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
               child: Builder(
                 builder: (context) {
-                  final stacked =
-                      MediaQuery.textScalerOf(
-                        context,
-                      ).scale(AppTextStyle.headline.size) >
-                      AppTextStyle.headline.size * 1.3;
                   final secondary =
                       phase == _UpdatePhase.found ||
                           phase == _UpdatePhase.ready ||
@@ -458,7 +456,7 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
                         ? null
                         : () => unawaited(_accept(phase, release)),
                   );
-                  if (stacked) {
+                  if (largeText) {
                     return Column(
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.stretch,

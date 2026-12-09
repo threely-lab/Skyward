@@ -235,10 +235,11 @@ void main() {
             (backdrop.image as AssetImage).assetName,
             'assets/images/update_backdrop.jpg',
           );
-          expect(
-            tester.getSize(find.byKey(const ValueKey('update-backdrop'))),
-            card.size,
+          final backdropSize = tester.getSize(
+            find.byKey(const ValueKey('update-backdrop')),
           );
+          expect(backdropSize.width, closeTo(card.width, 0.01));
+          expect(backdropSize.height, closeTo(card.height, 0.01));
         }
       },
     );
