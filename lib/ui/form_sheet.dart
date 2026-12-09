@@ -21,10 +21,12 @@ class FormSheetRoute<T> extends PopupRoute<T>
     required this.barrierColor,
     required this.barrierLabel,
     this.backgroundColor,
+    this.maxHeight = _maxHeight,
   });
 
   final WidgetBuilder builder;
   final Color? backgroundColor;
+  final double maxHeight;
 
   @override
   final Color barrierColor;
@@ -60,6 +62,7 @@ class FormSheetRoute<T> extends PopupRoute<T>
       child: _FormSheet(
         backgroundColor: backgroundColor,
         dismissHandler: _dismissHandler,
+        maxHeight: maxHeight,
         builder: builder,
       ),
     );
@@ -76,11 +79,13 @@ class _FormSheet extends StatelessWidget {
   const _FormSheet({
     required this.backgroundColor,
     required this.dismissHandler,
+    required this.maxHeight,
     required this.builder,
   });
 
   final Color? backgroundColor;
   final ValueNotifier<SheetDismissHandler?> dismissHandler;
+  final double maxHeight;
   final WidgetBuilder builder;
 
   @override
@@ -98,9 +103,9 @@ class _FormSheet extends StatelessWidget {
           padding: EdgeInsets.all(margin).copyWith(bottom: margin + keyboard),
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(
+              constraints: BoxConstraints(
                 maxWidth: _width,
-                maxHeight: _maxHeight,
+                maxHeight: maxHeight,
               ),
               child: SizedBox(
                 width: double.infinity,

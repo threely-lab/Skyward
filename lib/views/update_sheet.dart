@@ -28,6 +28,7 @@ Future<void> showUpdateSheet(
 }) => showFormSheet<void>(
   context: context,
   forceCenter: true,
+  maxHeight: 300,
   props: const SheetProps(backgroundColor: Colors.transparent),
   builder: (_) => UpdateSheet(check: check),
 );
@@ -164,7 +165,7 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
   Widget _header(BuildContext context) {
     final l = context.appLocalizations;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
       child: Row(
         children: [
           _UpdateHeaderButton(
@@ -172,16 +173,9 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
             tooltip: l.close,
             onPressed: () => Navigator.of(context).pop(),
           ),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: Text(
-                l.update,
-                textAlign: TextAlign.center,
-                style: AppTextStyle.headline.of(context),
-              ),
-            ),
-          ),
+          const Spacer(),
+          Text(l.update, style: AppTextStyle.headline.of(context)),
+          const Spacer(),
           _UpdateHeaderButton(
             glyph: AppGlyphs.settings,
             tooltip: l.settings,
@@ -303,94 +297,90 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
               child: LayoutBuilder(
                 builder: (context, constraints) {
                   final spacious =
-                      constraints.maxHeight > 350 &&
+                      constraints.maxHeight > 260 &&
                       MediaQuery.textScalerOf(context).scale(17) < 26;
                   return SingleChildScrollView(
                     key: const ValueKey('update-content'),
-                    padding: EdgeInsets.fromLTRB(
-                      24,
-                      spacious ? 24 : 12,
-                      24,
-                      24,
-                    ),
+                    padding: const EdgeInsets.fromLTRB(24, 8, 24, 4),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        if (spacious) ...[
-                          ExcludeSemantics(
-                            child: Center(
-                              child: SvgPicture.asset(
-                                'assets/images/update_rocket.svg',
-                                width: 104,
-                                height: 104,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 20),
-                        ],
                         Text(
                           globalState.isPre
                               ? l.updatePrereleaseChannel
                               : l.updateStableChannel,
-                          textAlign: TextAlign.center,
                           style: AppTextStyle.footnote
                               .of(context)
                               .copyWith(color: scheme.onSurfaceVariant),
                         ),
-                        const SizedBox(height: 8),
-                        Text(
-                          version,
-                          key: const ValueKey('update-version'),
-                          textAlign: TextAlign.center,
-                          style: AppTextStyle.display
-                              .of(context, emphasized: true)
-                              .copyWith(color: scheme.primary),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            Expanded(
+                              child: Text(
+                                version,
+                                key: const ValueKey('update-version'),
+                                style: AppTextStyle.title1
+                                    .of(context, emphasized: true)
+                                    .copyWith(color: scheme.primary),
+                              ),
+                            ),
+                            if (spacious)
+                              ExcludeSemantics(
+                                child: SizedBox(
+                                  width: 96,
+                                  height: 96,
+                                  child: SvgPicture.asset(
+                                    'assets/images/update_rocket.svg',
+                                    fit: BoxFit.contain,
+                                  ),
+                                ),
+                              ),
+                          ],
                         ),
-                        const SizedBox(height: 20),
+                        const SizedBox(height: 10),
                         Semantics(
                           liveRegion: true,
-                          child: Center(
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                                vertical: 9,
-                              ),
-                              decoration: ShapeDecoration(
-                                color: color.withValues(alpha: 0.10),
-                                shape: AppShape.full,
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  if (phase == _UpdatePhase.checking)
-                                    CommonCircleLoading(size: 18, color: color)
-                                  else
-                                    GlyphIcon(glyph, size: 18, color: color),
-                                  const SizedBox(width: 8),
-                                  Flexible(
-                                    child: Text(
-                                      status,
-                                      textAlign: TextAlign.center,
-                                      style: AppTextStyle.subheadline
-                                          .of(context, emphasized: true)
-                                          .copyWith(color: color),
-                                    ),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 7,
+                            ),
+                            decoration: ShapeDecoration(
+                              color: color.withValues(alpha: 0.10),
+                              shape: AppShape.full,
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (phase == _UpdatePhase.checking)
+                                  CommonCircleLoading(size: 18, color: color)
+                                else
+                                  GlyphIcon(glyph, size: 18, color: color),
+                                const SizedBox(width: 8),
+                                Flexible(
+                                  child: Text(
+                                    status,
+                                    style: AppTextStyle.subheadline
+                                        .of(context, emphasized: true)
+                                        .copyWith(color: color),
                                   ),
-                                ],
-                              ),
+                                ),
+                              ],
                             ),
                           ),
                         ),
-                        const SizedBox(height: 14),
-                        Text(
-                          caption,
-                          textAlign: TextAlign.center,
-                          style: AppTextStyle.subheadline
-                              .of(context)
-                              .copyWith(color: scheme.onSurfaceVariant),
+                        Padding(
+                          padding: const EdgeInsets.only(top: 12),
+                          child: Text(
+                            caption,
+                            style: AppTextStyle.subheadline
+                                .of(context)
+                                .copyWith(color: scheme.onSurfaceVariant),
+                          ),
                         ),
                         if (phase == _UpdatePhase.downloading) ...[
-                          const SizedBox(height: 24),
+                          const SizedBox(height: 20),
                           LinearProgressIndicator(
                             key: const ValueKey('update-progress'),
                             value: progress,
@@ -401,7 +391,6 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
                             const SizedBox(height: 10),
                             Text(
                               '${(progress * 100).round()}%',
-                              textAlign: TextAlign.center,
                               style: AppTextStyle.subheadline.of(context),
                             ),
                           ],
@@ -409,7 +398,7 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
                         if (notes != null &&
                             notes.toPlainText().trim().isNotEmpty)
                           Padding(
-                            padding: const EdgeInsets.only(top: 28),
+                            padding: const EdgeInsets.only(top: 20),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
@@ -429,7 +418,7 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
+              padding: const EdgeInsets.fromLTRB(24, 12, 24, 20),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 mainAxisSize: MainAxisSize.min,
@@ -556,48 +545,26 @@ class _UpdatePrimaryButton extends StatelessWidget {
     final scheme = context.colorScheme;
     return ElasticPress(
       enabled: onPressed != null,
-      child: DecoratedBox(
-        decoration: ShapeDecoration(
+      child: FilledButton(
+        onPressed: onPressed,
+        style: FilledButton.styleFrom(
+          backgroundColor: scheme.primary,
+          foregroundColor: scheme.onPrimary,
+          minimumSize: const Size(0, 56),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
           shape: AppShape.md,
-          gradient: LinearGradient(
-            begin: Alignment.centerLeft,
-            end: Alignment.centerRight,
-            colors: [
-              Color.lerp(scheme.primary, scheme.onPrimary, 0.07)!,
-              scheme.primary,
-            ],
-          ),
-          shadows: [
-            BoxShadow(
-              color: scheme.primary.withValues(alpha: 0.18),
-              blurRadius: 16,
-              offset: const Offset(0, 5),
-            ),
-          ],
-        ),
-        child: FilledButton(
-          onPressed: onPressed,
-          style: FilledButton.styleFrom(
-            backgroundColor: Colors.transparent,
-            disabledBackgroundColor: Colors.transparent,
-            foregroundColor: scheme.onPrimary,
-            disabledForegroundColor: scheme.onPrimary,
-            minimumSize: const Size(0, 56),
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-            shape: AppShape.md,
-          ).merge(ElasticPress.buttonStyle),
-          child: busy
-              ? CommonCircleLoading(
-                  size: 22,
-                  color: scheme.onPrimary,
-                  semanticLabel: label,
-                )
-              : Text(
-                  label,
-                  textAlign: TextAlign.center,
-                  style: AppTextStyle.headline.of(context),
-                ),
-        ),
+        ).merge(ElasticPress.buttonStyle),
+        child: busy
+            ? CommonCircleLoading(
+                size: 22,
+                color: scheme.onPrimary,
+                semanticLabel: label,
+              )
+            : Text(
+                label,
+                textAlign: TextAlign.center,
+                style: AppTextStyle.headline.of(context),
+              ),
       ),
     );
   }

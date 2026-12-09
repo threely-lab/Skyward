@@ -186,11 +186,12 @@ void main() {
         await open(tester, size: size);
         final card = tester.getRect(find.byType(UpdateSheet));
         expect(card.center.dx, closeTo(size.width / 2, 1));
-        expect(card.center.dy, closeTo((size.height - 24) / 2, 1));
+        expect(card.center.dy, closeTo(size.height / 2, 1));
         expect(card.left, greaterThanOrEqualTo(24));
         expect(card.top, greaterThanOrEqualTo(24));
         expect(card.right, lessThanOrEqualTo(size.width - 24));
-        expect(card.bottom, lessThanOrEqualTo(size.height - 48));
+        expect(card.bottom, lessThanOrEqualTo(size.height - 24));
+        expect(card.height, lessThanOrEqualTo(300));
         expect(find.byType(SheetDragHandle), findsNothing);
       },
     );

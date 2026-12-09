@@ -38,6 +38,7 @@ enum SheetType {
 }
 
 const stackedSheetPeek = 14.0;
+const _formSheetMaxHeight = 720.0;
 
 /// Flutter's Cupertino sheet measured this on iOS 18.
 const stackedSheetScale = 1 - 0.0835;
@@ -64,6 +65,7 @@ Future<T?> showFormSheet<T>({
   required WidgetBuilder builder,
   SheetProps props = const SheetProps(),
   bool forceCenter = false,
+  double? maxHeight,
 }) {
   if (context.isMobileView && !forceCenter) {
     return _showBottomSheet<T>(context, builder: builder, props: props);
@@ -73,6 +75,7 @@ Future<T?> showFormSheet<T>({
     FormSheetRoute<T>(
       builder: builder,
       backgroundColor: props.backgroundColor,
+      maxHeight: maxHeight ?? _formSheetMaxHeight,
       barrierColor: context.colorScheme.modalScrim,
       barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
     ),

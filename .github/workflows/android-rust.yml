@@ -349,8 +349,8 @@ jobs:
           cp pubspec.yaml "$RUNNER_TEMP/update-sheet-before-pubspec.yaml"
           trap 'cp "$RUNNER_TEMP/update-sheet-before-pubspec.yaml" pubspec.yaml; rm -f lib/views/update_sheet_before.dart test/views/update_sheet_before_test.dart' EXIT
           yq -i '.hooks.user_defines.setup.build_assets = false | .hooks.user_defines.rust_api.build_assets = true' pubspec.yaml
-          git fetch --no-tags --depth=1 origin 2867c6b8e19d3de00222bbd66307d50436f93f4d
-          git show 2867c6b8e19d3de00222bbd66307d50436f93f4d:lib/views/update_sheet.dart > lib/views/update_sheet_before.dart
+          git fetch --no-tags --depth=1 origin 182f2cf25065f54028ae8451cb3fe8fccfc9e0bf
+          git show 182f2cf25065f54028ae8451cb3fe8fccfc9e0bf:lib/views/update_sheet.dart > lib/views/update_sheet_before.dart
           sed 's|package:skyward/views/update_sheet.dart|package:skyward/views/update_sheet_before.dart|' test/views/update_sheet_test.dart > test/views/update_sheet_before_test.dart
           flutter test test/views/update_sheet_before_test.dart --reporter expanded
 
