@@ -1,10 +1,3 @@
 #!/bin/bash
-set -u
-
-APPDEST="${TRIM_APPDEST:?}"
-PKGVAR="${TRIM_PKGVAR:?}"
-
-mkdir -p "$PKGVAR"
-if [ ! -f "$PKGVAR/config.yaml" ]; then
-  cp "$APPDEST/config.template.yaml" "$PKGVAR/config.yaml"
-fi
+# 系统在安装此脚本之后才写入应用文件，这里不做任何初始化。
+exit 0

@@ -90,7 +90,16 @@ stop_one() {
 }
 
 start_app() {
-  mkdir -p "$PKGVAR"
+  if [ ! -d "$PKGVAR" ]; then
+    echo "应用数据目录不存在：$PKGVAR" > "$USER_MSG"
+    return 1
+  fi
+  if [ ! -f "$CONFIG" ]; then
+    if ! cp "$APPDEST/config.template.yaml" "$CONFIG" 2>> "$CORE_LOG"; then
+      echo "初始化配置失败，请查看应用日志" > "$USER_MSG"
+      return 1
+    fi
+  fi
   start_core && start_web
 }
 
