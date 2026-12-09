@@ -179,6 +179,34 @@ void main() {
   }
   if (baseline) return;
 
+  for (final size in [const Size(390, 844), const Size(1200, 800)]) {
+    testWidgets(
+      'the update card is centered with space on every side at $size',
+      (tester) async {
+        await open(tester, size: size);
+        final card = tester.getRect(find.byType(UpdateSheet));
+        expect(card.center.dx, closeTo(size.width / 2, 1));
+        expect(card.center.dy, closeTo((size.height - 24) / 2, 1));
+        expect(card.left, greaterThanOrEqualTo(24));
+        expect(card.top, greaterThanOrEqualTo(24));
+        expect(card.right, lessThanOrEqualTo(size.width - 24));
+        expect(card.bottom, lessThanOrEqualTo(size.height - 48));
+        expect(find.byType(SheetDragHandle), findsNothing);
+      },
+    );
+  }
+
+  testWidgets('a tap outside closes a pending check safely', (tester) async {
+    final result = Completer<Map<String, dynamic>?>();
+    await open(tester, check: () => result.future);
+    await tester.tapAt(const Offset(8, 8));
+    await tester.pumpAndSettle();
+    expect(find.byType(UpdateSheet), findsNothing);
+    result.complete(_release);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('checking resolves to latest with no download meter', (
     tester,
   ) async {
@@ -357,11 +385,7 @@ void main() {
     expect(after.bottom, lessThanOrEqualTo(tester.view.physicalSize.height));
     expect(after.height, before.height);
     expect(tester.takeException(), isNull);
-    await tester.fling(
-      find.byType(SheetDragHandle),
-      const Offset(0, 750),
-      2000,
-    );
+    await tester.tap(find.byTooltip('Close'));
     await tester.pumpAndSettle();
     expect(find.byType(UpdateSheet), findsNothing);
   });

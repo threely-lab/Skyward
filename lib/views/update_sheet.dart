@@ -25,12 +25,10 @@ enum _UpdatePhase {
 Future<void> showUpdateSheet(
   BuildContext context, {
   required Future<Map<String, dynamic>?> Function() check,
-}) => showSheet<void>(
+}) => showFormSheet<void>(
   context: context,
-  props: const SheetProps(
-    detents: [0.74, 0.94],
-    backgroundColor: Colors.transparent,
-  ),
+  forceCenter: true,
+  props: const SheetProps(backgroundColor: Colors.transparent),
   builder: (_) => UpdateSheet(check: check),
 );
 
@@ -165,34 +163,31 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
 
   Widget _header(BuildContext context) {
     final l = context.appLocalizations;
-    return SheetToolBar(
-      dragHandle: SheetProvider.of(context)?.type == SheetType.bottomSheet,
-      appBar: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        child: Row(
-          children: [
-            _UpdateHeaderButton(
-              glyph: AppGlyphs.close,
-              tooltip: l.close,
-              onPressed: () => Navigator.of(context).pop(),
-            ),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: Text(
-                  l.update,
-                  textAlign: TextAlign.center,
-                  style: AppTextStyle.headline.of(context),
-                ),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+      child: Row(
+        children: [
+          _UpdateHeaderButton(
+            glyph: AppGlyphs.close,
+            tooltip: l.close,
+            onPressed: () => Navigator.of(context).pop(),
+          ),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Text(
+                l.update,
+                textAlign: TextAlign.center,
+                style: AppTextStyle.headline.of(context),
               ),
             ),
-            _UpdateHeaderButton(
-              glyph: AppGlyphs.settings,
-              tooltip: l.settings,
-              onPressed: () => unawaited(_preferences()),
-            ),
-          ],
-        ),
+          ),
+          _UpdateHeaderButton(
+            glyph: AppGlyphs.settings,
+            tooltip: l.settings,
+            onPressed: () => unawaited(_preferences()),
+          ),
+        ],
       ),
     );
   }
@@ -298,13 +293,13 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
         : null;
     return _UpdateGlassSurface(
       child: SafeArea(
-        top: SheetProvider.of(context)?.type != SheetType.bottomSheet,
         bottom: false,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
           children: [
             _header(context),
-            Expanded(
+            Flexible(
               child: LayoutBuilder(
                 builder: (context, constraints) {
                   final spacious =
@@ -433,47 +428,40 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
                 },
               ),
             ),
-            SheetOverhangLift(
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(
-                  24,
-                  12,
-                  24,
-                  16 + context.bottomInset,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _UpdatePrimaryButton(
-                      label: label,
-                      busy: busy,
-                      onPressed: busy
-                          ? null
-                          : () => unawaited(_accept(phase, release)),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _UpdatePrimaryButton(
+                    label: label,
+                    busy: busy,
+                    onPressed: busy
+                        ? null
+                        : () => unawaited(_accept(phase, release)),
+                  ),
+                  if (phase == _UpdatePhase.found ||
+                      phase == _UpdatePhase.ready ||
+                      phase == _UpdatePhase.downloadFailed)
+                    TextButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size(48, 48),
+                      ),
+                      child: Text(l.updateLater),
                     ),
-                    if (phase == _UpdatePhase.found ||
-                        phase == _UpdatePhase.ready ||
-                        phase == _UpdatePhase.downloadFailed)
-                      TextButton(
-                        onPressed: () => Navigator.of(context).pop(),
-                        style: TextButton.styleFrom(
-                          minimumSize: const Size(48, 48),
-                        ),
-                        child: Text(l.updateLater),
+                  if (phase == _UpdatePhase.downloading && !system.isAndroid)
+                    TextButton(
+                      onPressed: ref
+                          .read(commonActionProvider.notifier)
+                          .cancelUpdateDownload,
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size(48, 48),
                       ),
-                    if (phase == _UpdatePhase.downloading && !system.isAndroid)
-                      TextButton(
-                        onPressed: ref
-                            .read(commonActionProvider.notifier)
-                            .cancelUpdateDownload,
-                        style: TextButton.styleFrom(
-                          minimumSize: const Size(48, 48),
-                        ),
-                        child: Text(l.cancel),
-                      ),
-                  ],
-                ),
+                      child: Text(l.cancel),
+                    ),
+                ],
               ),
             ),
           ],
@@ -492,17 +480,14 @@ class _UpdateGlassSurface extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = context.colorScheme;
     final dark = scheme.brightness == Brightness.dark;
-    final animation = ModalRoute.of(context)?.animation;
-    final content = DecoratedBox(
+    return DecoratedBox(
       decoration: ShapeDecoration(
         color: SurfaceLevel.page
             .colorOf(scheme)
             .withValues(
               alpha: MediaQuery.highContrastOf(context) ? 0.98 : 0.88,
             ),
-        shape: SheetProvider.of(context)?.type == SheetType.bottomSheet
-            ? AppShape.top(AppCorner.xxl)
-            : AppShape.none,
+        shape: AppShape.all(AppCorner.alert),
         shadows: menuShadows(scheme),
       ),
       child: DecoratedBox(
@@ -520,13 +505,6 @@ class _UpdateGlassSurface extends StatelessWidget {
         ),
         child: Material(type: MaterialType.transparency, child: child),
       ),
-    );
-    if (animation == null || MediaQuery.disableAnimationsOf(context)) {
-      return content;
-    }
-    return FadeTransition(
-      opacity: animation.drive(CurveTween(curve: const Interval(0, 0.65))),
-      child: content,
     );
   }
 }
