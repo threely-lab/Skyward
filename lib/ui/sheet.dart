@@ -66,6 +66,7 @@ Future<T?> showFormSheet<T>({
   SheetProps props = const SheetProps(),
   bool forceCenter = false,
   double? maxHeight,
+  double? preferredAspectRatio,
 }) {
   if (context.isMobileView && !forceCenter) {
     return _showBottomSheet<T>(context, builder: builder, props: props);
@@ -76,6 +77,7 @@ Future<T?> showFormSheet<T>({
       builder: builder,
       backgroundColor: props.backgroundColor,
       maxHeight: maxHeight ?? _formSheetMaxHeight,
+      preferredAspectRatio: preferredAspectRatio,
       barrierColor: context.colorScheme.modalScrim,
       barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
     ),

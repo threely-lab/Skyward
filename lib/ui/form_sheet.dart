@@ -22,11 +22,16 @@ class FormSheetRoute<T> extends PopupRoute<T>
     required this.barrierLabel,
     this.backgroundColor,
     this.maxHeight = _maxHeight,
-  });
+    this.preferredAspectRatio,
+  }) : assert(
+         preferredAspectRatio == null ||
+             (preferredAspectRatio.isFinite && preferredAspectRatio > 0),
+       );
 
   final WidgetBuilder builder;
   final Color? backgroundColor;
   final double maxHeight;
+  final double? preferredAspectRatio;
 
   @override
   final Color barrierColor;
@@ -63,6 +68,7 @@ class FormSheetRoute<T> extends PopupRoute<T>
         backgroundColor: backgroundColor,
         dismissHandler: _dismissHandler,
         maxHeight: maxHeight,
+        preferredAspectRatio: preferredAspectRatio,
         builder: builder,
       ),
     );
@@ -80,12 +86,14 @@ class _FormSheet extends StatelessWidget {
     required this.backgroundColor,
     required this.dismissHandler,
     required this.maxHeight,
+    required this.preferredAspectRatio,
     required this.builder,
   });
 
   final Color? backgroundColor;
   final ValueNotifier<SheetDismissHandler?> dismissHandler;
   final double maxHeight;
+  final double? preferredAspectRatio;
   final WidgetBuilder builder;
 
   @override
@@ -101,34 +109,46 @@ class _FormSheet extends StatelessWidget {
       child: SafeArea(
         child: Padding(
           padding: EdgeInsets.all(margin).copyWith(bottom: margin + keyboard),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                maxWidth: _width,
-                maxHeight: maxHeight,
-              ),
-              child: SizedBox(
-                width: double.infinity,
-                child: Material(
-                  color:
-                      backgroundColor ??
-                      SurfaceLevel.page.colorOf(theme.colorScheme),
-                  shape: theme.dialogTheme.shape ?? AppShape.xxl,
-                  clipBehavior: Clip.antiAlias,
-                  child: MediaQuery.removeViewInsets(
-                    context: context,
-                    removeBottom: true,
-                    child: SheetProvider(
-                      type: SheetType.formSheet,
-                      child: SheetDismissScope(
-                        handler: dismissHandler,
-                        child: Builder(builder: builder),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final width = constraints.maxWidth.clamp(0.0, _width);
+              final availableHeight = constraints.maxHeight < maxHeight
+                  ? constraints.maxHeight
+                  : maxHeight;
+              final height = preferredAspectRatio == null
+                  ? maxHeight
+                  : (width / preferredAspectRatio!).clamp(0.0, availableHeight);
+              return Center(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: _width,
+                    maxHeight: height,
+                  ),
+                  child: SizedBox(
+                    width: double.infinity,
+                    height: preferredAspectRatio == null ? null : height,
+                    child: Material(
+                      color:
+                          backgroundColor ??
+                          SurfaceLevel.page.colorOf(theme.colorScheme),
+                      shape: theme.dialogTheme.shape ?? AppShape.xxl,
+                      clipBehavior: Clip.antiAlias,
+                      child: MediaQuery.removeViewInsets(
+                        context: context,
+                        removeBottom: true,
+                        child: SheetProvider(
+                          type: SheetType.formSheet,
+                          child: SheetDismissScope(
+                            handler: dismissHandler,
+                            child: Builder(builder: builder),
+                          ),
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-            ),
+              );
+            },
           ),
         ),
       ),

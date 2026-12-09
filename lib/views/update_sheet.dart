@@ -24,13 +24,20 @@ enum _UpdatePhase {
 Future<void> showUpdateSheet(
   BuildContext context, {
   required Future<Map<String, dynamic>?> Function() check,
-}) => showFormSheet<void>(
-  context: context,
-  forceCenter: true,
-  maxHeight: 300,
-  props: const SheetProps(backgroundColor: Colors.transparent),
-  builder: (_) => UpdateSheet(check: check),
-);
+}) {
+  final textScale =
+      (MediaQuery.textScalerOf(context).scale(AppTextStyle.body.size) /
+              AppTextStyle.body.size)
+          .clamp(1.0, 2.0);
+  return showFormSheet<void>(
+    context: context,
+    forceCenter: true,
+    maxHeight: 300 * textScale,
+    preferredAspectRatio: 1.42 / textScale.clamp(1.0, 1.3),
+    props: const SheetProps(backgroundColor: Colors.transparent),
+    builder: (_) => UpdateSheet(check: check),
+  );
+}
 
 class UpdateSheet extends ConsumerStatefulWidget {
   const UpdateSheet({super.key, required this.check});
@@ -164,7 +171,7 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
   Widget _header(BuildContext context) {
     final l = context.appLocalizations;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+      padding: const EdgeInsets.symmetric(horizontal: 8),
       child: Row(
         children: [
           _UpdateHeaderButton(
@@ -295,85 +302,108 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
             Flexible(
               child: SingleChildScrollView(
                 key: const ValueKey('update-content'),
-                padding: const EdgeInsets.fromLTRB(24, 8, 24, 4),
+                padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(
-                      globalState.isPre
-                          ? l.updatePrereleaseChannel
-                          : l.updateStableChannel,
-                      style: AppTextStyle.footnote
-                          .of(context)
-                          .copyWith(color: scheme.onSurfaceVariant),
-                    ),
-                    Text(
-                      version,
-                      key: const ValueKey('update-version'),
-                      style: AppTextStyle.title1
-                          .of(context, emphasized: true)
-                          .copyWith(color: scheme.primary),
-                    ),
-                    const SizedBox(height: 10),
-                    Semantics(
-                      liveRegion: true,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 7,
-                        ),
-                        decoration: ShapeDecoration(
-                          color: color.withValues(alpha: 0.10),
-                          shape: AppShape.full,
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: FractionallySizedBox(
+                        key: const ValueKey('update-summary'),
+                        widthFactor: 0.66,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            if (phase == _UpdatePhase.checking)
-                              CommonCircleLoading(size: 18, color: color)
-                            else
-                              GlyphIcon(glyph, size: 18, color: color),
-                            const SizedBox(width: 8),
-                            Flexible(
+                            Text(
+                              globalState.isPre
+                                  ? l.updatePrereleaseChannel
+                                  : l.updateStableChannel,
+                              style: AppTextStyle.footnote
+                                  .of(context)
+                                  .copyWith(color: scheme.onSurfaceVariant),
+                            ),
+                            Text(
+                              version,
+                              key: const ValueKey('update-version'),
+                              style: AppTextStyle.title1
+                                  .of(context, emphasized: true)
+                                  .copyWith(color: scheme.primary),
+                            ),
+                            const SizedBox(height: 6),
+                            Semantics(
+                              liveRegion: true,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 4,
+                                ),
+                                decoration: ShapeDecoration(
+                                  color: color.withValues(alpha: 0.10),
+                                  shape: AppShape.full,
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    if (phase == _UpdatePhase.checking)
+                                      CommonCircleLoading(
+                                        size: 18,
+                                        color: color,
+                                      )
+                                    else
+                                      GlyphIcon(glyph, size: 18, color: color),
+                                    const SizedBox(width: 6),
+                                    Flexible(
+                                      child: Text(
+                                        status,
+                                        style: AppTextStyle.footnote
+                                            .of(context, emphasized: true)
+                                            .copyWith(color: color),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.only(top: 6),
                               child: Text(
-                                status,
-                                style: AppTextStyle.subheadline
-                                    .of(context, emphasized: true)
-                                    .copyWith(color: color),
+                                caption,
+                                key: const ValueKey('update-caption'),
+                                style: AppTextStyle.footnote
+                                    .of(context)
+                                    .copyWith(color: scheme.onSurfaceVariant),
                               ),
                             ),
                           ],
                         ),
                       ),
                     ),
-                    Padding(
-                      padding: const EdgeInsets.only(top: 12),
-                      child: Text(
-                        caption,
-                        style: AppTextStyle.subheadline
-                            .of(context)
-                            .copyWith(color: scheme.onSurfaceVariant),
-                      ),
-                    ),
-                    if (phase == _UpdatePhase.downloading) ...[
-                      const SizedBox(height: 20),
-                      LinearProgressIndicator(
-                        key: const ValueKey('update-progress'),
-                        value: progress,
-                        minHeight: 6,
-                        semanticsLabel: l.versionUpdateDownloading,
-                      ),
-                      if (progress != null) ...[
-                        const SizedBox(height: 10),
-                        Text(
-                          '${(progress * 100).round()}%',
-                          style: AppTextStyle.subheadline.of(context),
+                    if (phase == _UpdatePhase.downloading)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: LinearProgressIndicator(
+                                key: const ValueKey('update-progress'),
+                                value: progress,
+                                minHeight: 6,
+                                semanticsLabel: l.versionUpdateDownloading,
+                              ),
+                            ),
+                            if (progress != null) ...[
+                              const SizedBox(width: 8),
+                              Text(
+                                '${(progress * 100).round()}%',
+                                style: AppTextStyle.footnote.of(context),
+                              ),
+                            ],
+                          ],
                         ),
-                      ],
-                    ],
+                      ),
                     if (notes != null && notes.toPlainText().trim().isNotEmpty)
                       Padding(
-                        padding: const EdgeInsets.only(top: 20),
+                        padding: const EdgeInsets.only(top: 12),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
@@ -391,39 +421,66 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(24, 12, 24, 20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _UpdatePrimaryButton(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+              child: Builder(
+                builder: (context) {
+                  final stacked =
+                      MediaQuery.textScalerOf(
+                        context,
+                      ).scale(AppTextStyle.headline.size) >
+                      AppTextStyle.headline.size * 1.3;
+                  final secondary =
+                      phase == _UpdatePhase.found ||
+                          phase == _UpdatePhase.ready ||
+                          phase == _UpdatePhase.downloadFailed
+                      ? TextButton(
+                          onPressed: () => Navigator.of(context).pop(),
+                          style: TextButton.styleFrom(
+                            minimumSize: const Size(48, 48),
+                          ),
+                          child: Text(l.updateLater),
+                        )
+                      : phase == _UpdatePhase.downloading && !system.isAndroid
+                      ? TextButton(
+                          onPressed: ref
+                              .read(commonActionProvider.notifier)
+                              .cancelUpdateDownload,
+                          style: TextButton.styleFrom(
+                            minimumSize: const Size(48, 48),
+                          ),
+                          child: Text(l.cancel),
+                        )
+                      : null;
+                  final primary = _UpdatePrimaryButton(
                     label: label,
                     busy: busy,
                     onPressed: busy
                         ? null
                         : () => unawaited(_accept(phase, release)),
-                  ),
-                  if (phase == _UpdatePhase.found ||
-                      phase == _UpdatePhase.ready ||
-                      phase == _UpdatePhase.downloadFailed)
-                    TextButton(
-                      onPressed: () => Navigator.of(context).pop(),
-                      style: TextButton.styleFrom(
-                        minimumSize: const Size(48, 48),
-                      ),
-                      child: Text(l.updateLater),
-                    ),
-                  if (phase == _UpdatePhase.downloading && !system.isAndroid)
-                    TextButton(
-                      onPressed: ref
-                          .read(commonActionProvider.notifier)
-                          .cancelUpdateDownload,
-                      style: TextButton.styleFrom(
-                        minimumSize: const Size(48, 48),
-                      ),
-                      child: Text(l.cancel),
-                    ),
-                ],
+                  );
+                  if (stacked) {
+                    return Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        primary,
+                        if (secondary != null) ...[
+                          const SizedBox(height: 4),
+                          secondary,
+                        ],
+                      ],
+                    );
+                  }
+                  return Row(
+                    children: [
+                      Expanded(child: primary),
+                      if (secondary != null) ...[
+                        const SizedBox(width: 8),
+                        secondary,
+                      ],
+                    ],
+                  );
+                },
               ),
             ),
           ],
@@ -549,7 +606,7 @@ class _UpdatePrimaryButton extends StatelessWidget {
           backgroundColor: scheme.primary,
           foregroundColor: scheme.onPrimary,
           minimumSize: const Size(0, 56),
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+          padding: const EdgeInsets.all(12),
           shape: AppShape.md,
         ).merge(ElasticPress.buttonStyle),
         child: busy

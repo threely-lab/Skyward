@@ -89,13 +89,14 @@ void main() {
     Future<Map<String, dynamic>?> Function()? check,
     Size size = const Size(390, 844),
     double scale = 1,
+    double topInset = 0,
     Brightness brightness = Brightness.light,
     Locale locale = const Locale('en'),
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
-    tester.view.padding = const FakeViewPadding(bottom: 24);
-    tester.view.viewPadding = const FakeViewPadding(bottom: 24);
+    tester.view.padding = FakeViewPadding(top: topInset, bottom: 24);
+    tester.view.viewPadding = FakeViewPadding(top: topInset, bottom: 24);
     tester.platformDispatcher.textScaleFactorTestValue = scale;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -172,6 +173,30 @@ void main() {
           );
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
+          if (!baseline) {
+            final card = tester.getRect(find.byType(UpdateSheet));
+            expect(
+              card.height,
+              closeTo((card.width / 1.42).clamp(0.0, 300), 1),
+            );
+            final summary = tester.getRect(
+              find.byKey(const ValueKey('update-summary')),
+            );
+            expect(summary.right, lessThan(card.left + card.width * 0.67));
+            final primary = tester.getRect(find.byType(FilledButton));
+            expect(primary.left, greaterThanOrEqualTo(card.left));
+            expect(primary.right, lessThanOrEqualTo(card.right));
+            expect(primary.bottom, lessThanOrEqualTo(card.bottom));
+            if (!found) {
+              final content = tester.getRect(
+                find.byKey(const ValueKey('update-content')),
+              );
+              final caption = tester.getRect(
+                find.byKey(const ValueKey('update-caption')),
+              );
+              expect(caption.bottom, lessThanOrEqualTo(content.bottom + 0.01));
+            }
+          }
           await capture(tester, name);
         });
       }
@@ -194,10 +219,18 @@ void main() {
         expect(card.height, lessThanOrEqualTo(300));
         expect(find.byType(SheetDragHandle), findsNothing);
         if (!baseline) {
+          expect(card.height, closeTo((card.width / 1.42).clamp(0.0, 300), 1));
           final backdrop = tester.widget<Image>(
             find.byKey(const ValueKey('update-backdrop')),
           );
           expect(backdrop.alignment, Alignment.centerRight);
+          final crop = applyBoxFit(
+            backdrop.fit!,
+            const Size(1536, 1024),
+            card.size,
+          ).source;
+          expect(crop.height, 1024);
+          expect(crop.width, lessThan(1536));
           expect(
             (backdrop.image as AssetImage).assetName,
             'assets/images/update_backdrop.jpg',
@@ -210,6 +243,19 @@ void main() {
       },
     );
   }
+
+  testWidgets('system padding adds no space above the update header', (
+    tester,
+  ) async {
+    await open(tester, topInset: 44);
+    final card = tester.getRect(find.byType(UpdateSheet));
+    for (final tooltip in ['Close', 'Settings']) {
+      final button = tester.getRect(find.byTooltip(tooltip));
+      expect(button.top, closeTo(card.top, 1));
+      expect(button.size.shortestSide, greaterThanOrEqualTo(48));
+    }
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('a tap outside closes a pending check safely', (tester) async {
     final result = Completer<Map<String, dynamic>?>();
@@ -438,6 +484,42 @@ void main() {
         },
       );
     }
+  }
+
+  for (final locale in [const Locale('en'), const Locale('fr')]) {
+    testWidgets('large text keeps install actions reachable in $locale', (
+      tester,
+    ) async {
+      container.read(updateDownloadStateProvider.notifier).start(_release);
+      container
+          .read(preparedUpdateStateProvider.notifier)
+          .set(
+            const PreparedUpdate(
+              tag: 'v1.0.4.0-rust',
+              path: '/download/update',
+            ),
+          );
+      await open(
+        tester,
+        check: () => throw StateError('must not check'),
+        size: const Size(320, 568),
+        scale: 2,
+        locale: locale,
+      );
+      final card = tester.getRect(find.byType(UpdateSheet));
+      final install = tester.getRect(find.byType(FilledButton));
+      expect(install.left, greaterThanOrEqualTo(card.left));
+      expect(install.right, lessThanOrEqualTo(card.right));
+      expect(install.bottom, lessThanOrEqualTo(card.bottom));
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.byType(FilledButton));
+      await tester.pump();
+      expect(
+        (container.read(commonActionProvider.notifier) as _UpdateAction)
+            .installs,
+        1,
+      );
+    });
   }
 
   testWidgets('Chinese latest copy and dark mode are rendered', (tester) async {

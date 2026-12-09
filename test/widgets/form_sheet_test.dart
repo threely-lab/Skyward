@@ -42,6 +42,7 @@ Future<void> _open(
   WidgetTester tester,
   Size size, {
   _Form form = const _Form(),
+  double? preferredAspectRatio,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -53,8 +54,11 @@ Future<void> _open(
       child: Builder(
         builder: (context) => Scaffold(
           body: TextButton(
-            onPressed: () =>
-                showFormSheet<void>(context: context, builder: (_) => form),
+            onPressed: () => showFormSheet<void>(
+              context: context,
+              preferredAspectRatio: preferredAspectRatio,
+              builder: (_) => form,
+            ),
             child: const Text('open'),
           ),
         ),
@@ -89,6 +93,22 @@ void main() {
     expect(find.widgetWithText(TextButton, 'Save'), findsOneWidget);
     expect(find.byTooltip('Save'), findsNothing);
     expect(find.byTooltip('Close'), findsNothing);
+  });
+
+  testWidgets('a preferred card ratio remains within a short window', (
+    tester,
+  ) async {
+    await _open(tester, const Size(1200, 300), preferredAspectRatio: 1.55);
+    final card = find
+        .ancestor(of: find.byType(FormPage), matching: find.byType(Material))
+        .first;
+    final rect = tester.getRect(card);
+    expect(rect.width, 440);
+    expect(rect.top, greaterThanOrEqualTo(40));
+    expect(rect.bottom, lessThanOrEqualTo(260));
+    expect(rect.center.dx, closeTo(600, 1));
+    expect(rect.center.dy, closeTo(150, 1));
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('a mobile form is a bottom sheet with bare fields', (
