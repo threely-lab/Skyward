@@ -1,0 +1,64 @@
+name: fnOS fpk
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            goarch: amd64
+            platform: x86
+          - arch: arm64
+            goarch: arm64
+            platform: arm
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: core/go.mod
+          cache-dependency-path: core/Clash.Meta/go.sum
+
+      - name: Build mihomo core
+        working-directory: core/Clash.Meta
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/fnos/app/core"
+          CGO_ENABLED=0 GOOS=linux GOARCH=${{ matrix.goarch }} \
+            go build -trimpath -tags with_gvisor -ldflags="-w -s" \
+            -o "$GITHUB_WORKSPACE/fnos/app/core/mihomo" .
+          chmod +x "$GITHUB_WORKSPACE/fnos/app/core/mihomo"
+
+      - name: Set target platform
+        run: sed -i 's/^platform=x86$/platform=${{ matrix.platform }}/' fnos/manifest
+
+      - name: Install fnpack
+        run: |
+          curl -fsSL -o /tmp/fnpack https://static2.fnnas.com/fnpack/fnpack-1.3.4-linux-amd64
+          chmod +x /tmp/fnpack
+          /tmp/fnpack --help
+
+      - name: Build fpk
+        run: |
+          /tmp/fnpack build --nosign --directory "$GITHUB_WORKSPACE/fnos"
+          find "$GITHUB_WORKSPACE/fnos" -maxdepth 1 -name '*.fpk' -print
+
+      - name: Upload fpk
+        uses: actions/upload-artifact@v4
+        with:
+          name: skyward-fnos-${{ matrix.arch }}
+          path: fnos/*.fpk
+          if-no-files-found: error

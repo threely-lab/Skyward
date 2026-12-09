@@ -1,0 +1,120 @@
+#!/bin/bash
+set -u
+
+APPDEST="${TRIM_APPDEST:?}"
+PKGVAR="${TRIM_PKGVAR:?}"
+USER_MSG="${TRIM_TEMP_LOGFILE:-/dev/null}"
+
+CORE="$APPDEST/core/mihomo"
+CONFIG="$PKGVAR/config.yaml"
+CORE_PID="$PKGVAR/core.pid"
+CORE_LOG="$PKGVAR/core.log"
+WEB_PID="$PKGVAR/web.pid"
+WEB_LOG="$PKGVAR/web.log"
+SOCKET="$APPDEST/app.sock"
+
+log_msg() {
+  echo "$(date '+%Y-%m-%d %H:%M:%S') - $1" >> "$CORE_LOG"
+}
+
+read_pid() {
+  [ -f "$1" ] && head -n 1 "$1" | tr -d '[:space:]'
+}
+
+alive() {
+  local pid="$1"
+  [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null
+}
+
+core_running() { alive "$(read_pid "$CORE_PID")"; }
+web_running() { alive "$(read_pid "$WEB_PID")"; }
+
+start_core() {
+  if core_running; then
+    return 0
+  fi
+  if [ ! -x "$CORE" ]; then
+    echo "内核文件缺失：$CORE" > "$USER_MSG"
+    return 1
+  fi
+  if [ ! -f "$CONFIG" ]; then
+    echo "配置文件缺失：$CONFIG" > "$USER_MSG"
+    return 1
+  fi
+
+  log_msg "Starting SkywardCore..."
+  ( cd "$PKGVAR" && "$CORE" -d "$PKGVAR" >> "$CORE_LOG" 2>&1 ) &
+  echo "$!" > "$CORE_PID"
+  sleep 2
+  if ! core_running; then
+    echo "内核启动失败，请查看应用日志" > "$USER_MSG"
+    return 1
+  fi
+}
+
+start_web() {
+  if web_running; then
+    return 0
+  fi
+
+  log_msg "Starting Web panel..."
+  WWW_DIR="$APPDEST/www" \
+  SOCKET_PATH="$SOCKET" \
+  GATEWAY_PREFIX="/app/skyward" \
+  TRIM_PKGVAR="$PKGVAR" \
+    /usr/bin/python3 "$APPDEST/server.py" >> "$WEB_LOG" 2>&1 &
+  echo "$!" > "$WEB_PID"
+  sleep 1
+  if ! web_running; then
+    echo "面板启动失败，请查看应用日志" > "$USER_MSG"
+    return 1
+  fi
+}
+
+stop_one() {
+  local pid_file="$1"
+  local pid
+  pid="$(read_pid "$pid_file")"
+  if alive "$pid"; then
+    kill -TERM "$pid" 2>> "$CORE_LOG" || true
+    local count=0
+    while alive "$pid" && [ "$count" -lt 10 ]; do
+      sleep 1
+      count=$((count + 1))
+    done
+    if alive "$pid"; then
+      kill -KILL "$pid" 2>> "$CORE_LOG" || true
+    fi
+  fi
+  rm -f "$pid_file"
+}
+
+start_app() {
+  mkdir -p "$PKGVAR"
+  start_core && start_web
+}
+
+stop_app() {
+  stop_one "$WEB_PID"
+  stop_one "$CORE_PID"
+  rm -f "$SOCKET"
+}
+
+case "$1" in
+  start)
+    start_app
+    ;;
+  stop)
+    stop_app
+    ;;
+  status)
+    if core_running && web_running; then
+      exit 0
+    fi
+    exit 3
+    ;;
+  *)
+    echo "Unknown command: $1" > "$USER_MSG"
+    exit 1
+    ;;
+esac

@@ -1,0 +1,10 @@
+#!/bin/bash
+set -u
+
+APPDEST="${TRIM_APPDEST:?}"
+PKGVAR="${TRIM_PKGVAR:?}"
+
+mkdir -p "$PKGVAR"
+if [ ! -f "$PKGVAR/config.yaml" ]; then
+  cp "$APPDEST/config.template.yaml" "$PKGVAR/config.yaml"
+fi

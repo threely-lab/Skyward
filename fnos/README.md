@@ -1,0 +1,67 @@
+# Skyward for fnOS
+
+一个最小可安装的飞牛 fnOS 应用骨架（`.fpk`）。当前版本只做三件事：
+
+1. 从 Skyward 仓库自带的 `core/Clash.Meta` 子模块编译 mihomo 内核；
+2. 以非 root 包用户安装、启动、停止内核；
+3. 通过统一网关 `/app/skyward` 提供一个状态面板骨架。
+
+sidecar（17890）与现有的 `~/.config/mihomo` 实例**不受影响**，本应用使用独立的数据目录和 127.0.0.1:7892 端口。
+
+## 包结构
+
+```
+fnos/
+├── manifest               # appname=skyward, platform=x86/arm 由 CI 改写
+├── ICON.PNG / ICON_256.PNG
+├── config/
+│   ├── privilege          # run-as=package
+│   └── resource
+├── cmd/
+│   ├── install_init       # 首次安装复制默认配置
+│   └── main               # start / stop / status
+├── wizard/install
+└── app/
+    ├── config.template.yaml
+    ├── server.py          # 统一网关 Unix Socket 上的静态服务
+    ├── www/index.html     # 状态面板骨架
+    ├── ui/                # 桌面入口图标
+    └── core/mihomo        # 由 CI 编译后放入，不提交
+```
+
+运行时数据位于 `TRIM_PKGVAR`（`/vol1/1000/@appdata/skyward`）：
+
+- `config.yaml`：首次安装时从模板复制，之后由应用管理
+- `core.pid` / `web.pid` / `core.log` / `web.log`
+
+默认配置监听 `127.0.0.1:7892`（mixed-port），控制器 `127.0.0.1:9090`，仅本机可用，不暴露到局域网。
+
+## 构建
+
+**不要在本机编译**。构建全部在 GitHub Actions 完成：
+
+- 手动触发 `.github/workflows/build-fnos-fpk.yaml`
+- 矩阵产出 `amd64`（x86）与 `arm64`（arm）两个安装包
+- 产物为未签名包（`--nosign`），仅供本地调试，不能提交上架
+
+内核来自子模块 `core/Clash.Meta` 的根目录 `main.go`，构建标签 `with_gvisor` 与 `build_config.yaml` 保持一致。
+
+## 安装与验证
+
+从 Actions 下载对应架构的 `.fpk`，在 fnOS 应用中心选择本地安装，或用 `appcenter-cli`：
+
+```bash
+appcenter-cli install skyward-<version>-<arch>.fpk
+```
+
+安装后打开 `/app/skyward`，应显示"内核运行中"。也可在 NAS 上验证：
+
+```bash
+curl -x http://127.0.0.1:7892 https://www.google.com -I
+```
+
+## 后续工作
+
+- 接入 metacubexd / yacd 面板，替换当前的状态页
+- 把 `flclash-config/server/flclash-server.js` 的订阅与分流编排搬进应用
+- 申请开发者证书并改为签名打包，之后才能提交上架
