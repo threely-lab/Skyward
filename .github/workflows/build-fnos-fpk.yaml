@@ -54,11 +54,12 @@ jobs:
       - name: Build fpk
         run: |
           /tmp/fnpack build --nosign --directory "$GITHUB_WORKSPACE/fnos"
-          find "$GITHUB_WORKSPACE/fnos" -maxdepth 1 -name '*.fpk' -print
+          mv skyward.fpk "skyward-${{ matrix.arch }}.fpk"
+          ls -l "skyward-${{ matrix.arch }}.fpk"
 
       - name: Upload fpk
         uses: actions/upload-artifact@v4
         with:
           name: skyward-fnos-${{ matrix.arch }}
-          path: fnos/*.fpk
+          path: skyward-${{ matrix.arch }}.fpk
           if-no-files-found: error
