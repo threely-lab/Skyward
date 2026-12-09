@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:skyward/common/common.dart';
+import 'package:skyward/enum/enum.dart';
 import 'package:skyward/features/features.dart';
 import 'package:skyward/models/models.dart';
 import 'package:skyward/providers/providers.dart';
@@ -8,27 +9,31 @@ import 'package:skyward/state.dart';
 import 'package:skyward/ui/icons/icons.dart';
 import 'package:skyward/ui/ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
-enum _UpdatePhase { checking, latest, found }
+enum _UpdatePhase {
+  checking,
+  latest,
+  found,
+  downloading,
+  ready,
+  failed,
+  downloadFailed,
+}
 
-/// Opens the animated update sheet. Callers run the check separately; the
-/// sheet is told the result through [initial] and animates from checking to
-/// the outcome once [done] completes.
 Future<void> showUpdateSheet(
   BuildContext context, {
   required Future<Map<String, dynamic>?> Function() check,
-}) {
-  return showSheet<void>(
-    context: context,
-    props: const SheetProps(detents: [0.74]),
-    builder: (_) => UpdateSheet(check: check),
-  );
-}
+}) => showSheet<void>(
+  context: context,
+  props: const SheetProps(
+    detents: [0.74, 0.94],
+    backgroundColor: Colors.transparent,
+  ),
+  builder: (_) => UpdateSheet(check: check),
+);
 
-/// ReClash's update result sheet: a ring badge that fills with a check for
-/// "up to date", spins while checking, and turns into the offer when a
-/// release is found. Kept in the app's own blue theme.
 class UpdateSheet extends ConsumerStatefulWidget {
   const UpdateSheet({super.key, required this.check});
 
@@ -41,55 +46,87 @@ class UpdateSheet extends ConsumerStatefulWidget {
 class _UpdateSheetState extends ConsumerState<UpdateSheet> {
   _UpdatePhase _phase = _UpdatePhase.checking;
   Map<String, dynamic>? _release;
+  bool _checking = false;
+  bool _working = false;
+  bool _openingPreferences = false;
 
   @override
   void initState() {
     super.initState();
-    unawaited(_run());
+    _release = ref.read(updateDownloadStateProvider).release;
+    if (_release != null) _phase = _UpdatePhase.found;
+    if (ref.read(preparedUpdateStateProvider) == null &&
+        ref.read(updateDownloadStateProvider).error == null &&
+        !ref.read(loadingProvider(LoadingTag.updateDownload))) {
+      unawaited(_run());
+    }
   }
 
   Future<void> _run() async {
-    Map<String, dynamic>? release;
+    if (_checking) return;
+    _checking = true;
+    setState(() => _phase = _UpdatePhase.checking);
     try {
-      release = await widget.check();
+      final release = await widget.check();
+      if (!mounted) return;
+      setState(() {
+        _release = release;
+        _phase = release == null ? _UpdatePhase.latest : _UpdatePhase.found;
+      });
     } catch (_) {
-      // A failed check is not a failure the reader needs to see: without a
-      // reachable answer the kindest honest state is "up to date".
-      release = null;
+      if (mounted) setState(() => _phase = _UpdatePhase.failed);
+    } finally {
+      _checking = false;
     }
-    if (!mounted) return;
-    setState(() {
-      _release = release;
-      _phase = release == null ? _UpdatePhase.latest : _UpdatePhase.found;
-    });
   }
 
-  Future<void> _accept() async {
-    if (_phase == _UpdatePhase.found && _release != null) {
-      // The reader already confirmed by tapping "Update". Skip the second
-      // dialog and let the download start, using the auto-install preference
-      // to decide whether the system install is hands-free.
-      final prefs = await loadUpdatePreferences();
-      await ref
-          .read(commonActionProvider.notifier)
-          .checkUpdateResultHandle(
-            data: _release,
-            autoInstall: prefs.autoInstall,
-          );
+  Future<void> _accept(
+    _UpdatePhase phase,
+    Map<String, dynamic>? release,
+  ) async {
+    if (_checking || phase == _UpdatePhase.checking) return;
+    if (phase == _UpdatePhase.downloading) {
+      Navigator.of(context).pop();
+      return;
     }
-    if (mounted) Navigator.of(context).pop();
+    if (_working) return;
+    if (phase == _UpdatePhase.failed) {
+      await _run();
+      return;
+    }
+    if (phase != _UpdatePhase.found &&
+        phase != _UpdatePhase.downloadFailed &&
+        phase != _UpdatePhase.ready) {
+      Navigator.of(context).pop();
+      return;
+    }
+    setState(() => _working = true);
+    final action = ref.read(commonActionProvider.notifier);
+    try {
+      if (phase == _UpdatePhase.ready) {
+        await action.installUpdate();
+      } else if (release != null) {
+        await action.downloadUpdate(release);
+      }
+    } catch (error) {
+      if (mounted) {
+        ref.read(updateDownloadStateProvider.notifier).fail(error);
+      }
+    } finally {
+      if (mounted) setState(() => _working = false);
+    }
   }
 
-  void _preferences() {
-    // A full page instead of a sheet on top of a sheet: the stacked handle
-    // bars covered the title and the lower sheet had no room for its list.
-    unawaited(
-      BaseNavigator.push<void>(context, const UpdatePreferencesSheet()),
-    );
+  Future<void> _preferences() async {
+    if (_openingPreferences) return;
+    _openingPreferences = true;
+    try {
+      await BaseNavigator.push<void>(context, const UpdatePreferencesSheet());
+    } finally {
+      _openingPreferences = false;
+    }
   }
 
-  /// The release notes, preferring the structured changelog the stable
-  /// releases carry and falling back to the bullet lines in preview notes.
   TextSpan _releaseNotes(BuildContext context, String? body) {
     final spans = <TextSpan>[];
     final version = parseReleaseChangelog(
@@ -98,12 +135,7 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
     );
     if (version == null) {
       for (final line in parseReleaseBody(body)) {
-        spans.add(
-          TextSpan(
-            text: '- $line\n',
-            style: AppTextStyle.subheadline.of(context),
-          ),
-        );
+        spans.add(TextSpan(text: '• $line\n'));
       }
     } else {
       for (final group in version.visibleGroups) {
@@ -121,255 +153,487 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
           ),
         );
         for (final entry in group.entries) {
-          spans.add(
-            TextSpan(
-              text: '• ${entry.text}\n',
-              style: AppTextStyle.subheadline.of(context),
-            ),
-          );
+          spans.add(TextSpan(text: '• ${entry.text}\n'));
         }
       }
     }
-    return TextSpan(children: spans);
-  }
-
-  Widget _channelPill(BuildContext context) {
-    final zh = Localizations.localeOf(context).languageCode == 'zh';
-    final label = globalState.isPre
-        ? (zh ? '预发布版' : 'Pre-release')
-        : (zh ? '正式版' : 'Stable');
-    final scheme = context.colorScheme;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: ShapeDecoration(
-        color: scheme.primaryContainer,
-        shape: AppShape.full,
-      ),
-      child: Text(
-        label,
-        style: AppTextStyle.footnote
-            .of(context)
-            .copyWith(color: scheme.onPrimaryContainer),
-      ),
+    return TextSpan(
+      style: AppTextStyle.subheadline.of(context),
+      children: spans,
     );
   }
 
-  /// The status line: channel on the left, live state on the right.
-  Widget _statusLine(BuildContext context, String text, bool checking) {
-    final scheme = context.colorScheme;
-    return Row(
-      children: [
-        _channelPill(context),
-        const Spacer(),
-        if (checking) CommonCircleLoading(size: 16),
-        if (!checking)
-          GlyphIcon(
-            _phase == _UpdatePhase.latest
-                ? AppGlyphs.check
-                : AppGlyphs.cloudDownload,
-            size: 16,
-            color: _phase == _UpdatePhase.latest
-                ? scheme.success
-                : scheme.primary,
-          ),
-        const SizedBox(width: 6),
-        Text(
-          text,
-          style: AppTextStyle.subheadline
-              .of(context)
-              .copyWith(color: scheme.onSurfaceVariant),
-        ),
-      ],
-    );
-  }
-
-  /// The version itself is the hero, not a decorative ring. The accent line
-  /// under it carries the checking progress and the release channel colour.
-  Widget _versionCard(BuildContext context, String version, String caption) {
-    final scheme = context.colorScheme;
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
-      decoration: ShapeDecoration(
-        color: context.raisedSurfaceLevel.colorOf(scheme),
-        shape: AppShape.all(24),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            version,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppTextStyle.title1
-                .of(context, emphasized: true)
-                .copyWith(color: scheme.primary),
-          ),
-          const SizedBox(height: 4),
-          Padding(
-            padding: const EdgeInsets.only(bottom: 16),
-            child: Text(
-              caption,
-              style: AppTextStyle.footnote
-                  .of(context)
-                  .copyWith(color: scheme.onSurfaceVariant),
-            ),
-          ),
-          if (_phase == _UpdatePhase.checking)
-            const LinearProgressIndicator(minHeight: 3)
-          else
-            Container(
-              height: 3,
-              decoration: ShapeDecoration(
-                color: _phase == _UpdatePhase.latest
-                    ? scheme.success
-                    : scheme.primary,
-                shape: AppShape.all(2),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-
-  /// Notes get their own scrollable card, so a long changelog never pushes
-  /// the action buttons off the sheet.
-  Widget _notesCard(BuildContext context, String? body) {
+  Widget _header(BuildContext context) {
     final l = context.appLocalizations;
-    final zh = Localizations.localeOf(context).languageCode == 'zh';
-    final scheme = context.colorScheme;
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: ShapeDecoration(
-        color: context.raisedSurfaceLevel.colorOf(scheme),
-        shape: AppShape.all(20),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              GlyphIcon(AppGlyphs.code, size: 16, color: scheme.primary),
-              const SizedBox(width: 8),
-              Text(
-                zh ? '更新日志' : "What's new",
-                style: AppTextStyle.headline.of(context),
+    return SheetToolBar(
+      dragHandle: SheetProvider.of(context)?.type == SheetType.bottomSheet,
+      appBar: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        child: Row(
+          children: [
+            _UpdateHeaderButton(
+              glyph: AppGlyphs.close,
+              tooltip: l.close,
+              onPressed: () => Navigator.of(context).pop(),
+            ),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Text(
+                  l.update,
+                  textAlign: TextAlign.center,
+                  style: AppTextStyle.headline.of(context),
+                ),
               ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxHeight: 190),
-            child: SingleChildScrollView(
-              child: Text.rich(_releaseNotes(context, body)),
             ),
-          ),
-        ],
+            _UpdateHeaderButton(
+              glyph: AppGlyphs.settings,
+              tooltip: l.settings,
+              onPressed: () => unawaited(_preferences()),
+            ),
+          ],
+        ),
       ),
-    );
-  }
-
-  /// Three quiet lines while the check is in flight: enough to show the
-  /// panel is alive without inventing release information.
-  Widget _checkingHints(BuildContext context) {
-    final scheme = context.colorScheme;
-    final tint = scheme.onSurface.withValues(alpha: 0.08);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (final width in [1.0, 0.82, 0.64])
-          Container(
-            height: 10,
-            margin: const EdgeInsets.only(bottom: 12),
-            decoration: ShapeDecoration(color: tint, shape: AppShape.all(6)),
-            child: FractionallySizedBox(
-              alignment: AlignmentDirectional.centerStart,
-              widthFactor: width,
-            ),
-          ),
-      ],
     );
   }
 
   @override
   Widget build(BuildContext context) {
     final l = context.appLocalizations;
-    final zh = Localizations.localeOf(context).languageCode == 'zh';
+    final scheme = context.colorScheme;
+    final transfer = ref.watch(updateDownloadStateProvider);
+    final prepared = ref.watch(preparedUpdateStateProvider);
+    final loading = ref.watch(loadingProvider(LoadingTag.updateDownload));
+    final progress = ref.watch(updateDownloadProgressProvider);
+    final phase = prepared != null
+        ? _UpdatePhase.ready
+        : transfer.error != null
+        ? _UpdatePhase.downloadFailed
+        : loading
+        ? _UpdatePhase.downloading
+        : _phase;
+    final release = switch (phase) {
+      _UpdatePhase.downloading ||
+      _UpdatePhase.downloadFailed ||
+      _UpdatePhase.ready => transfer.release ?? _release,
+      _ => _release,
+    };
     final installed = globalState.hasPackageInfo
         ? globalState.packageInfo.labeledVersion
         : '';
     final remote = releaseVersionOf(
-      (_release?['tag_name'] as String?) ?? '',
-      _release?['name'] as String?,
+      release?['tag_name'] as String? ?? prepared?.tag ?? '',
+      release?['name'] as String?,
     );
-    final body = _release?['body'] as String?;
-    final showNotes =
-        _phase == _UpdatePhase.found && body?.trim().isNotEmpty == true;
-    final (status, version, caption) = switch (_phase) {
+    final version = switch (phase) {
+      _UpdatePhase.found ||
+      _UpdatePhase.downloading ||
+      _UpdatePhase.ready ||
+      _UpdatePhase.downloadFailed => remote,
+      _ => installed,
+    };
+    final (status, caption, glyph, color) = switch (phase) {
       _UpdatePhase.checking => (
         l.versionUpdateChecking,
-        installed,
-        zh ? '正在连接更新源…' : 'Contacting the release feed…',
+        l.updateCheckingDescription,
+        AppGlyphs.refresh,
+        scheme.primary,
       ),
       _UpdatePhase.latest => (
-        zh ? '已是最新版本' : "You're up to date",
-        installed,
-        zh ? '无需更新' : 'Nothing to install',
+        l.versionUpdateLatest,
+        l.updateLatestDescription,
+        AppGlyphs.checkCircle,
+        scheme.success,
       ),
       _UpdatePhase.found => (
         l.versionUpdateFound,
-        remote,
-        zh ? '已安装：$installed' : 'Installed: $installed',
+        l.updateInstalledVersion(installed),
+        AppGlyphs.sparkle,
+        scheme.primary,
+      ),
+      _UpdatePhase.downloading => (
+        l.versionUpdateDownloading,
+        l.updateDownloadingDescription,
+        AppGlyphs.cloudDownload,
+        scheme.primary,
+      ),
+      _UpdatePhase.ready => (
+        l.updateDownloadComplete,
+        system.isAndroid
+            ? l.updateAndroidInstallDescription
+            : l.updateReadyDescription,
+        AppGlyphs.checkCircle,
+        scheme.success,
+      ),
+      _UpdatePhase.failed => (
+        l.versionUpdateFailed,
+        l.updateCheckFailedDescription,
+        AppGlyphs.warning,
+        scheme.error,
+      ),
+      _UpdatePhase.downloadFailed => (
+        l.updateDownloadFailed,
+        l.updateDownloadFailedDescription,
+        AppGlyphs.warning,
+        scheme.error,
       ),
     };
-    final primaryLabel = _phase == _UpdatePhase.found
-        ? l.update
-        : (zh ? '知道了' : 'Got it');
-    return CommonScaffold(
-      title: l.update,
-      iconActions: [
-        IconButtonData(
-          glyph: AppGlyphs.settings,
-          tooltip: l.autoCheckUpdate,
-          onPressed: _preferences,
-        ),
-      ],
-      body: StageSheetLayout(
-        hero: Column(
+    final label = switch (phase) {
+      _UpdatePhase.found => l.update,
+      _UpdatePhase.downloading => l.updateDownloadInBackground,
+      _UpdatePhase.ready =>
+        system.isAndroid ? l.updateInstall : l.updateInstallAndRestart,
+      _UpdatePhase.failed => l.updateCheckAgain,
+      _UpdatePhase.downloadFailed => l.retry,
+      _ => l.updateGotIt,
+    };
+    final busy = (_working || _checking) && phase != _UpdatePhase.downloading;
+    final body = release?['body'] as String?;
+    final notes =
+        body?.trim().isNotEmpty == true &&
+            phase != _UpdatePhase.checking &&
+            phase != _UpdatePhase.latest &&
+            phase != _UpdatePhase.failed
+        ? _releaseNotes(context, body)
+        : null;
+    return _UpdateGlassSurface(
+      child: SafeArea(
+        top: SheetProvider.of(context)?.type != SheetType.bottomSheet,
+        bottom: false,
+        child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _statusLine(context, status, _phase == _UpdatePhase.checking),
-            const SizedBox(height: 12),
-            _versionCard(context, version, caption),
+            _header(context),
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final spacious =
+                      constraints.maxHeight > 350 &&
+                      MediaQuery.textScalerOf(context).scale(17) < 26;
+                  return SingleChildScrollView(
+                    key: const ValueKey('update-content'),
+                    padding: EdgeInsets.fromLTRB(
+                      24,
+                      spacious ? 24 : 12,
+                      24,
+                      24,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (spacious) ...[
+                          ExcludeSemantics(
+                            child: Center(
+                              child: SvgPicture.asset(
+                                'assets/images/update_rocket.svg',
+                                width: 104,
+                                height: 104,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 20),
+                        ],
+                        Text(
+                          globalState.isPre
+                              ? l.updatePrereleaseChannel
+                              : l.updateStableChannel,
+                          textAlign: TextAlign.center,
+                          style: AppTextStyle.footnote
+                              .of(context)
+                              .copyWith(color: scheme.onSurfaceVariant),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          version,
+                          key: const ValueKey('update-version'),
+                          textAlign: TextAlign.center,
+                          style: AppTextStyle.display
+                              .of(context, emphasized: true)
+                              .copyWith(color: scheme.primary),
+                        ),
+                        const SizedBox(height: 20),
+                        Semantics(
+                          liveRegion: true,
+                          child: Center(
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 9,
+                              ),
+                              decoration: ShapeDecoration(
+                                color: color.withValues(alpha: 0.10),
+                                shape: AppShape.full,
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  if (phase == _UpdatePhase.checking)
+                                    SizedBox.square(
+                                      dimension: 18,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: color,
+                                      ),
+                                    )
+                                  else
+                                    GlyphIcon(glyph, size: 18, color: color),
+                                  const SizedBox(width: 8),
+                                  Flexible(
+                                    child: Text(
+                                      status,
+                                      textAlign: TextAlign.center,
+                                      style: AppTextStyle.subheadline
+                                          .of(context, emphasized: true)
+                                          .copyWith(color: color),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        Text(
+                          caption,
+                          textAlign: TextAlign.center,
+                          style: AppTextStyle.subheadline
+                              .of(context)
+                              .copyWith(color: scheme.onSurfaceVariant),
+                        ),
+                        if (phase == _UpdatePhase.downloading) ...[
+                          const SizedBox(height: 24),
+                          LinearProgressIndicator(
+                            key: const ValueKey('update-progress'),
+                            value: progress,
+                            minHeight: 6,
+                            semanticsLabel: l.versionUpdateDownloading,
+                          ),
+                          if (progress != null) ...[
+                            const SizedBox(height: 10),
+                            Text(
+                              '${(progress * 100).round()}%',
+                              textAlign: TextAlign.center,
+                              style: AppTextStyle.subheadline.of(context),
+                            ),
+                          ],
+                        ],
+                        if (notes != null &&
+                            notes.toPlainText().trim().isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 28),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Text(
+                                  l.updateReleaseNotes,
+                                  style: AppTextStyle.headline.of(context),
+                                ),
+                                const SizedBox(height: 8),
+                                Text.rich(notes),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ),
+            SheetOverhangLift(
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  24,
+                  12,
+                  24,
+                  16 + context.bottomInset,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _UpdatePrimaryButton(
+                      label: label,
+                      busy: busy,
+                      onPressed: busy
+                          ? null
+                          : () => unawaited(_accept(phase, release)),
+                    ),
+                    if (phase == _UpdatePhase.found ||
+                        phase == _UpdatePhase.ready ||
+                        phase == _UpdatePhase.downloadFailed)
+                      TextButton(
+                        onPressed: () => Navigator.of(context).pop(),
+                        style: TextButton.styleFrom(
+                          minimumSize: const Size(48, 48),
+                        ),
+                        child: Text(l.updateLater),
+                      ),
+                    if (phase == _UpdatePhase.downloading && !system.isAndroid)
+                      TextButton(
+                        onPressed: ref
+                            .read(commonActionProvider.notifier)
+                            .cancelUpdateDownload,
+                        style: TextButton.styleFrom(
+                          minimumSize: const Size(48, 48),
+                        ),
+                        child: Text(l.cancel),
+                      ),
+                  ],
+                ),
+              ),
+            ),
           ],
         ),
-        body: [
-          const SizedBox(height: 16),
-          if (showNotes)
-            _notesCard(context, body)
-          else if (_phase == _UpdatePhase.checking)
-            _checkingHints(context),
-        ],
-        primary: FilledButton(
-          onPressed: () => unawaited(_accept()),
-          child: Text(primaryLabel, textAlign: TextAlign.center),
-        ),
-        secondary: _phase == _UpdatePhase.found
-            ? TextButton(
-                onPressed: () => Navigator.of(context).pop(),
-                child: Text(zh ? '暂不' : 'Not now', textAlign: TextAlign.center),
-              )
-            : null,
       ),
     );
   }
 }
 
-/// ReClash's update preferences sheet: a form draft with a checkmark to save,
-/// so flipping a switch does not write through until the reader confirms.
-/// `autoCheckUpdate` lives in the main settings model and takes effect right
-/// away; the other three are remembered locally for when their flows land.
+class _UpdateGlassSurface extends StatelessWidget {
+  const _UpdateGlassSurface({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = context.colorScheme;
+    final dark = scheme.brightness == Brightness.dark;
+    final animation = ModalRoute.of(context)?.animation;
+    final content = DecoratedBox(
+      decoration: ShapeDecoration(
+        color: SurfaceLevel.page
+            .colorOf(scheme)
+            .withValues(
+              alpha: MediaQuery.highContrastOf(context) ? 0.98 : 0.88,
+            ),
+        shape: SheetProvider.of(context)?.type == SheetType.bottomSheet
+            ? AppShape.top(AppCorner.xxl)
+            : AppShape.none,
+        shadows: menuShadows(scheme),
+      ),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            stops: const [0, 0.32, 1],
+            colors: [
+              Colors.white.withValues(alpha: dark ? 0.09 : 0.48),
+              scheme.surface.withValues(alpha: 0),
+              scheme.primary.withValues(alpha: dark ? 0.025 : 0.035),
+            ],
+          ),
+        ),
+        child: Material(type: MaterialType.transparency, child: child),
+      ),
+    );
+    if (animation == null || MediaQuery.disableAnimationsOf(context)) {
+      return content;
+    }
+    return FadeTransition(
+      opacity: animation.drive(CurveTween(curve: const Interval(0, 0.65))),
+      child: content,
+    );
+  }
+}
+
+class _UpdateHeaderButton extends StatelessWidget {
+  const _UpdateHeaderButton({
+    required this.glyph,
+    required this.tooltip,
+    required this.onPressed,
+  });
+
+  final Glyph glyph;
+  final String tooltip;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return ElasticPress(
+      child: IconButton(
+        onPressed: onPressed,
+        tooltip: tooltip,
+        style: IconButton.styleFrom(
+          minimumSize: const Size.square(48),
+          fixedSize: const Size.square(48),
+          shape: AppShape.circle,
+          backgroundColor: context.colorScheme.onSurface.withValues(
+            alpha: 0.06,
+          ),
+        ).merge(ElasticPress.buttonStyle),
+        icon: GlyphIcon(glyph, size: 22),
+      ),
+    );
+  }
+}
+
+class _UpdatePrimaryButton extends StatelessWidget {
+  const _UpdatePrimaryButton({
+    required this.label,
+    required this.busy,
+    required this.onPressed,
+  });
+
+  final String label;
+  final bool busy;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = context.colorScheme;
+    return ElasticPress(
+      enabled: onPressed != null,
+      child: DecoratedBox(
+        decoration: ShapeDecoration(
+          shape: AppShape.md,
+          gradient: LinearGradient(
+            begin: Alignment.centerLeft,
+            end: Alignment.centerRight,
+            colors: [
+              Color.lerp(scheme.primary, scheme.onPrimary, 0.07)!,
+              scheme.primary,
+            ],
+          ),
+          shadows: [
+            BoxShadow(
+              color: scheme.primary.withValues(alpha: 0.18),
+              blurRadius: 16,
+              offset: const Offset(0, 5),
+            ),
+          ],
+        ),
+        child: FilledButton(
+          onPressed: onPressed,
+          style: FilledButton.styleFrom(
+            backgroundColor: Colors.transparent,
+            disabledBackgroundColor: Colors.transparent,
+            foregroundColor: scheme.onPrimary,
+            disabledForegroundColor: scheme.onPrimary,
+            minimumSize: const Size(0, 56),
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+            shape: AppShape.md,
+          ).merge(ElasticPress.buttonStyle),
+          child: busy
+              ? SizedBox.square(
+                  dimension: 22,
+                  child: CircularProgressIndicator(
+                    color: scheme.onPrimary,
+                    strokeWidth: 2,
+                    semanticsLabel: label,
+                  ),
+                )
+              : Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  style: AppTextStyle.headline.of(context),
+                ),
+        ),
+      ),
+    );
+  }
+}
+
 class UpdatePreferencesSheet extends ConsumerStatefulWidget {
   const UpdatePreferencesSheet({super.key});
 
@@ -391,7 +655,7 @@ class _UpdatePreferencesSheetState
   void initState() {
     super.initState();
     _check = ref.read(appSettingProvider).autoCheckUpdate;
-    final extra = UpdatePreferencesData.defaults;
+    const extra = UpdatePreferencesData.defaults;
     loadUpdatePreferences().then((loaded) {
       if (!mounted) return;
       setState(() {
@@ -404,7 +668,6 @@ class _UpdatePreferencesSheetState
         );
       });
     });
-    // Defaults until the async load lands.
     _preloadWifi = extra.preloadWifi;
     _autoInstall = extra.autoInstall;
     _notifyOnUpdate = extra.notifyOnUpdate;
@@ -421,23 +684,17 @@ class _UpdatePreferencesSheetState
         onChanged: _saving ? null : onChanged,
       );
 
-  /// ReClash asks for consent before turning on hands-free installation, and
-  /// spells out the platform limits: an eligible, verified self-update can be
-  /// installed without asking each time, but Android may still prompt.
-  Future<void> _setAutomatic(bool enabled, bool zh) async {
+  Future<void> _setAutomatic(bool enabled) async {
     if (!enabled) {
       setState(() => _autoInstall = false);
       return;
     }
+    final l = context.appLocalizations;
     final allowed = await dialogs.showMessage(
-      title: zh ? '允许自动安装吗？' : 'Allow automatic installation?',
-      message: TextSpan(
-        text: zh
-            ? 'Skyward 可以安装已验证且符合条件的稳定更新，无需每次询问。它绝不会断开你的 VPN。Android 仍可能要求确认安装。'
-            : 'Skyward may install verified, eligible stable updates without asking each time. It will never disconnect your VPN. Android may still ask you to confirm an installation.',
-      ),
-      confirmText: zh ? '允许自动安装' : 'Allow automatic',
-      cancelText: zh ? '保持手动安装' : 'Keep manual',
+      title: l.updateAutomaticInstallTitle,
+      message: TextSpan(text: l.updateAutomaticInstallDescription),
+      confirmText: l.updateAutomaticInstallAllow,
+      cancelText: l.updateAutomaticInstallManual,
     );
     if (allowed == true && mounted) setState(() => _autoInstall = true);
   }
@@ -465,13 +722,13 @@ class _UpdatePreferencesSheetState
 
   @override
   Widget build(BuildContext context) {
-    final zh = Localizations.localeOf(context).languageCode == 'zh';
+    final l = context.appLocalizations;
     return CommonScaffold(
-      title: zh ? '更新偏好' : 'Update preferences',
+      title: l.updatePreferencesTitle,
       isLoading: _saving,
       confirmationAction: IconButtonData(
         glyph: AppGlyphs.check,
-        tooltip: zh ? '保存' : 'Save',
+        tooltip: l.save,
         onPressed: _saving ? null : _save,
       ),
       body: ListView(
@@ -484,25 +741,25 @@ class _UpdatePreferencesSheetState
             leadingGap: false,
             items: [
               _toggle(
-                zh ? '自动检查' : 'Check automatically',
+                l.autoCheckUpdate,
                 _check,
                 (value) => setState(() => _check = value),
               ),
               _toggle(
-                zh ? '仅在 Wi-Fi 下载' : 'Download over Wi-Fi only',
+                l.updateDownloadWifiOnly,
                 _preloadWifi,
                 (value) => setState(() => _preloadWifi = value),
               ),
               _toggle(
-                zh ? '发现更新时弹窗' : 'Pop up on new version',
+                l.updateNotifyOnUpdate,
                 _notifyOnUpdate,
                 (value) => setState(() => _notifyOnUpdate = value),
               ),
               if (system.isDesktop)
                 _toggle(
-                  zh ? '自动安装（桌面）' : 'Auto install (desktop)',
+                  l.updateAutoInstallDesktop,
                   _autoInstall,
-                  (value) => unawaited(_setAutomatic(value, zh)),
+                  (value) => unawaited(_setAutomatic(value)),
                 ),
             ],
           ),
@@ -511,12 +768,12 @@ class _UpdatePreferencesSheetState
               IgnorePointer(
                 ignoring: _saving,
                 child: ListItem<UpdateChannel>.options(
-                  title: Text(zh ? '更新通道' : 'Update channel'),
+                  title: Text(l.updateChannel),
                   options: UpdateChannel.values,
                   value: _channel,
                   textBuilder: (channel) => channel == UpdateChannel.release
-                      ? (zh ? '正式版' : 'Stable')
-                      : (zh ? '预发布版' : 'Pre-release'),
+                      ? l.updateStableChannel
+                      : l.updatePrereleaseChannel,
                   onChanged: (channel) {
                     if (mounted && !_saving) {
                       setState(() => _channel = channel);

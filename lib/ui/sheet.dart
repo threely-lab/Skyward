@@ -88,6 +88,7 @@ Future<T?> _showBottomSheet<T>(
     SnapSheetRoute<T>(
       builder: (sheetContext, _) => builder(sheetContext),
       detents: props.detents,
+      backgroundColor: props.backgroundColor,
       fitsContent: true,
       sheetBarrierColor: context.colorScheme.modalScrim,
       barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,

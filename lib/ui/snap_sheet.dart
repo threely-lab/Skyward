@@ -60,6 +60,7 @@ class SnapSheetRoute<T> extends PopupRoute<T> with SheetCoverRouteMixin<T> {
     required this.barrierLabel,
     this.detents = snapSheetDetents,
     this.fitsContent = false,
+    this.backgroundColor,
     this.initialScrollOffset = 0,
   });
 
@@ -68,6 +69,7 @@ class SnapSheetRoute<T> extends PopupRoute<T> with SheetCoverRouteMixin<T> {
   final List<double> detents;
 
   final bool fitsContent;
+  final Color? backgroundColor;
 
   final double initialScrollOffset;
 
@@ -843,7 +845,7 @@ class _SnapSheetState extends State<_SnapSheet>
           child: Theme(
             data: theme.copyWith(scaffoldBackgroundColor: sheetColor),
             child: Material(
-              color: sheetColor,
+              color: route.backgroundColor ?? sheetColor,
               child: _SheetContent(
                 model: _model,
                 child: _WithoutKeyboard(

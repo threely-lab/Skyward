@@ -305,6 +305,44 @@ jobs:
       - name: Get Flutter dependencies
         run: flutter pub get
 
+      - name: Verify update sheet states and layouts
+        env:
+          UPDATE_SCREENSHOT_DIR: ${{ runner.temp }}/update-sheet-screenshots
+          UPDATE_SCREENSHOT_FONT: /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y fonts-noto-cjk
+          cp pubspec.yaml "$RUNNER_TEMP/update-sheet-pubspec.yaml"
+          trap 'cp "$RUNNER_TEMP/update-sheet-pubspec.yaml" pubspec.yaml' EXIT
+          yq -i '.hooks.user_defines.setup.build_assets = false | .hooks.user_defines.rust_api.build_assets = true' pubspec.yaml
+          dart format --output=none --set-exit-if-changed lib/views/update_sheet.dart lib/providers/update.dart lib/providers/actions/common.dart lib/plugins/download.dart test/views/update_sheet_test.dart test/plugins/download_test.dart test/providers/update_test.dart
+          flutter analyze --no-fatal-infos lib/views/update_sheet.dart lib/views/tools.dart lib/providers/update.dart lib/providers/action.dart lib/plugins/download.dart lib/ui/sheet.dart lib/ui/snap_sheet.dart test/views/update_sheet_test.dart test/plugins/download_test.dart test/providers/update_test.dart
+          flutter test test/views/update_sheet_test.dart test/plugins/download_test.dart test/widgets/update_dialog_test.dart test/widgets/snap_sheet_test.dart test/providers/common_action_test.dart test/providers/update_test.dart test/l10n test/lint --reporter expanded
+
+      - name: Capture update sheet before redesign
+        env:
+          UPDATE_SCREENSHOT_DIR: ${{ runner.temp }}/update-sheet-screenshots
+          UPDATE_SCREENSHOT_FONT: /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc
+          UPDATE_SCREENSHOT_BASELINE: 'true'
+        run: |
+          set -euo pipefail
+          cp pubspec.yaml "$RUNNER_TEMP/update-sheet-before-pubspec.yaml"
+          trap 'cp "$RUNNER_TEMP/update-sheet-before-pubspec.yaml" pubspec.yaml; rm -f lib/views/update_sheet_before.dart test/views/update_sheet_before_test.dart' EXIT
+          yq -i '.hooks.user_defines.setup.build_assets = false | .hooks.user_defines.rust_api.build_assets = true' pubspec.yaml
+          git fetch --no-tags --depth=1 origin 51fa3eaae521014fccb5e6bb1067948867c8f773
+          git show 51fa3eaae521014fccb5e6bb1067948867c8f773:lib/views/update_sheet.dart > lib/views/update_sheet_before.dart
+          sed 's|package:skyward/views/update_sheet.dart|package:skyward/views/update_sheet_before.dart|' test/views/update_sheet_test.dart > test/views/update_sheet_before_test.dart
+          flutter test test/views/update_sheet_before_test.dart --reporter expanded
+
+      - name: Upload update sheet screenshots
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: update-sheet-screenshots
+          path: ${{ runner.temp }}/update-sheet-screenshots
+          if-no-files-found: warn
+
       - name: Bundle MMDB and ASN for VPN-off lookups
         run: |
           set -euo pipefail
