@@ -23,6 +23,10 @@ def process_alive(name):
 
 
 class Handler(SimpleHTTPRequestHandler):
+    def address_string(self):
+        # UnixStreamServer 的 client_address 是空字符串，默认的 [0] 会越界。
+        return "unix"
+
     def translate_path(self, path):
         path = path.split("?", 1)[0].split("#", 1)[0]
         if path.startswith(PREFIX):
