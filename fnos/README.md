@@ -81,11 +81,24 @@ appcenter-cli install skyward-<version>-<arch>.fpk
 curl -x http://127.0.0.1:7892 https://www.google.com -I
 ```
 
-## 面板说明
+## 独立使用
+
+这个应用**不依赖本机已有的 mihomo**：面板顶部的「订阅」输入框接受 Clash 订阅链接（也支持 `clash://install-config?url=...`），应用自己拉取、解析并写入 `TRIM_PKGVAR/config.yaml`，然后让内核热加载。配置会强制使用 `mixed-port 7892`、控制器 `127.0.0.1:19092`，关闭 TUN/redir/tproxy，DNS 改用 normal 模式，避免与 NAS 上其他实例冲突。
+
+使用步骤：
+
+1. 打开 `/app/skyward`，在「订阅」里填入你自己的订阅链接，点「导入并应用」
+2. 在「策略组」里选择节点、测速；「代理模式」切到规则或全局
+3. 让需要使用代理的工具把流量交给 `127.0.0.1:7892`，例如：
+   ```bash
+   export https_proxy=http://127.0.0.1:7892
+   export http_proxy=http://127.0.0.1:7892
+   ```
+   OpenClaw / OpenCode 这类直接安装的工具，可以写进 `~/.config/environment.d/` 后重启对应服务
+
+面板上的「从本机 mihomo 导入」只是可选的快捷入口，读取 `/home/liyang/.config/mihomo/config.yaml` 并改写端口；不用它也能完整工作。两个导入接口都要求网关转发的 `X-Trim-Isadmin: true`，仅管理员可用。
 
 面板通过统一网关访问，复用 NAS 登录态；所有 mihomo API 请求由 `server.py` 转发到本机 `127.0.0.1:19092`，控制器不暴露到局域网。
-
-面板上的"导入当前 mihomo 配置"会读取 `/home/liyang/.config/mihomo/config.yaml`，把端口改写为 7892 / 19092 后写入应用数据目录，并通过 `PUT /configs` 让内核热加载。该接口要求网关转发的 `X-Trim-Isadmin: true`，仅管理员可用。
 
 ## 后续工作
 

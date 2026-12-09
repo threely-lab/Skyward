@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""统一网关 Socket 服务：静态面板 + mihomo API 转发 + 现有配置导入。"""
+"""统一网关 Socket 服务：面板、订阅导入、mihomo API 转发。"""
 
+import base64
 import json
 import os
-import re
 import urllib.error
 import urllib.parse
 import urllib.request
+
+import yaml
 from http.server import SimpleHTTPRequestHandler
 from socketserver import ThreadingMixIn, UnixStreamServer
 
@@ -16,7 +18,10 @@ SOCKET_PATH = os.environ["SOCKET_PATH"]
 PKGVAR = os.environ.get("TRIM_PKGVAR", "")
 UPSTREAM = "http://127.0.0.1:19092"
 SOURCE_CONFIG = "/home/liyang/.config/mihomo/config.yaml"
+CONFIG_PATH = os.path.join(PKGVAR, "config.yaml")
+SUBSCRIPTION_PATH = os.path.join(PKGVAR, "subscription.url")
 ALLOWED_SEGMENTS = {"proxies", "connections", "rules", "configs", "version"}
+YAML_HEADERS = ("port:", "mixed-port:", "proxies:", "proxy-groups:", "rules:", "dns:", "allow-lan:")
 
 JSON = "application/json; charset=utf-8"
 
@@ -29,6 +34,14 @@ def process_alive(name):
         return True
     except (OSError, ValueError):
         return False
+
+
+def current_subscription():
+    try:
+        with open(SUBSCRIPTION_PATH, encoding="utf-8") as handle:
+            return handle.read().strip()
+    except OSError:
+        return ""
 
 
 def upstream(method, sub_path, body=b"", content_type=""):
@@ -47,35 +60,84 @@ def upstream(method, sub_path, body=b"", content_type=""):
         return 502, message, JSON
 
 
-def import_config():
-    with open(SOURCE_CONFIG, encoding="utf-8") as handle:
-        text = handle.read()
+def prepare_config(config):
+    """把配置收敛到 Skyward 自己的端口与本机边界。"""
+    config["mixed-port"] = 7892
+    config["port"] = 0
+    config["socks-port"] = 0
+    config["redir-port"] = 0
+    config["tproxy-port"] = 0
+    config["allow-lan"] = False
+    config["bind-address"] = "127.0.0.1"
+    config["external-controller"] = "127.0.0.1:19092"
+    config.pop("secret", None)
 
-    if re.search(r"(?m)^mixed-port:", text):
-        text = re.sub(r"(?m)^mixed-port:.*$", "mixed-port: 7892", text, count=1)
-    else:
-        text = "mixed-port: 7892\n" + text
-    text = re.sub(r"(?m)^port:.*$", "port: 0", text, count=1)
-    text = re.sub(r"(?m)^socks-port:.*$", "socks-port: 0", text, count=1)
-    text = re.sub(r"(?m)^allow-lan:.*$", "allow-lan: false", text, count=1)
-    text = re.sub(r"(?m)^bind-address:.*$", "bind-address: 127.0.0.1", text, count=1)
-    text = re.sub(
-        r"(?m)^external-controller:.*$",
-        "external-controller: 127.0.0.1:19092",
-        text,
-        count=1,
+    mode = config.get("mode")
+    if mode not in ("direct", "rule", "global"):
+        config["mode"] = "rule"
+
+    tun = config.get("tun")
+    if isinstance(tun, dict):
+        tun["enable"] = False
+
+    dns = config.get("dns")
+    if isinstance(dns, dict):
+        dns["enhanced-mode"] = "normal"
+        dns["listen"] = "127.0.0.1:1055"
+
+    return config
+
+
+def save_and_reload(config, subscription=""):
+    text = yaml.safe_dump(
+        config, allow_unicode=True, sort_keys=False, default_flow_style=False
     )
-
-    destination = os.path.join(PKGVAR, "config.yaml")
-    with open(destination, "w", encoding="utf-8") as handle:
+    with open(CONFIG_PATH, "w", encoding="utf-8") as handle:
         handle.write(text)
+    with open(SUBSCRIPTION_PATH, "w", encoding="utf-8") as handle:
+        handle.write(subscription)
 
     return upstream(
         "PUT",
         "configs",
-        json.dumps({"path": destination}).encode("utf-8"),
+        json.dumps({"path": CONFIG_PATH}).encode("utf-8"),
         "application/json",
     )
+
+
+def load_subscription(raw):
+    raw = raw.strip()
+    if raw.startswith(("clash://", "clashmeta://", "flclash://")):
+        params = urllib.parse.parse_qs(urllib.parse.urlparse(raw).query)
+        raw = params.get("url", [raw])[0]
+
+    if not raw.startswith(("http://", "https://")):
+        raise ValueError("请输入 http(s) 订阅链接，或 clash://install-config 链接")
+
+    with urllib.request.urlopen(raw, timeout=30) as response:
+        data = response.read()
+
+    text = data.decode("utf-8", errors="replace")
+    if not text.lstrip().startswith(YAML_HEADERS):
+        try:
+            decoded = base64.b64decode(text.strip()).decode("utf-8", errors="replace")
+            if decoded.lstrip().startswith(YAML_HEADERS):
+                text = decoded
+        except (ValueError, UnicodeError):
+            pass
+
+    config = yaml.safe_load(text)
+    if not isinstance(config, dict):
+        raise ValueError("订阅内容不是有效的 Clash YAML")
+    return config
+
+
+def import_local_config():
+    with open(SOURCE_CONFIG, encoding="utf-8") as handle:
+        config = yaml.safe_load(handle.read())
+    if not isinstance(config, dict):
+        raise ValueError("本机 mihomo 配置不是有效的 Clash YAML")
+    return save_and_reload(prepare_config(config))
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -108,6 +170,9 @@ class Handler(SimpleHTTPRequestHandler):
             length = 0
         return self.rfile.read(length) if length > 0 else b""
 
+    def is_admin(self):
+        return self.headers.get("X-Trim-Isadmin") == "true"
+
     def proxy(self, method):
         split = urllib.parse.urlsplit(self.path)
         sub_path = split.path[len(PREFIX) + len("/mihomo/"):]
@@ -122,24 +187,30 @@ class Handler(SimpleHTTPRequestHandler):
     def do_GET(self):
         path = urllib.parse.urlsplit(self.path).path
         if path == PREFIX + "/api/status":
-            return self.send_json(
-                200, json.dumps({"core": process_alive("core.pid")}).encode()
-            )
+            state = {"core": process_alive("core.pid"), "subscription": current_subscription()}
+            return self.send_json(200, json.dumps(state).encode())
         if path.startswith(PREFIX + "/mihomo/"):
             return self.proxy("GET")
         super().do_GET()
 
     def do_POST(self):
         path = urllib.parse.urlsplit(self.path).path
-        if path == PREFIX + "/api/import":
-            if self.headers.get("X-Trim-Isadmin") != "true":
+        if path in (PREFIX + "/api/subscription", PREFIX + "/api/import"):
+            if not self.is_admin():
                 return self.send_json(403, json.dumps({"error": "admin only"}).encode())
             try:
-                status, payload, content_type = import_config()
-            except OSError as error:
-                payload = json.dumps({"error": str(error)}).encode()
-                return self.send_json(500, payload)
-            return self.send_json(status, payload, content_type)
+                if path.endswith("/subscription"):
+                    payload = json.loads(self.body_bytes() or b"{}")
+                    raw = payload.get("url", "")
+                    status, body, content_type = save_and_reload(
+                        prepare_config(load_subscription(raw)), raw
+                    )
+                else:
+                    status, body, content_type = import_local_config()
+            except (OSError, ValueError, yaml.YAMLError, urllib.error.URLError) as error:
+                message = json.dumps({"error": str(error)}).encode()
+                return self.send_json(400, message)
+            return self.send_json(status, body, content_type)
         if path.startswith(PREFIX + "/mihomo/"):
             return self.proxy("POST")
         self.send_json(405, json.dumps({"error": "method not allowed"}).encode())

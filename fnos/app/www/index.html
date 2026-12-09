@@ -21,11 +21,12 @@
            background: var(--accent-soft); color: var(--accent); }
   .badge.on { background: var(--green-soft); color: var(--green); }
   .spacer { flex: 1; }
-  button, select {
+  button, select, input {
     font: inherit; color: inherit; border: 1px solid var(--line); background: #fff;
-    border-radius: 10px; padding: 7px 13px; cursor: pointer;
+    border-radius: 10px; padding: 7px 13px;
   }
-  button:hover, select:hover { border-color: #cbd3df; }
+  button, select { cursor: pointer; }
+  button:hover, select:hover, input:hover { border-color: #cbd3df; }
   button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
   button.small { padding: 4px 9px; font-size: 12px; border-radius: 8px; }
   .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
@@ -62,8 +63,19 @@
     <span id="status" class="badge">检查中…</span>
     <span class="spacer"></span>
     <button id="refresh">刷新</button>
-    <button id="import" class="primary">导入当前 mihomo 配置</button>
+    <button id="import">从本机 mihomo 导入</button>
   </header>
+
+  <div class="card">
+    <h2>订阅 <span id="subUrl" class="muted"></span></h2>
+    <div class="row">
+      <input id="subInput" style="flex:1;min-width:260px" placeholder="https://... 或 clash://install-config?url=...">
+      <button id="subImport" class="primary">导入并应用</button>
+    </div>
+    <div class="muted" style="margin-top:8px;font-size:12px">
+      独立使用：填入你自己的订阅链接即可，不依赖本机已有的 mihomo 配置。
+    </div>
+  </div>
 
   <div class="card">
     <div class="row">
@@ -140,6 +152,7 @@ async function refresh() {
     $('status').textContent = st.core ? '内核运行中' : '内核未运行';
     $('status').className = 'badge' + (st.core ? ' on' : '');
     $('version').textContent = v.version || '';
+    $('subUrl').textContent = st.subscription || '未设置';
     $('proxyCount').textContent = groups.length + ' 组';
     $('connCount').textContent = (c.connections || []).length + ' 条';
     $('ruleCount').textContent = (ru.rules || []).length + ' 条';
@@ -227,6 +240,23 @@ $('modes').addEventListener('click', async e => {
 });
 
 $('refresh').addEventListener('click', refresh);
+$('subImport').addEventListener('click', async () => {
+  const url = $('subInput').value.trim();
+  if (!url) return;
+  $('error').textContent = '正在拉取订阅…';
+  try {
+    const r = await fetch(BASE + '/api/subscription', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url })
+    });
+    const text = await r.text();
+    if (!r.ok) throw new Error(text || ('HTTP ' + r.status));
+    $('error').textContent = '订阅已应用';
+    refresh();
+  } catch (err) { $('error').textContent = '订阅导入失败：' + err.message; }
+});
+
 $('import').addEventListener('click', async () => {
   if (!confirm('从 /home/liyang/.config/mihomo/config.yaml 导入配置？端口会自动改为 7892 / 19092。')) return;
   try {
