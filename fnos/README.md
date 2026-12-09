@@ -41,10 +41,29 @@ fnos/
 **不要在本机编译**。构建全部在 GitHub Actions 完成：
 
 - 手动触发 `.github/workflows/build-fnos-fpk.yaml`
-- 矩阵产出 `amd64`（x86）与 `arm64`（arm）两个安装包
-- 产物为未签名包（`--nosign`），仅供本地调试，不能提交上架
+- 触发时可填 `version`（如 `1.0.2`），留空则用 `fnos/manifest` 中的版本；升级必须递增版本号
+- 矩阵产出 `amd64`（x86）与 `arm64`（arm）两个安装包，文件名含版本号
+- 配置了签名密钥后自动产出正式签名包，否则产出未签名调试包（`--nosign`，不能上架）
 
 内核来自子模块 `core/Clash.Meta` 的根目录 `main.go`，构建标签 `with_gvisor` 与 `build_config.yaml` 保持一致。
+
+### 签名配置
+
+签名私钥和证书只放在 GitHub Actions Secrets，不进仓库：
+
+1. 在独立目录生成私钥与 CSR：
+   ```bash
+   openssl req -new -newkey rsa:2048 -nodes \
+     -keyout developer.key -out developer.csr \
+     -subj "/CN=fnOS Development/O=fnOS/OU=P1"
+   chmod 600 developer.key
+   ```
+2. 在飞牛开发者中心上传 `developer.csr`，下载签发后的 `developer.crt`
+3. 在仓库 Settings → Secrets and variables → Actions 添加两个 secret：
+   - `FNPACK_KEY`：私钥 `developer.key` 全文
+   - `FNPACK_CRT`：证书 `developer.crt` 全文
+
+触发时勾选 `require_sign` 可强制校验：缺少上述 secret 会直接失败，避免误产出调试包。私钥泄露或注销后必须重新生成，不能复用。
 
 ## 安装与验证
 
@@ -53,6 +72,8 @@ fnos/
 ```bash
 appcenter-cli install skyward-<version>-<arch>.fpk
 ```
+
+从无签名包升级到签名包时，如果应用中心提示签名不一致，先卸载当前版本再安装新版本（应用数据目录会保留）。后续同签名版本可直接升级。
 
 安装后打开 `/app/skyward`，应显示"内核运行中"。也可在 NAS 上验证：
 
@@ -69,4 +90,4 @@ curl -x http://127.0.0.1:7892 https://www.google.com -I
 ## 后续工作
 
 - 把 `flclash-config/server/flclash-server.js` 的订阅与分流编排搬进应用（订阅链接更新、节点治理）
-- 申请开发者证书并改为签名打包，之后才能提交上架
+- 配置签名证书后提交开发者中心审核上架
