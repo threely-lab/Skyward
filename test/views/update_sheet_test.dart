@@ -487,7 +487,15 @@ void main() {
     }
   }
 
-  for (final locale in [const Locale('en'), const Locale('fr')]) {
+  for (final locale in [
+    const Locale('en'),
+    const Locale('fr'),
+    const Locale('es'),
+    const Locale('ja'),
+    const Locale('ko'),
+    const Locale('ru'),
+    const Locale('zh', 'CN'),
+  ]) {
     testWidgets('large text keeps install actions reachable in $locale', (
       tester,
     ) async {
@@ -507,6 +515,7 @@ void main() {
         scale: 2,
         locale: locale,
       );
+      await capture(tester, 'ready-large-text-${locale.languageCode}');
       final card = tester.getRect(find.byType(UpdateSheet));
       final install = tester.getRect(find.byType(FilledButton));
       expect(install.left, greaterThanOrEqualTo(card.left));

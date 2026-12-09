@@ -33,7 +33,7 @@ Future<void> showUpdateSheet(
     context: context,
     forceCenter: true,
     maxHeight: 300 * textScale,
-    preferredAspectRatio: 1.42 / textScale.clamp(1.0, 1.3),
+    preferredAspectRatio: 1.42 / textScale,
     props: const SheetProps(backgroundColor: Colors.transparent),
     builder: (_) => UpdateSheet(check: check),
   );
