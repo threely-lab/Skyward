@@ -4,7 +4,7 @@
 
 1. 从 Skyward 仓库自带的 `core/Clash.Meta` 子模块编译 mihomo 内核；
 2. 以非 root 包用户安装、启动、停止内核；
-3. 通过统一网关 `/app/skyward` 提供一个状态面板骨架。
+3. 通过统一网关 `/app/skyward` 提供操作面板：策略组切换、节点测速、连接管理、规则查看、模式切换。
 
 sidecar（17890）与现有的 `~/.config/mihomo` 实例**不受影响**，本应用使用独立的数据目录和 127.0.0.1:7892 端口。
 
@@ -24,7 +24,7 @@ fnos/
 └── app/
     ├── config.template.yaml
     ├── server.py          # 统一网关 Unix Socket 上的静态服务
-    ├── www/index.html     # 状态面板骨架
+    ├── www/index.html     # 操作面板（mihomo API 轮询）
     ├── ui/                # 桌面入口图标
     └── core/mihomo        # 由 CI 编译后放入，不提交
 ```
@@ -60,8 +60,13 @@ appcenter-cli install skyward-<version>-<arch>.fpk
 curl -x http://127.0.0.1:7892 https://www.google.com -I
 ```
 
+## 面板说明
+
+面板通过统一网关访问，复用 NAS 登录态；所有 mihomo API 请求由 `server.py` 转发到本机 `127.0.0.1:19092`，控制器不暴露到局域网。
+
+面板上的"导入当前 mihomo 配置"会读取 `/home/liyang/.config/mihomo/config.yaml`，把端口改写为 7892 / 19092 后写入应用数据目录，并通过 `PUT /configs` 让内核热加载。该接口要求网关转发的 `X-Trim-Isadmin: true`，仅管理员可用。
+
 ## 后续工作
 
-- 接入 metacubexd / yacd 面板，替换当前的状态页
-- 把 `flclash-config/server/flclash-server.js` 的订阅与分流编排搬进应用
+- 把 `flclash-config/server/flclash-server.js` 的订阅与分流编排搬进应用（订阅链接更新、节点治理）
 - 申请开发者证书并改为签名打包，之后才能提交上架
