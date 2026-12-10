@@ -2,7 +2,7 @@ import 'dart:typed_data';
 
 import 'package:skyward/ui/color.dart';
 import 'package:skyward/ui/icons/icons.dart';
-import 'package:skyward/ui/liquid_glass.dart';
+import 'package:skyward/ui/liquid_glass/liquid_glass.dart';
 import 'package:skyward/ui/navigation_dock.dart';
 import 'package:skyward/ui/popup.dart';
 import 'package:skyward/ui/surface.dart';

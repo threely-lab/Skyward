@@ -5,7 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:skyward/ui/liquid_glass.dart';
+import 'package:skyward/ui/liquid_glass/liquid_glass.dart';
 import 'package:skyward/ui/navigation_dock.dart';
 
 // At rest no closer than buttons stand in a bar, so none bulges toward its
@@ -161,7 +161,7 @@ class _RenderGooSurface extends RenderProxyBox {
        _shadows = shadows;
 
   final _panes = <_RenderGooPane>{};
-  late final _pane = LiquidGlassPane(markNeedsPaint);
+  late final _pane = LiquidGlassPane(this);
   Offset? _touch;
   ({List<Rect> pills, List<double> blends, Path path})? _outline;
 
@@ -252,9 +252,10 @@ class _RenderGooSurface extends RenderProxyBox {
       _pane.paint(
         context,
         bounds.shift(offset),
-        shape: LiquidGlassGoo(path.shift(-bounds.topLeft), [
+        origin: offset,
+        shape: LiquidGlassPills([
           for (final pill in pills) pill.shift(-bounds.topLeft),
-        ], blends),
+        ]),
         style: glass,
         glow: LiquidGlassGlow(
           center:

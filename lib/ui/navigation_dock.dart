@@ -15,7 +15,7 @@ import 'package:material_color_utilities/material_color_utilities.dart'
     show Hct;
 import 'package:material_ui/material_ui.dart';
 
-import 'liquid_glass.dart';
+import 'liquid_glass/liquid_glass.dart';
 
 const double _barHeight = 62;
 const double _barPadding = 4;
@@ -53,7 +53,6 @@ const double _jellyRest = 3e-3;
 const double _glowReach = 28;
 const double _glowGrowth = 3;
 const double _glowPeak = 0.06;
-const double _glowWash = 0.7;
 const double _overdrag = 0.35;
 const double _pullLimit = 7 / 32;
 const double _pullStretch = 0.5;
@@ -1061,7 +1060,6 @@ class _FloatingNavigationBarState extends State<FloatingNavigationBar>
       center: _glowAt,
       reach: _glowReach * (1 + _glowGrowth * _glowSpread.value),
       strength: _glowPeak * glow * glow,
-      wash: _glowWash,
     );
   }
 
@@ -1652,7 +1650,7 @@ class _LensContent extends StatelessWidget {
                   width: rect.width,
                   height: rect.height,
                   child: LiquidGlass(
-                    style: LiquidGlassStyle.lensContent(
+                    style: LiquidGlassStyle.lens(
                       context.colorScheme,
                     ).scale(lift),
                   ),
@@ -1756,18 +1754,7 @@ class _FloatingBarItemState extends State<_FloatingBarItem> {
     final color = widget.part == _LensPart.both && widget.selected
         ? colorScheme.primary
         : colorScheme.onSurfaceVariant;
-    var tint = colorScheme.primary;
-    if (widget.part == _LensPart.inside &&
-        LiquidGlassScope.qualityOf(context) == LiquidGlassQuality.standard) {
-      // Without a pane of its own the copy takes the light that one adds.
-      final brightness = LiquidGlassStyle.lensContent(colorScheme).brightness;
-      tint = Color.from(
-        alpha: tint.a,
-        red: math.min(tint.r * brightness, 1),
-        green: math.min(tint.g * brightness, 1),
-        blue: math.min(tint.b * brightness, 1),
-      );
-    }
+    final tint = colorScheme.primary;
     // The label's box shrinks with the dock, but its text keeps its line
     // height and only fades and scales: squeezing it would cut it in half.
     final labelVisibility = 1 - widget.compactness;

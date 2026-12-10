@@ -18,7 +18,7 @@ import 'package:flutter/physics.dart' show SpringSimulation;
 import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'liquid_glass.dart';
+import 'liquid_glass/liquid_glass.dart';
 import 'navigation_dock.dart' show ElasticPress, ElasticPressHandle;
 import 'text.dart';
 
@@ -55,8 +55,6 @@ const _itemArrowPadding = EdgeInsets.only(
 const _dividerHeight = _cardInset * 2 + 1;
 
 const _maxContentBlur = 8.0;
-
-const _overshootPerLongestSide = 0.1;
 
 const _openDuration = Duration(milliseconds: 750);
 
@@ -359,8 +357,9 @@ class CommonPopupRoute<T> extends PopupRoute<T> {
               surface: _surface,
               sourceColor: sourceColor,
               sourceImage: sourceImage,
-              surfaceColor: SurfaceLevel.floatingOf(colorScheme)
-                  .colorOf(colorScheme),
+              surfaceColor: SurfaceLevel.floatingOf(
+                colorScheme,
+              ).colorOf(colorScheme),
               shadows: menuShadows(colorScheme),
               glass: glass
                   ? (
@@ -548,7 +547,7 @@ class _RenderPopupMorph extends RenderProxyBox {
        _shadows = shadows,
        _glass = glass;
 
-  late final _pane = LiquidGlassPane(markNeedsPaint);
+  late final _pane = LiquidGlassPane(this);
 
   Animation<double> grow;
   Animation<double> moveX;
@@ -830,16 +829,13 @@ class _RenderPopupMorph extends RenderProxyBox {
       _pane.paint(
         context,
         rect.shift(offset),
+        origin: offset,
         shape: LiquidGlassCorners.circular(math.max(0.0, radius)),
         style: LiquidGlassStyle.lerp(
           glass.from,
           glass.to,
           settled,
         ).copyWith(blur: glass.to.blur),
-        hold: bounds
-            .expandToInclude(from)
-            .inflate(size.longestSide * _overshootPerLongestSide)
-            .shift(offset),
         rim: rim,
       );
     }
@@ -877,7 +873,6 @@ class _RenderPopupMorph extends RenderProxyBox {
       fill = _sourceColor.withValues(alpha: _sourceColor.a * (1 - settled));
     }
     canvas.drawPath(path, Paint()..color = fill);
-    rim?.paintLine(context.canvas, rect.shift(offset), math.max(0.0, radius));
     final glyph = 1 - reveal;
     if (image != null && glyph > 0) {
       final source = from.shift(rect.center - from.center + offset);
@@ -1739,8 +1734,9 @@ class _CommonPopupMenuState extends State<CommonPopupMenu>
     // Whole rows above, not centring, keep the half row a label cut at the foot.
     final visible = _maxVisibleItems;
     final alignment = (visible ~/ 2) / (visible - 0.5);
-    Scrollable.maybeOf(row)?.position
-        .ensureVisible(row.findRenderObject()!, alignment: alignment);
+    Scrollable.maybeOf(
+      row,
+    )?.position.ensureVisible(row.findRenderObject()!, alignment: alignment);
   }
 
   double _rowExtentOf(BuildContext context) =>
@@ -2630,7 +2626,7 @@ class _RenderPopupMenuCard extends RenderProxyBox {
        _rim = rim,
        _bare = bare;
 
-  late final _pane = LiquidGlassPane(markNeedsPaint);
+  late final _pane = LiquidGlassPane(this);
   final _clip = LayerHandle<ClipPathLayer>();
 
   double _grow;
@@ -2777,13 +2773,12 @@ class _RenderPopupMenuCard extends RenderProxyBox {
       _pane.paint(
         context,
         rect.shift(offset),
+        origin: offset,
         shape: LiquidGlassCorners.circular(radius),
         style: glass,
         shadows: _shadows,
-        hold: (Offset.zero & size).shift(offset),
         rim: _rim,
       );
-      _rim?.paintLine(context.canvas, rect.shift(offset), radius);
     }
     _clip.layer = context.pushClipPath(
       needsCompositing,

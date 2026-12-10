@@ -25,7 +25,7 @@ import 'chip.dart';
 import 'dialog.dart';
 import 'goo.dart';
 import 'inherited.dart';
-import 'liquid_glass.dart';
+import 'liquid_glass/liquid_glass.dart';
 import 'loading.dart';
 import 'motion.dart';
 import 'navigation_dock.dart';
