@@ -283,10 +283,7 @@ void main() {
     );
     expect(version.data, globalState.packageInfo.labeledVersion);
     expect(find.byType(LinearProgressIndicator), findsNothing);
-    expect(
-      tester.getSize(find.byType(FilledButton)).height,
-      closeTo(48, 0.1),
-    );
+    expect(tester.getSize(find.byType(FilledButton)).height, closeTo(48, 0.1));
     for (final button in find.byType(IconButton).evaluate()) {
       expect(
         tester.getSize(find.byWidget(button.widget)).shortestSide,
