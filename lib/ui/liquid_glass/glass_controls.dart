@@ -35,16 +35,35 @@ class GlassSwitch extends StatefulWidget {
 
 class _SwitchPainter extends GlassControlPainter {
   _SwitchPainter(bool on, this.height, this.color)
-    : pos = GlassSpring(on ? 1 : 0);
+    : pos = GlassSpring(on ? 1 : 0),
+      trail = GlassTrail(on ? 1 : 0);
 
   final GlassSpring pos;
   final press = GlassSpring();
   final lit = GlassSpring();
+
+  /// PULL: how far the held thumb is pulled past the track's end (design
+  /// units), and its stretch along the pull and across it.
+  final pull = GlassSpring();
+  final stretchX = GlassSpring(1);
+  final stretchY = GlassSpring(1);
+
+  /// The droplet the thumb leaves behind as it travels (ultra glass only).
+  final GlassTrail trail;
+
+  /// The kit's cursor light, leaning to the finger while held.
+  double mix = 0;
+  double aim = -math.pi / 2;
   double height;
   Color color;
   bool on = false;
   bool pressed = false;
   double? dragPos;
+
+  /// How far the finger has dragged past the end of the track (design
+  /// units), and where it is from the thumb's middle.
+  double overshoot = 0;
+  Offset? finger;
 
   @override
   double get unit => height / GlassSwitch._track.height;
@@ -67,6 +86,11 @@ class _SwitchPainter extends GlassControlPainter {
       pos.snap(target);
       press.snap(pressed ? 1 : 0);
       lit.snap(pressed ? 1 : 0);
+      pull.snap(0);
+      stretchX.snap(1);
+      stretchY.snap(1);
+      trail.snap(target);
+      mix = pressed ? 1 : 0;
       return false;
     }
     final travelling = dragPos == null && (pos.x - target).abs() > 0.08;
@@ -83,8 +107,74 @@ class _SwitchPainter extends GlassControlPainter {
       pressed ? GlassLight.riseTune : GlassLight.fadeTune,
       dt,
     );
-    return a || b || c;
+    // PULL, for a small glass: past the end the thumb follows the finger
+    // through a rubber band, stretches along the pull and with its speed,
+    // thins across, and swings back like gel when let go.
+    const knob = GlassSwitch._knob;
+    final held = pressed && dragPos != null;
+    final limit =
+        (GlassPull.smallReach + GlassPull.smallReachPerPx * knob.width * unit) /
+        unit;
+    final d = pull.step(
+      held ? glassRubberBand(overshoot * unit, limit * unit) / unit : 0,
+      held
+          ? GlassSpringTune(
+              2 *
+                  math.pi /
+                  (GlassPull.follow +
+                      GlassPull.followPerPx * knob.width * unit),
+              1,
+            )
+          : const GlassSpringTune(
+              2 * math.pi / GlassPull.release,
+              1 - GlassPull.releaseBounce,
+            ),
+      dt,
+    );
+    final speed = pos.v * GlassSwitch._travel * unit;
+    final k = math.min(
+      GlassPull.smallStretchMax,
+      GlassPull.stretch * pull.x.abs() / knob.width +
+          GlassPull.stretchPerSpeed * speed.abs(),
+    );
+    final stretching = pressed || travelling || k > 1e-3;
+    // Let go, width and height spring back out of phase: it wobbles like a
+    // drop (SPRINGS.hoverX and hoverY).
+    final e = stretchX.step(
+      1 + k,
+      stretching ? GlassSprings.drag : GlassSprings.hoverX,
+      dt,
+    );
+    final f = stretchY.step(
+      1 / math.sqrt(1 + k),
+      stretching ? GlassSprings.drag : GlassSprings.hoverY,
+      dt,
+    );
+    final g = trail.step(
+      pos.x,
+      dt,
+      still: LiquidGlassHost.quality != LiquidGlassQuality.ultra,
+    );
+    final lean = pressed ? 1.0 : 0.0;
+    mix += (lean - mix) * math.min(1, dt * 6);
+    if ((mix - lean).abs() < 0.002) {
+      mix = lean;
+    }
+    final at = finger;
+    if (at != null && at.distance > 0.5) {
+      aim =
+          (math.atan2(at.dy, at.dx) * (360 / math.pi)).roundToDouble() *
+          math.pi /
+          360;
+    }
+    return a || b || c || d || e || f || g || mix != lean;
   }
+
+  @override
+  double get lightAim => mix > 0 ? aim : -math.pi / 2;
+
+  @override
+  double get lightMix => mix;
 
   @override
   void paintBack(Canvas canvas, GlassControlTokens tokens) {
@@ -111,7 +201,7 @@ class _SwitchPainter extends GlassControlPainter {
       refraction: GlassSwitch._refraction,
       cornerRadius: 999,
     );
-    return GlassControlLens.pressed(
+    final lens = GlassControlLens.pressed(
       press.x,
       knob,
       knob * GlassSwitch._lensScale,
@@ -121,9 +211,29 @@ class _SwitchPainter extends GlassControlPainter {
         GlassSwitch._margin.x +
             GlassSwitch._pad +
             knob.width / 2 +
-            pos.x * GlassSwitch._travel,
+            pos.x * GlassSwitch._travel +
+            pull.x,
         GlassSwitch._margin.top + GlassSwitch._track.height / 2,
       ),
+    );
+    final behind = (trail.at - pos.x) * GlassSwitch._travel;
+    final distance = behind.abs();
+    return lens.copyWith(
+      stretch: Offset(stretchX.x, stretchY.x),
+      drop: distance < 4
+          ? null
+          : LiquidGlassDrop(
+              center: Offset(behind - pull.x, 0),
+              radius:
+                  knob.height /
+                  2 *
+                  _lerp(
+                    0.6,
+                    0.3,
+                    (distance / GlassSwitch._travel).clamp(0.0, 1.0),
+                  ),
+              softness: glassBudSoftness * knob.height,
+            ),
     );
   }
 
@@ -193,6 +303,8 @@ class _GlassSwitchState extends State<GlassSwitch> {
   void _flip(bool next) {
     _painter
       ..dragPos = null
+      ..overshoot = 0
+      ..finger = null
       ..pressed = false
       ..on = next
       ..wake();
@@ -201,20 +313,36 @@ class _GlassSwitchState extends State<GlassSwitch> {
     }
   }
 
+  /// Where [local] (in this widget) is from the thumb's middle, in design
+  /// units, for the light that leans to the finger.
+  void _aimAt(Offset local) {
+    final unit = _painter.unit;
+    final x =
+        (GlassSwitch._pad +
+            GlassSwitch._knob.width / 2 +
+            _painter.pos.x * GlassSwitch._travel) *
+        unit;
+    _painter.finger = (local - Offset(x, kMinInteractiveDimension / 2)) / unit;
+  }
+
   void _dragStart(DragStartDetails details) {
+    _aimAt(details.localPosition);
     _dragged = 0;
     _startPos = widget.value ? 1 : 0;
     _hold(true);
   }
 
   void _drag(DragUpdateDetails details) {
+    _aimAt(details.localPosition);
     _dragged += details.primaryDelta ?? 0;
     if (_painter.dragPos == null && _dragged.abs() < 3) {
       return;
     }
+    final raw = _startPos + _dragged / (GlassSwitch._travel * _painter.unit);
+    final clamped = raw.clamp(0.0, 1.0);
     _painter
-      ..dragPos = (_startPos + _dragged / (GlassSwitch._travel * _painter.unit))
-          .clamp(0.0, 1.0)
+      ..dragPos = clamped
+      ..overshoot = (raw - clamped) * GlassSwitch._travel
       ..wake();
   }
 
@@ -251,7 +379,12 @@ class _GlassSwitchState extends State<GlassSwitch> {
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           excludeFromSemantics: true,
-          onTapDown: _enabled ? (_) => _hold(true) : null,
+          onTapDown: _enabled
+              ? (details) {
+                  _aimAt(details.localPosition);
+                  _hold(true);
+                }
+              : null,
           onTapCancel: _enabled ? () => _hold(false) : null,
           onTap: _enabled ? () => _flip(!widget.value) : null,
           onHorizontalDragStart: _enabled ? _dragStart : null,

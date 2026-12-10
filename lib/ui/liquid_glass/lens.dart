@@ -1,6 +1,6 @@
 part of 'liquid_glass.dart';
 
-const _lensFloats = 102;
+const _lensFloats = 156;
 
 /// One frame of one glass shape: GlassLayer's lens() and the uniforms the
 /// engine sets from it, for shaders/liquid_glass/lens.frag.
@@ -18,6 +18,12 @@ class GlassLensFrame {
     Size viewport = Size.zero,
     LiquidGlassQuality quality = LiquidGlassQuality.ultra,
     double opacity = 1,
+    List<LiquidGlassNear> nears = const [],
+    List<LiquidGlassDrop> drops = const [],
+    LiquidGlassCookie? cookie,
+    double lightAim = -math.pi / 2,
+    double lightMix = 0,
+    Float32List? into,
   }) {
     final o = style;
     final w = size.width;
@@ -37,11 +43,22 @@ class GlassLensFrame {
         ? ((h * math.max(0.8, below + 0.08)).round() + 4 + (beside > 0 ? 8 : 0))
               .toDouble()
         : above;
-    final canvas = Rect.fromLTWH(
-      -padX,
-      -above,
-      w + 2 * padX,
-      h + above + padBottom,
+    // The glass with what melts into it: the canvas holds all of it.
+    var body = Rect.fromLTWH(0, 0, w, h);
+    for (var i = 0; i < nears.length && i < 4; i++) {
+      body = body.expandToInclude(nears[i].rect);
+    }
+    for (var i = 0; i < drops.length && i < 4; i++) {
+      final drop = drops[i];
+      body = body.expandToInclude(
+        Rect.fromCircle(center: drop.center, radius: drop.radius),
+      );
+    }
+    final canvas = Rect.fromLTRB(
+      body.left - padX,
+      body.top - above,
+      body.right + padX,
+      body.bottom + padBottom,
     );
 
     final short = math.min(w, h);
@@ -105,18 +122,18 @@ class GlassLensFrame {
       math.max(0, (math.min(hx, hy) - 0.5) / unit),
     );
 
-    final v = Float32List(_lensFloats);
+    final v = into ?? Float32List(_lensFloats);
     void put(int at, List<double> values) {
       for (var i = 0; i < values.length; i++) {
         v[at + i] = values[i];
       }
     }
 
-    put(2, [global.dx * dpr - padX * dpr, global.dy * dpr - above * dpr]);
+    put(2, [(global.dx + canvas.left) * dpr, (global.dy + canvas.top) * dpr]);
     put(4, [canvas.width * dpr, canvas.height * dpr]);
-    put(6, [(padX + hx) / unit, (above + hy) / unit]);
+    put(6, [(hx - canvas.left) / unit, (hy - canvas.top) / unit]);
     put(8, [math.max(hx / unit, 0.5), math.max(hy / unit, 0.5)]);
-    put(10, [0, -1]);
+    put(10, [math.cos(lightAim), math.sin(lightAim)]);
     put(12, [unit * dpr, 1 / (unit * dpr), 1 / unit, math.max(bevel, 2), band]);
     put(17, four);
     put(21, [for (final c in four) field(c)]);
@@ -132,7 +149,7 @@ class GlassLensFrame {
       shadowSoftness,
       shadowOffset,
       o.shadowFlush ? 1 : 0,
-      0,
+      lightMix.clamp(0.0, 1.0),
       0.2,
     ]);
     put(38, _rgb(o.surface));
@@ -166,6 +183,7 @@ class GlassLensFrame {
       radial * viewport.height / unit,
     ]);
     put(70, [0, 0, 1, 0, 0]);
+    put(75, [0, 0, 1, 0]);
     if (glow != null && glow.strength > 0) {
       final center = glow.center - Offset(hx, hy);
       put(75, [
@@ -201,6 +219,52 @@ class GlassLensFrame {
     ]);
     final preBlur = clear && o.blur > 0 ? o.blur : 0.0;
     put(100, [preBlur > 0 ? 1 : 0, opacity.clamp(0.0, 1.0)]);
+    // COHESION: up to four neighbours, from the lens centre in design units.
+    final nearCount = math.min(nears.length, 4);
+    v[102] = nearCount.toDouble();
+    for (var i = 0; i < 4; i++) {
+      final at = 103 + i * 8;
+      if (i >= nearCount) {
+        v.fillRange(at, at + 8, 0);
+        continue;
+      }
+      final near = nears[i];
+      final r = near.rect;
+      final halfShort = math.max(0.0, math.min(r.width, r.height) / 2 - 0.5);
+      final corner = math.min(near.radius, halfShort) / unit;
+      v
+        ..[at] = (r.center.dx - hx) / unit
+        ..[at + 1] = (r.center.dy - hy) / unit
+        ..[at + 2] = math.max(r.width / 2 / unit, 0.5)
+        ..[at + 3] = math.max(r.height / 2 / unit, 0.5)
+        ..[at + 4] = corner
+        ..[at + 5] = math.min(math.max(corner, band), halfShort / unit)
+        ..[at + 6] = math.max(near.softness, 1e-3) / unit
+        ..[at + 7] = near.bridge.index.toDouble();
+    }
+    final dropCount = math.min(drops.length, 4);
+    v[135] = dropCount.toDouble();
+    for (var i = 0; i < 4; i++) {
+      final at = 136 + i * 4;
+      if (i >= dropCount) {
+        v.fillRange(at, at + 4, 0);
+        continue;
+      }
+      final drop = drops[i];
+      v
+        ..[at] = (drop.center.dx - hx) / unit
+        ..[at + 1] = (drop.center.dy - hy) / unit
+        ..[at + 2] = math.max(drop.radius, 0) / unit
+        ..[at + 3] = math.max(drop.softness, 1e-3) / unit;
+    }
+    final scallop = cookie == null
+        ? 0.0
+        : math.max(0.0, math.min(cookie.depth, short / 2 - 1)) / unit;
+    v
+      ..[152] = cookie == null ? 0 : cookie.lobes.toDouble()
+      ..[153] = scallop
+      ..[154] = 0
+      ..[155] = 0;
     return GlassLensFrame._(canvas, v, preBlur);
   }
 
@@ -272,7 +336,9 @@ class LiquidGlassPane {
   }
 
   /// Paints [shape] at [rect], which lies [origin] from the owner's paint
-  /// offset.
+  /// offset. [nears] (in the same space as [rect]) and [drops] (from
+  /// [rect]'s top left) melt into the glass; [merge] lets it melt into other
+  /// merging panes close by (COHESION), on ultra only.
   void paint(
     PaintingContext context,
     Rect rect, {
@@ -284,26 +350,68 @@ class LiquidGlassPane {
     LiquidGlassRim? rim,
     double press = 0,
     (Offset, double, double)? shine,
+    List<LiquidGlassNear> nears = const [],
+    List<LiquidGlassDrop> drops = const [],
+    LiquidGlassCookie? cookie,
+    double lightAim = -math.pi / 2,
+    double lightMix = 0,
+    bool merge = false,
+    Object? mergeGroup,
   }) {
     final glass = rim == null ? style : style._withOutline(rim.side);
-    final boxes = switch (shape) {
-      LiquidGlassCorners(:final radius) => [(rect, radius)],
-      LiquidGlassPills(:final pills) => [
-        for (final pill in pills)
-          (
-            pill.shift(rect.topLeft),
-            BorderRadius.circular(pill.shortestSide / 2),
-          ),
-      ],
-    };
-    while (_slots.length > boxes.length) {
+    final ultra = _PaintScope.hostQuality == LiquidGlassQuality.ultra;
+    _boxes.clear();
+    switch (shape) {
+      case LiquidGlassCorners(:final radius):
+        _boxes.add((rect, radius, nears, drops));
+      case LiquidGlassPills(:final pills, :final blends):
+        // One canvas for up to five pills that flow together: the first is
+        // the body and the others melt into it, so a row costs one read of
+        // the backdrop and the bridges between pills are drawn whole.
+        for (var start = 0; start < pills.length; start += 5) {
+          final end = math.min(start + 5, pills.length);
+          final first = pills[start].shift(rect.topLeft);
+          _boxes.add((
+            first,
+            BorderRadius.circular(first.shortestSide / 2),
+            [
+              for (var index = start + 1; index < end; index++)
+                LiquidGlassNear(
+                  rect: pills[index].shift(rect.topLeft),
+                  radius: pills[index].shortestSide / 2,
+                  softness: index - 1 < blends.length
+                      ? math.max(blends[index - 1], 1e-3)
+                      : 1e-3,
+                ),
+            ],
+            const <LiquidGlassDrop>[],
+          ));
+        }
+    }
+    while (_slots.length > _boxes.length) {
       _slots.removeLast().dispose();
     }
-    while (_slots.length < boxes.length) {
+    while (_slots.length < _boxes.length) {
       _slots.add(_Slot());
     }
-    for (var index = 0; index < boxes.length; index++) {
-      final (box, corners) = boxes[index];
+    for (var index = 0; index < _boxes.length; index++) {
+      final (box, corners, boxNears, boxDrops) = _boxes[index];
+      var melted = boxNears;
+      if (merge && ultra && _boxes.length == 1 && owner.attached) {
+        final global = owner.localToGlobal(box.topLeft - origin);
+        final neighbours = GlassMerge.drawn(
+          this,
+          global & box.size,
+          corners.topLeft.x,
+          global - box.topLeft,
+          group: mergeGroup,
+        );
+        if (neighbours.isNotEmpty) {
+          melted = [...boxNears, ...neighbours];
+        }
+      } else if (index == 0) {
+        GlassMerge.forget(this);
+      }
       _paintBox(
         context,
         _slots[index],
@@ -318,10 +426,28 @@ class LiquidGlassPane {
           strength: glow.strength,
         ),
         press,
-        shine,
+        shine == null
+            ? null
+            : (shine.$1 - (box.center - rect.center), shine.$2, shine.$3),
+        [
+          for (final near in melted)
+            LiquidGlassNear(
+              rect: near.rect.shift(-box.topLeft),
+              radius: near.radius,
+              softness: near.softness,
+              bridge: near.bridge,
+            ),
+        ],
+        boxDrops,
+        cookie,
+        lightAim,
+        lightMix,
       );
     }
   }
+
+  final _boxes =
+      <(Rect, BorderRadius, List<LiquidGlassNear>, List<LiquidGlassDrop>)>[];
 
   void _paintBox(
     PaintingContext context,
@@ -334,6 +460,11 @@ class LiquidGlassPane {
     LiquidGlassGlow glow,
     double press,
     (Offset, double, double)? shine,
+    List<LiquidGlassNear> nears,
+    List<LiquidGlassDrop> drops,
+    LiquidGlassCookie? cookie,
+    double lightAim,
+    double lightMix,
   ) {
     if (rect.isEmpty) {
       return;
@@ -360,10 +491,11 @@ class LiquidGlassPane {
     _paintShadows(context.canvas, rect, clamped, shadows);
     if (!live) {
       slot.dispose();
-      _paintFallback(context, rect, clamped, style);
+      _paintFallback(context, rect, clamped, style, nears, drops);
       return;
     }
     final global = owner.localToGlobal(rect.topLeft - origin);
+    final shader = slot.shader ??= GlassShaderSlot(_lensFloats);
     final frame = GlassLensFrame(
       size: rect.size,
       corners: clamped,
@@ -375,8 +507,13 @@ class LiquidGlassPane {
       global: global,
       viewport: scope.viewport,
       quality: scope.quality,
+      nears: nears,
+      drops: drops,
+      cookie: cookie,
+      lightAim: lightAim,
+      lightMix: lightMix,
+      into: shader.scratch,
     );
-    final shader = slot.shader ??= GlassShaderSlot(_lensFloats);
     final filter = shader.filter(
       program,
       frame.uniforms,
@@ -416,8 +553,36 @@ class LiquidGlassPane {
     PaintingContext context,
     Rect rect,
     BorderRadius corners,
-    LiquidGlassStyle style,
-  ) {
+    LiquidGlassStyle style, [
+    List<LiquidGlassNear> nears = const [],
+    List<LiquidGlassDrop> drops = const [],
+  ]) {
+    // What melts into the glass, drawn as plain fills beside it: without the
+    // shader there is no smooth union, only the shapes themselves.
+    if (_withoutPanes == 0) {
+      final extra = Paint()
+        ..color = style.glassColor.withValues(
+          alpha: style.clear ? style.tint : 1.0,
+        );
+      for (final near in nears) {
+        if (near.bridge != LiquidGlassBridge.same) {
+          continue;
+        }
+        context.canvas.drawRSuperellipse(
+          BorderRadius.circular(
+            near.radius,
+          ).toRSuperellipse(near.rect.shift(rect.topLeft)),
+          extra,
+        );
+      }
+      for (final drop in drops) {
+        context.canvas.drawCircle(
+          rect.topLeft + drop.center,
+          drop.radius,
+          extra,
+        );
+      }
+    }
     final shape = corners.toRSuperellipse(rect);
     if (style.clear && style.blur > 0 && _withoutPanes == 0) {
       context.pushClipRSuperellipse(
@@ -449,6 +614,7 @@ class LiquidGlassPane {
   }
 
   void clear() {
+    GlassMerge.forget(this);
     for (final slot in _slots) {
       slot.dispose();
     }

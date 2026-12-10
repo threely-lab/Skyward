@@ -412,11 +412,15 @@ final class LiquidGlassCorners extends LiquidGlassShape {
   final BorderRadius radius;
 }
 
-/// Pills laid out from the pane's top left, each its own glass.
+/// Pills laid out from the pane's top left. Each pill melts into the one
+/// before it with the kit's smooth union, [blends] dp soft (one fewer than the
+/// pills; 0 or left out keeps two apart), so a row flows together as one
+/// body of glass where two come close.
 final class LiquidGlassPills extends LiquidGlassShape {
-  const LiquidGlassPills(this.pills);
+  const LiquidGlassPills(this.pills, {this.blends = const []});
 
   final List<Rect> pills;
+  final List<double> blends;
 }
 
 /// An iOS 27 menu's or alert's, measured over white below, above and beside

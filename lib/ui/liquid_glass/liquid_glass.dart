@@ -6,6 +6,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart' show kPrimaryButton;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
@@ -14,6 +15,7 @@ part 'control.dart';
 part 'glass_controls.dart';
 part 'engine.dart';
 part 'lens.dart';
+part 'motion.dart';
 part 'style.dart';
 
 /// Whether the app's chrome is glass, and how much of it is drawn.
@@ -52,6 +54,9 @@ class LiquidGlassHost extends StatefulWidget {
 
   final bool enabled;
   final Widget child;
+
+  /// How much of the glass the host under which panes paint draws.
+  static LiquidGlassQuality get quality => _PaintScope.hostQuality;
 
   @override
   State<LiquidGlassHost> createState() => _LiquidGlassHostState();
@@ -96,6 +101,12 @@ class LiquidGlassFade extends StatelessWidget {
 }
 
 /// A pane of glass behind [child], a pill unless [borderRadius] rounds it.
+///
+/// A held pointer lights it where it is and the light follows it (LIGHT, and
+/// the rim leans towards it as the kit's cursor light does); let go, the light
+/// eases back and fades. With [pull] the glass and what it holds follow the
+/// pointer a little way, stretch, and swing back like gel (PULL). With
+/// [merge] it melts into other merging glass that comes near (COHESION).
 class LiquidGlass extends SingleChildRenderObjectWidget {
   const LiquidGlass({
     super.key,
@@ -104,6 +115,11 @@ class LiquidGlass extends SingleChildRenderObjectWidget {
     this.shadows = const [],
     this.pressed = false,
     this.glow,
+    this.pull = false,
+    this.merge = false,
+    this.touchLight = true,
+    this.drops = const [],
+    this.cookie,
     super.child,
   });
 
@@ -117,6 +133,21 @@ class LiquidGlass extends SingleChildRenderObjectWidget {
   /// Lights the pane in place of the light [pressed] lets in.
   final LiquidGlassGlow? glow;
 
+  /// A held pointer pulls the glass after itself (PULL): for buttons.
+  final bool pull;
+
+  /// The glass melts into other merging glass within reach (COHESION).
+  final bool merge;
+
+  /// The light of a press follows the pointer that holds the glass.
+  final bool touchLight;
+
+  /// Droplets melted into the glass, from its top left.
+  final List<LiquidGlassDrop> drops;
+
+  /// Draws the glass as a cookie, scalloped inside its circle.
+  final LiquidGlassCookie? cookie;
+
   /// Builds the scenes of [capture] without panes, for a snapshot.
   static T withoutPanes<T>(T Function() capture) {
     _withoutPanes++;
@@ -127,7 +158,9 @@ class LiquidGlass extends SingleChildRenderObjectWidget {
     }
   }
 
-  /// Replaces a button's fill with glass (glass-button.tsx).
+  /// Replaces a button's fill with glass (glass-button.tsx): it is pulled by
+  /// a held pointer and melts into buttons it comes near, as GlassLayer's
+  /// buttons do.
   static ButtonStyle buttonStyle(
     LiquidGlassStyle Function(Set<WidgetState> states) styleOf,
   ) {
@@ -136,6 +169,8 @@ class LiquidGlass extends SingleChildRenderObjectWidget {
       backgroundBuilder: (context, states, child) => LiquidGlass(
         style: styleOf(states),
         pressed: states.contains(WidgetState.pressed),
+        pull: true,
+        merge: true,
         child: child,
       ),
     );
@@ -150,6 +185,12 @@ class LiquidGlass extends SingleChildRenderObjectWidget {
         pressed: pressed,
         glow: glow,
         still: MediaQuery.disableAnimationsOf(context),
+        pull: pull,
+        merge: merge,
+        mergeGroup: merge ? ModalRoute.of(context) : null,
+        touchLight: touchLight,
+        drops: drops,
+        cookie: cookie,
       );
 
   @override
@@ -163,6 +204,12 @@ class LiquidGlass extends SingleChildRenderObjectWidget {
       ..shadows = shadows
       ..glow = glow
       ..still = MediaQuery.disableAnimationsOf(context)
+      ..pull = pull
+      ..merge = merge
+      ..mergeGroup = merge ? ModalRoute.of(context) : null
+      ..touchLight = touchLight
+      ..drops = drops
+      ..cookie = cookie
       ..pressed = pressed;
   }
 }
@@ -175,15 +222,34 @@ class RenderLiquidGlass extends RenderProxyBox {
     required bool pressed,
     required LiquidGlassGlow? glow,
     required this.still,
+    bool pull = false,
+    bool merge = false,
+    this.mergeGroup,
+    this.touchLight = true,
+    List<LiquidGlassDrop> drops = const [],
+    LiquidGlassCookie? cookie,
   }) : _style = style,
        _borderRadius = borderRadius,
        _shadows = shadows,
        _glow = glow,
-       _pressed = pressed;
+       _pressed = pressed,
+       _pull = pull,
+       _merge = merge,
+       _drops = drops,
+       _cookie = cookie;
 
   late final _pane = LiquidGlassPane(this);
   final _press = GlassPressState();
+  final _touch = GlassTouchLight();
+  final _pulled = GlassPullState();
+  final _childTransform = LayerHandle<TransformLayer>();
+  final _matrix = Matrix4.identity();
+  int? _pointer;
   bool still;
+  bool touchLight;
+
+  /// What this glass melts within: its route.
+  Object? mergeGroup;
 
   LiquidGlassStyle _style;
   set style(LiquidGlassStyle value) {
@@ -217,27 +283,117 @@ class RenderLiquidGlass extends RenderProxyBox {
     }
   }
 
+  bool _pull;
+  set pull(bool value) {
+    if (value != _pull) {
+      _pull = value;
+      if (!value) {
+        _pulled.up();
+      }
+      _drive();
+    }
+  }
+
+  bool _merge;
+  set merge(bool value) {
+    if (value != _merge) {
+      _merge = value;
+      markNeedsPaint();
+    }
+  }
+
+  List<LiquidGlassDrop> _drops;
+  set drops(List<LiquidGlassDrop> value) {
+    if (!listEquals(value, _drops)) {
+      _drops = value;
+      markNeedsPaint();
+    }
+  }
+
+  LiquidGlassCookie? _cookie;
+  set cookie(LiquidGlassCookie? value) {
+    if (value != _cookie) {
+      _cookie = value;
+      markNeedsPaint();
+    }
+  }
+
   bool _pressed;
   set pressed(bool value) {
     if (value == _pressed) {
       return;
     }
     _pressed = value;
-    if (value) {
-      _press.press(size.center(Offset.zero), size, button: true);
-    } else {
+    if (value && hasSize) {
+      final at = _pointer != null ? _touch.point : size.center(Offset.zero);
+      _press.press(at, size, button: true);
+    } else if (_pointer == null) {
       _press.release();
     }
-    GlassClock.instance.drive(_step);
+    _drive();
+  }
+
+  void _drive() => GlassClock.instance.drive(_step);
+
+  @override
+  bool hitTestSelf(Offset position) => false;
+
+  @override
+  void handleEvent(PointerEvent event, BoxHitTestEntry entry) {
+    if (!hasSize) {
+      return;
+    }
+    if (event is PointerDownEvent) {
+      if (_pointer != null || event.buttons & kPrimaryButton == 0) {
+        return;
+      }
+      _pointer = event.pointer;
+      if (touchLight) {
+        _touch.down(event.localPosition, size);
+        _press.press(event.localPosition, size, button: false);
+      }
+      if (_pull && !still) {
+        _pulled.down(
+          event.position,
+          localToGlobal(size.center(Offset.zero)),
+          size,
+        );
+      }
+      _drive();
+    } else if (event.pointer != _pointer) {
+      return;
+    } else if (event is PointerMoveEvent) {
+      _touch.move(event.localPosition);
+      _pulled.move(event.position);
+      _drive();
+    } else if (event is PointerUpEvent || event is PointerCancelEvent) {
+      _pointer = null;
+      _touch.up();
+      _pulled.up();
+      if (!_pressed) {
+        _press.release();
+      }
+      _drive();
+    }
   }
 
   bool _step(double dt) {
     if (!attached) {
       return false;
     }
-    final moving = _press.step(dt, still: still);
+    final pressing = _press.step(dt, still: still);
+    final lighting = _touch.step(dt, still: still);
+    var pulling = false;
+    if (_pull || _pulled.moved) {
+      pulling = _pulled.step(
+        dt,
+        hasSize ? localToGlobal(size.center(Offset.zero)) : Offset.zero,
+        hasSize ? size : Size.zero,
+        still: still,
+      );
+    }
     markNeedsPaint();
-    return moving && !still;
+    return (pressing || lighting || pulling) && !still;
   }
 
   @override
@@ -246,32 +402,78 @@ class RenderLiquidGlass extends RenderProxyBox {
   @override
   void detach() {
     GlassClock.instance.stop(_step);
+    _pointer = null;
+    _touch.up();
+    _pulled.up();
     _pane.clear();
     super.detach();
   }
 
   @override
   void dispose() {
+    _childTransform.layer = null;
     _pane.dispose();
     super.dispose();
   }
 
   @override
   void paint(PaintingContext context, Offset offset) {
-    if (!size.isEmpty) {
-      final radius =
-          _borderRadius ?? BorderRadius.circular(size.shortestSide / 2);
-      _pane.paint(
-        context,
-        offset & size,
-        origin: offset,
-        shape: LiquidGlassCorners(radius),
-        style: _style,
-        shadows: _shadows,
-        glow: _glow ?? _press.flash(size) ?? LiquidGlassGlow.none,
-        shine: _press.shine(size, _style.surface),
+    if (size.isEmpty) {
+      super.paint(context, offset);
+      return;
+    }
+    final pulled = !still && _pulled.moved;
+    var rect = offset & size;
+    if (pulled) {
+      rect = Rect.fromCenter(
+        center: rect.center + _pulled.offset,
+        width: size.width * _pulled.sx,
+        height: size.height * _pulled.sy,
       );
     }
-    super.paint(context, offset);
+    final radius =
+        _borderRadius ?? BorderRadius.circular(rect.shortestSide / 2);
+    final shine = touchLight
+        ? _press.shine(rect.size, _style.surface, at: _touch.point)
+        : _press.shine(rect.size, _style.surface);
+    _pane.paint(
+      context,
+      rect,
+      origin: offset,
+      shape: LiquidGlassCorners(radius),
+      style: _style,
+      shadows: _shadows,
+      glow: _glow ?? _press.flash(rect.size) ?? LiquidGlassGlow.none,
+      shine: shine,
+      drops: _drops,
+      cookie: _cookie,
+      lightAim: touchLight ? _touch.aim : -math.pi / 2,
+      lightMix: touchLight ? _touch.mix : 0,
+      merge: _merge,
+      mergeGroup: mergeGroup,
+    );
+    if (!pulled) {
+      _childTransform.layer = null;
+      super.paint(context, offset);
+      return;
+    }
+    final c = size.center(Offset.zero);
+    _matrix
+      ..setIdentity()
+      ..translateByDouble(
+        c.dx + _pulled.offset.dx,
+        c.dy + _pulled.offset.dy,
+        0,
+        1,
+      )
+      ..scaleByDouble(_pulled.sx, _pulled.sy, 1, 1)
+      ..translateByDouble(-c.dx, -c.dy, 0, 1);
+    _childTransform.layer = context.pushTransform(
+      needsCompositing,
+      offset,
+      _matrix,
+      super.paint,
+      oldLayer: _childTransform.layer,
+    );
   }
 }

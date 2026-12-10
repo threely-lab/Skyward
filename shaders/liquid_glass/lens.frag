@@ -5,8 +5,11 @@
 // kit's own. What changed for Flutter is listed in
 // third_party/liquid-glass/NOTICE: the backdrop comes from a BackdropFilter
 // instead of a painted texture, mip reads become a four-tap box, fwidth()
-// becomes one device pixel, and glass that melts into other glass
-// (COHESION), droplets, blobs and the frost picture pass are left out.
+// becomes one device pixel, and the frost picture pass is left out. Glass
+// that melts into other glass (COHESION, uNear*), droplets (uDrop*) and the
+// kit's smooth union melt() are the kit's; the uniform arrays are unrolled
+// into four named uniforms each. uCookie (a scalloped circle, the M3 cookie)
+// is Skyward's own.
 
 #include <flutter/runtime_effect.glsl>
 
@@ -78,6 +81,30 @@ uniform float uReach;
 // 1: the input is already frosted by a blur filter ahead of this one.
 uniform float uPreBlurred;
 uniform float uOpacity;
+// The glass this one melts into (COHESION), up to four, in design units from
+// the lens centre. uNear: centre and half size. uNearShape: corner radius, the
+// radius its bend follows, the bridge's softness, and whose canvas draws the
+// bridge (0 = this one: the same body; 1 = this one, a little past the line;
+// 2 = the other one, this one fades out over the line).
+uniform float uNearCount;
+uniform vec4 uNear0;
+uniform vec4 uNearShape0;
+uniform vec4 uNear1;
+uniform vec4 uNearShape1;
+uniform vec4 uNear2;
+uniform vec4 uNearShape2;
+uniform vec4 uNear3;
+uniform vec4 uNearShape3;
+// Droplets (GlassLens.droplets), four at most, each melted into the body and
+// the droplets before it: centre, radius, bridge softness.
+uniform float uDropCount;
+uniform vec4 uDrop0;
+uniform vec4 uDrop1;
+uniform vec4 uDrop2;
+uniform vec4 uDrop3;
+// A cookie in place of the rounded box: lobes, how deep the scallops are and
+// how far it has turned (radians). uCookie.y = 0: the rounded box.
+uniform vec4 uCookie;
 
 uniform sampler2D uBack;
 
@@ -145,12 +172,89 @@ float bodyRect(vec2 p, vec4 r) {
   return roundRect(p, uHalf, p.x < 0.0 ? (p.y < 0.0 ? r.x : r.w) : (p.y < 0.0 ? r.y : r.z));
 }
 
+float melt(float a, float b, float k) {
+  float h = clamp(0.5 + 0.5 * (a - b) / k, 0.0, 1.0);
+  return mix(a, b, h) - k * h * (1.0 - h);
+}
+
+vec4 nearOf(int i) {
+  return i == 0 ? uNear0 : (i == 1 ? uNear1 : (i == 2 ? uNear2 : uNear3));
+}
+
+vec4 nearShapeOf(int i) {
+  return i == 0 ? uNearShape0 : (i == 1 ? uNearShape1 : (i == 2 ? uNearShape2 : uNearShape3));
+}
+
+vec4 dropOf(int i) {
+  return i == 0 ? uDrop0 : (i == 1 ? uDrop1 : (i == 2 ? uDrop2 : uDrop3));
+}
+
+// A circle scalloped into uCookie.x lobes: the radius dips by uCookie.y
+// between them. The distance is divided by the slope of the outline, so it
+// stays a distance where the scallops turn.
+float cookie(vec2 p) {
+  float big = min(uHalf.x, uHalf.y);
+  float r = length(p);
+  float t = atan(p.y, p.x) + uCookie.z;
+  float n = uCookie.x;
+  float rim = big - uCookie.y * (0.5 - 0.5 * cos(n * t));
+  float slope = 0.5 * uCookie.y * n * sin(n * t) / max(r, 1e-3);
+  return (r - rim) / sqrt(1.0 + slope * slope);
+}
+
+// The glass's own shape: the body and its droplets.
+float bodyShape(vec2 p, vec4 corners) {
+  float body = uCookie.y > 0.0 ? cookie(p) : bodyRect(p, corners);
+  for (int i = 0; i < 4; i++) {
+    if (float(i) >= uDropCount) break;
+    vec4 d = dropOf(i);
+    body = melt(length(p - d.xy) - d.z, body, max(d.w, 1e-3));
+  }
+  return body;
+}
+
+float nearBox(int i, vec2 p, float r) {
+  vec4 n = nearOf(i);
+  return roundRect(p - n.xy, n.zw, r);
+}
+
+// The shape: its own, melted into every glass within reach.
 float shape(vec2 p) {
-  return bodyRect(p, uCorners);
+  float s = bodyShape(p, uCorners);
+  for (int i = 0; i < 4; i++) {
+    if (float(i) >= uNearCount) break;
+    vec4 m = nearShapeOf(i);
+    s = melt(nearBox(i, p, m.x), s, max(m.z, 1e-3));
+  }
+  return s;
 }
 
 float field(vec2 p) {
-  return bodyRect(p, uFieldCorners);
+  float f = bodyShape(p, uFieldCorners);
+  for (int i = 0; i < 4; i++) {
+    if (float(i) >= uNearCount) break;
+    vec4 m = nearShapeOf(i);
+    f = melt(nearBox(i, p, m.y), f, max(m.z, 1e-3));
+  }
+  return f;
+}
+
+// How much of the glass this canvas draws here: past the line where a
+// neighbour with a canvas of its own is as near, that canvas draws the body.
+float coverOf(vec2 p) {
+  float cover = 1.0;
+  if (uNearCount <= 0.0) return cover;
+  float mine = bodyShape(p, uCorners);
+  float fade = 4.0 * uCssPx;
+  for (int i = 0; i < 4; i++) {
+    if (float(i) >= uNearCount) break;
+    vec4 m = nearShapeOf(i);
+    if (m.w < 0.5) continue;
+    float s = mine - nearBox(i, p, m.x);
+    if (m.w < 1.5) cover *= step(s, fade + 2.0 * uDevicePx);
+    else cover *= smoothstep(fade, -fade, s);
+  }
+  return cover;
 }
 
 float dim1(float k) { return pow(clamp(k, 0.0, 1.0), 1.0 / 2.2); }
@@ -238,8 +342,10 @@ void main() {
     }
   }
 
+  float cover = coverOf(local);
+  outsideCol *= cover;
   float aa = max(uDevicePx, 1e-4);
-  float mask = 1.0 - smoothstep(-aa, aa, dist);
+  float mask = (1.0 - smoothstep(-aa, aa, dist)) * cover;
   if (mask <= 0.0) {
     fragColor = outsideCol * uOpacity;
     return;

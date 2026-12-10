@@ -1,6 +1,6 @@
 part of 'liquid_glass.dart';
 
-const _controlFloats = 49;
+const _controlFloats = 53;
 
 /// GlassOptics in controls/glass/physics.ts, in design units.
 @immutable
@@ -96,6 +96,7 @@ class GlassControlLens {
     this.shiftX = 0,
     this.frostCenter = Colors.white,
     this.frostEdge = const Color(0xFFE9EBEF),
+    this.drop,
   });
 
   /// pressedLens: a small resting pill grows into the big pressed lens.
@@ -162,11 +163,16 @@ class GlassControlLens {
   final Color frostCenter;
   final Color frostEdge;
 
+  /// A droplet melted into the lens: centre from the lens centre, radius and
+  /// bridge softness, in design units.
+  final LiquidGlassDrop? drop;
+
   GlassControlLens copyWith({
     Offset? center,
     double? radius,
     Offset? stretch,
     double? shiftX,
+    LiquidGlassDrop? drop,
   }) => GlassControlLens(
     center: center ?? this.center,
     hx: hx,
@@ -190,6 +196,7 @@ class GlassControlLens {
     shiftX: shiftX ?? this.shiftX,
     frostCenter: frostCenter,
     frostEdge: frostEdge,
+    drop: drop ?? this.drop,
   );
 
   /// The uniforms runtime.ts writes for a view, for
@@ -203,6 +210,9 @@ class GlassControlLens {
     required bool dark,
     double light = 0,
     Offset lightAt = Offset.zero,
+    double lightAim = -math.pi / 2,
+    double lightMix = 0,
+    Float32List? into,
   }) {
     final dpr = devicePixelRatio;
     final span =
@@ -212,58 +222,78 @@ class GlassControlLens {
         ) /
         unit;
     final strength = dark ? GlassLight.strengthDark : GlassLight.strength;
-    return Float32List.fromList([
-      0,
-      0,
-      global.dx * dpr,
-      global.dy * dpr,
-      canvas.width * unit * dpr,
-      canvas.height * unit * dpr,
-      unit * dpr,
-      center.dx,
-      center.dy,
-      stretch.dx,
-      stretch.dy,
-      math.max(hx, 0.5),
-      math.max(hy, 0.5),
-      math.max(0, math.min(radius, math.min(hx, hy) - 0.5)),
-      math.max(bevel, 1),
-      refract,
-      shiftX,
-      0,
-      mag,
-      disp,
-      blurCenter,
-      blurEdge,
-      math.log(math.max(unit * dpr / _shaderDprRef, 1e-3)) / math.ln2,
-      ..._rgb(surface),
-      topRefl,
-      ..._rgb(frostCenter),
-      ..._rgb(frostEdge),
-      frost,
-      inner,
-      0,
-      -1,
-      0,
-      1 / (unit * dpr),
-      rim,
-      caustic,
-      if (light > 0) ...[
-        lightAt.dx / unit,
-        lightAt.dy / unit,
-        span,
-        light.clamp(0.0, 1.0) * strength,
-      ] else ...[
-        0,
-        0,
-        1,
-        0,
-      ],
-      1,
-      shadowSoftness,
-      shadowOffset,
-      shadowOpacity,
-    ]);
+    final v = into ?? Float32List(_controlFloats);
+    var i = 0;
+    void w(double x) => v[i++] = x;
+    void rgb(Color c) {
+      w(c.r);
+      w(c.g);
+      w(c.b);
+    }
+
+    w(0);
+    w(0);
+    w(global.dx * dpr);
+    w(global.dy * dpr);
+    w(canvas.width * unit * dpr);
+    w(canvas.height * unit * dpr);
+    w(unit * dpr);
+    w(center.dx);
+    w(center.dy);
+    w(stretch.dx);
+    w(stretch.dy);
+    w(math.max(hx, 0.5));
+    w(math.max(hy, 0.5));
+    w(math.max(0, math.min(radius, math.min(hx, hy) - 0.5)));
+    w(math.max(bevel, 1));
+    w(refract);
+    w(shiftX);
+    w(0);
+    w(mag);
+    w(disp);
+    w(blurCenter);
+    w(blurEdge);
+    w(math.log(math.max(unit * dpr / _shaderDprRef, 1e-3)) / math.ln2);
+    rgb(surface);
+    w(topRefl);
+    rgb(frostCenter);
+    rgb(frostEdge);
+    w(frost);
+    w(inner);
+    w(math.cos(lightAim));
+    w(math.sin(lightAim));
+    w(lightMix);
+    w(1 / (unit * dpr));
+    w(rim);
+    w(caustic);
+    if (light > 0) {
+      w(lightAt.dx / unit);
+      w(lightAt.dy / unit);
+      w(span);
+      w(light.clamp(0.0, 1.0) * strength);
+    } else {
+      w(0);
+      w(0);
+      w(1);
+      w(0);
+    }
+    w(1);
+    w(shadowSoftness);
+    w(shadowOffset);
+    w(shadowOpacity);
+    final d = drop;
+    if (d == null || d.radius <= 0) {
+      w(0);
+      w(0);
+      w(0);
+      w(0);
+    } else {
+      w(d.center.dx);
+      w(d.center.dy);
+      w(d.radius);
+      w(math.max(d.softness, 1e-3));
+    }
+    return v;
   }
 }
 
@@ -318,6 +348,11 @@ abstract class GlassControlPainter extends ChangeNotifier {
 
   double get light => 0;
   Offset get lightAt => Offset.zero;
+
+  /// Where the rim's light comes from (uLightDir, as an angle) and how much
+  /// it leans that way (uLightMix), as the kit's cursor light.
+  double get lightAim => -math.pi / 2;
+  double get lightMix => 0;
 
   void wake() => notifyListeners();
 }
@@ -490,8 +525,11 @@ class _RenderGlassControl extends RenderBox {
       dark: _colorScheme.brightness == Brightness.dark,
       light: _painter.light,
       lightAt: _painter.lightAt,
+      lightAim: _painter.lightAim,
+      lightMix: _painter.lightMix,
+      into: (_shader ??= GlassShaderSlot(_controlFloats)).scratch,
     );
-    final shader = _shader ??= GlassShaderSlot(_controlFloats);
+    final shader = _shader!;
     final clip = _clip.layer ??= ClipRectLayer();
     clip.clipRect = canvasRect;
     final filter = _filter.layer ??= ImageFilterLayer();
@@ -521,6 +559,14 @@ class _RenderGlassControl extends RenderBox {
     final shape = BorderRadius.circular(
       math.min(lens.radius * unit, rect.shortestSide / 2),
     ).toRSuperellipse(rect);
+    final drop = lens.drop;
+    if (drop != null && drop.radius > 0) {
+      canvas.drawCircle(
+        at + (lens.center + drop.center) * unit,
+        drop.radius * unit,
+        Paint()..color = lens.frostCenter.withValues(alpha: 0.5),
+      );
+    }
     canvas
       ..drawRSuperellipse(
         shape.shift(Offset(0, lens.shadowOffset * unit * 0.25)),

@@ -6,6 +6,8 @@
 // the control's own layer arrives as the input of an ImageFiltered instead of
 // a texture, mip reads become a four-tap box, fwidth() becomes one device
 // pixel, and the foreground layer is painted by Flutter above the filter.
+// The rounded box's distance is gathered into boxD() as written, and a
+// droplet (uDrop) melts into it with the kit's smooth union (engine.ts melt).
 
 #include <flutter/runtime_effect.glsl>
 
@@ -43,6 +45,9 @@ uniform float uLensOn;
 uniform float uShSoft;
 uniform float uShOff;
 uniform float uShOp;
+// A droplet left behind by the lens: centre from the lens centre, radius and
+// bridge softness, in design units. uDrop.z = 0: none.
+uniform vec4 uDrop;
 
 uniform sampler2D uBack;
 
@@ -68,6 +73,26 @@ vec4 readLod(vec2 st, float lod) {
                  texture(uBack, st + vec2(-o.x, o.y)) + texture(uBack, st + vec2(o.x, o.y)));
 }
 
+float boxD(vec2 l) {
+  vec2 q = ( ( abs( l ) - uHalf ) + vec2( uRadius ) );
+  return ( ( length( max( q, 0.0 ) ) + min( max( q.x, q.y ), 0.0 ) ) - uRadius );
+}
+
+float melt(float a, float b, float k) {
+  float h = clamp(0.5 + 0.5 * (a - b) / k, 0.0, 1.0);
+  return mix(a, b, h) - k * h * (1.0 - h);
+}
+
+float lensD(vec2 l) {
+  float d = boxD(l);
+  if (uDrop.z <= 0.0) return d;
+  return melt(length(l * uStretch - uDrop.xy) - uDrop.z, d, max(uDrop.w, 1e-3));
+}
+
+float heightAt(vec2 l) {
+  return sqrt( ( 1.0 - pow( ( 1.0 - pow( clamp( ( ( - lensD( l ) ) / uBevel ), 0.0, 1.0 ), 0.7142857142857143 ) ), 2.0 ) ) );
+}
+
 void main() {
   vec2 o = origin();
   vec2 px = FlutterFragCoord().xy - o;
@@ -75,19 +100,13 @@ void main() {
   vec4 base = texture( uBack, texAt( px ) );
 
   vec2 local = ( ( p - uCenter ) / uStretch );
-  vec2 q = ( ( abs( local ) - uHalf ) + vec2( uRadius ) );
-  float dist = ( ( length( max( q, 0.0 ) ) + min( max( q.x, q.y ), 0.0 ) ) - uRadius );
+  float dist = lensD( local );
 
-  vec2 qH = ( ( abs( local ) - uHalf ) + vec2( uRadius ) );
-  float h = sqrt( ( 1.0 - pow( ( 1.0 - pow( clamp( ( ( - ( ( length( max( qH, 0.0 ) ) + min( max( qH.x, qH.y ), 0.0 ) ) - uRadius ) ) / uBevel ), 0.0, 1.0 ), 0.7142857142857143 ) ), 2.0 ) ) );
-  vec2 qHx = ( ( abs( ( local + vec2( 1.25, 0.0 ) ) ) - uHalf ) + vec2( uRadius ) );
-  vec2 qHy = ( ( abs( ( local + vec2( 0.0, 1.25 ) ) ) - uHalf ) + vec2( uRadius ) );
-  vec3 normal = normalize( vec3( ( - ( ( vec2( ( sqrt( ( 1.0 - pow( ( 1.0 - pow( clamp( ( ( - ( ( length( max( qHx, 0.0 ) ) + min( max( qHx.x, qHx.y ), 0.0 ) ) - uRadius ) ) / uBevel ), 0.0, 1.0 ), 0.7142857142857143 ) ), 2.0 ) ) ) - h ), ( sqrt( ( 1.0 - pow( ( 1.0 - pow( clamp( ( ( - ( ( length( max( qHy, 0.0 ) ) + min( max( qHy.x, qHy.y ), 0.0 ) ) - uRadius ) ) / uBevel ), 0.0, 1.0 ), 0.7142857142857143 ) ), 2.0 ) ) ) - h ) ) / vec2( 1.25 ) ) * vec2( 42.0 ) ) ), 1.0 ) );
+  float h = heightAt( local );
+  vec3 normal = normalize( vec3( ( - ( ( vec2( ( heightAt( local + vec2( 1.25, 0.0 ) ) - h ), ( heightAt( local + vec2( 0.0, 1.25 ) ) - h ) ) / vec2( 1.25 ) ) * vec2( 42.0 ) ) ), 1.0 ) );
   float depth = clamp( ( 1.0 - h ), 0.0, 1.0 );
   float edge = smoothstep( ( uBevel * 0.35 ), 0.0, ( - dist ) );
-  vec2 qDx = ( ( abs( ( local + vec2( 1.25, 0.0 ) ) ) - uHalf ) + vec2( uRadius ) );
-  vec2 qDy = ( ( abs( ( local + vec2( 0.0, 1.25 ) ) ) - uHalf ) + vec2( uRadius ) );
-  vec2 sdfDir = normalize( vec2( ( ( ( length( max( qDx, 0.0 ) ) + min( max( qDx.x, qDx.y ), 0.0 ) ) - uRadius ) - dist ), ( ( ( length( max( qDy, 0.0 ) ) + min( max( qDy.x, qDy.y ), 0.0 ) ) - uRadius ) - dist ) ) );
+  vec2 sdfDir = normalize( vec2( ( lensD( local + vec2( 1.25, 0.0 ) ) - dist ), ( lensD( local + vec2( 0.0, 1.25 ) ) - dist ) ) );
 
   vec2 refr = ( - ( ( sdfDir * vec2( uRefract ) ) * vec2( pow( edge, 1.6 ) ) ) );
   vec2 origin = ( uCenter + uShift );
@@ -133,9 +152,7 @@ void main() {
   float aa = max( uDevicePx, 0.0001 );
   float mask = ( smoothstep( aa, ( - aa ), dist ) * uLensOn );
 
-  vec2 qNear = ( ( abs( ( local - vec2( 0.0, uShOff ) ) ) - uHalf ) + vec2( uRadius ) );
-  vec2 qFar = ( ( abs( ( local - vec2( 0.0, ( uShOff * 1.6 ) ) ) ) - uHalf ) + vec2( uRadius ) );
-  float keep = pow( clamp( ( 1.0 - ( ( clamp( ( ( ( ( ( 1.0 - smoothstep( -6.0, uShSoft, ( ( length( max( qNear, 0.0 ) ) + min( max( qNear.x, qNear.y ), 0.0 ) ) - uRadius ) ) ) * uShOp ) + ( ( 1.0 - smoothstep( -10.0, ( uShSoft * 1.5 ), ( ( length( max( qFar, 0.0 ) ) + min( max( qFar.x, qFar.y ), 0.0 ) ) - uRadius ) ) ) * uShOp ) ) * ( ( smoothstep( -0.1, 0.9, ( local.y / uHalf.y ) ) * 0.92 ) + 0.08 ) ) * smoothstep( -4.0, 14.0, dist ) ), 0.0, 0.85 ) * smoothstep( 0.0, 14.0, min( min( px.x, px.y ), min( ( uCanvasPx.x - px.x ), ( uCanvasPx.y - px.y ) ) ) ) ) * uLensOn ) ), 0.0, 1.0 ), 0.45454545454545453 );
+  float keep = pow( clamp( ( 1.0 - ( ( clamp( ( ( ( ( ( 1.0 - smoothstep( -6.0, uShSoft, lensD( local - vec2( 0.0, uShOff ) ) ) ) * uShOp ) + ( ( 1.0 - smoothstep( -10.0, ( uShSoft * 1.5 ), lensD( local - vec2( 0.0, ( uShOff * 1.6 ) ) ) ) ) * uShOp ) ) * ( ( smoothstep( -0.1, 0.9, ( local.y / uHalf.y ) ) * 0.92 ) + 0.08 ) ) * smoothstep( -4.0, 14.0, dist ) ), 0.0, 0.85 ) * smoothstep( 0.0, 14.0, min( min( px.x, px.y ), min( ( uCanvasPx.x - px.x ), ( uCanvasPx.y - px.y ) ) ) ) ) * uLensOn ) ), 0.0, 1.0 ), 0.45454545454545453 );
 
   vec4 col = mix( vec4( ( base.xyz * vec3( keep ) ), ( base.w + ( ( 1.0 - base.w ) * ( 1.0 - keep ) ) ) ), vec4( clamp( glass, vec3( 0.0 ), vec3( 1.0 ) ), 1.0 ), mask );
   fragColor = max( vec4( col.xyz, col.w ), 0.0 );

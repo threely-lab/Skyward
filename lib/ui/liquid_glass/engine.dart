@@ -255,7 +255,7 @@ class GlassPressState {
   }
 
   /// shineOf in engine.ts: centre, radius and how white, or null while out.
-  (Offset, double, double)? shine(Size size, Color surface) {
+  (Offset, double, double)? shine(Size size, Color surface, {Offset? at}) {
     final amount = light.x.clamp(0.0, 1.0);
     if (amount <= 0) {
       return null;
@@ -269,7 +269,7 @@ class GlassPressState {
       GlassLight.strength,
       _smooth(0.25, 0.6, _luminance(surface)),
     ).clamp(0.0, 1.0);
-    return (point - size.center(Offset.zero), span, amount * strength);
+    return ((at ?? point) - size.center(Offset.zero), span, amount * strength);
   }
 }
 
@@ -375,6 +375,10 @@ class GlassShaderSlot {
 
   final int length;
   final Float32List _values;
+
+  /// Where a frame's uniforms are worked out, kept so no frame allocates
+  /// them.
+  late final Float32List scratch = Float32List(length);
   ui.FragmentShader? _shader;
   ui.ImageFilter? _filter;
   double _preBlur = -1;
