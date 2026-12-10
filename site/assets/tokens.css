@@ -48,7 +48,7 @@
   .nav .dd, .nav .lang { display: none !important; }
   .nav-bar { gap: 6px; padding: 6px 6px 6px 10px; }
   .logo { gap: 7px; margin-right: auto; }
-  .logo-mark { height: 22px; }
+  .logo-mark { width: 22px; height: 22px; }
 }
 
 /* The nav is fixed at inset 14px with a ~58px bar. Their stylesheet leaves
@@ -81,9 +81,10 @@
 .wordmark { font-size: clamp(3.4rem, 14.5vw, 12rem); }
 .importer .btn { justify-self: start; }
 
-/* The mark is a wide flame, not a square glyph. */
-.logo-mark { width: auto; height: 26px; flex: none; }
-.foot .logo-mark { height: 23px; }
+/* The nav/footer mark is the App icon: a rounded dark tile with the gradient
+   flame, so it is square and carries its own corner radius. */
+.logo-mark { width: 26px; height: 26px; flex: none; border-radius: 7px; object-fit: cover; }
+.foot .logo-mark { width: 23px; height: 23px; border-radius: 6px; }
 
 /* ---------- themes ----------
    Their stylesheet ships dark tokens only. A theme is one of these blocks;
@@ -214,3 +215,10 @@ button.nav-a { background: none; border: 0; cursor: pointer; font: inherit; }
   border-radius: 999px;
   padding-inline: 10px;
 }
+
+/* The loader and footer mark are the actual flame logo image now, not the
+   old three-bar SVG; keep its aspect ratio inside the square slots. */
+.loader-mark, .wordmark-mark { object-fit: cover; border-radius: 22%; }
+/* The App icon is square; keep the footer mark smaller than the old 0.74em
+   three-bar glyph so the huge wordmark does not overflow. */
+.wordmark-mark { height: 0.58em; width: 0.58em; margin-right: 0.08em; }

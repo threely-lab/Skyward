@@ -1,6 +1,6 @@
 import 'package:skyward/ui/context.dart';
 import 'package:skyward/ui/inherited.dart';
-import 'package:skyward/ui/liquid_glass.dart';
+import 'package:skyward/ui/liquid_glass/liquid_glass.dart';
 import 'package:skyward/ui/navigation_dock.dart';
 import 'package:skyward/ui/shape.dart';
 import 'package:skyward/ui/surface.dart';

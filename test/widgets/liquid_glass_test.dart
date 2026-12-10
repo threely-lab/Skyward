@@ -1,169 +1,530 @@
 import 'dart:math' as math;
-import 'dart:ui' as ui;
+import 'dart:typed_data';
 
-import 'package:skyward/widgets/widgets.dart';
-import 'package:flutter/rendering.dart';
+import 'package:skyward/ui/ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../helpers/test_app.dart';
+
 void main() {
-  test('a profile reads how far an outline reaches each way', () {
-    final box = liquidGlassProfile(
-      Path()..addRect(const Rect.fromLTWH(0, 0, 40, 20)),
-      const Offset(20, 10),
-    );
-    expect(box[0], moreOrLessEquals(20, epsilon: 1e-6));
-    expect(box[16], moreOrLessEquals(10, epsilon: 1e-6));
-    expect(box[32], moreOrLessEquals(20, epsilon: 1e-6));
-    expect(box[48], moreOrLessEquals(10, epsilon: 1e-6));
-    expect(box[8], moreOrLessEquals(10 * math.sqrt2, epsilon: 1e-6));
+  final light = ColorScheme.fromSeed(seedColor: Colors.blue);
+  final dark = ColorScheme.fromSeed(
+    seedColor: Colors.blue,
+    brightness: Brightness.dark,
+  );
 
-    final round = liquidGlassProfile(
-      Path()..addOval(Rect.fromCircle(center: Offset.zero, radius: 30)),
-      Offset.zero,
-    );
-    expect(round, everyElement(moreOrLessEquals(30, epsilon: 0.05)));
-  });
-
-  test('corner curves lie on the superellipse the engine clips to', () {
-    for (final (size, radius) in [
-      (const Size(338, 62), 31.0),
-      (const Size(84, 54), 27.0),
-      (const Size(44, 44), 22.0),
-      (const Size(270, 160), 34.0),
-      (const Size(60, 200), 30.0),
-    ]) {
-      final corners = BorderRadius.circular(radius);
-      final path = Path()
-        ..addRSuperellipse(corners.toRSuperellipse(Offset.zero & size));
-      final outline = [
-        for (final metric in path.computeMetrics())
-          for (var at = 0.0; at < metric.length; at += 0.02)
-            metric.getTangentForOffset(at)!.position,
-      ];
-      double offPath(Offset point) =>
-          outline.map((on) => (on - point).distance).reduce(math.min);
-
-      final curves = liquidGlassCornerCurves(size, corners);
-      final half = size.center(Offset.zero);
-      final shift = half.dx - half.dy;
-      final octants = [
-        (
-          a: half.dx,
-          curve: curves.sublist(0, 4),
-          center: Offset(curves[8], curves[9]),
-          place: (Offset w) => half - Offset(w.dx, w.dy - shift),
-        ),
-        (
-          a: half.dy,
-          curve: curves.sublist(4, 8),
-          center: Offset(curves[10], curves[11]),
-          place: (Offset w) => half - Offset(w.dy + shift, w.dx),
-        ),
-      ];
-      for (final (:a, :curve, :center, :place) in octants) {
-        final [n, jx, jy, arc] = curve;
-        for (var x = 0.0; x <= jx; x += jx / 16) {
-          final y = math.pow(1 - math.pow(x / a, n), 1 / n) * a;
-          expect(offPath(place(Offset(x, y))), lessThan(0.06));
-        }
-        final from = (Offset(jx, jy) - center).direction;
-        for (var step = 0; step <= 8; step++) {
-          final turn = from - (from - math.pi / 4) * step / 8;
-          final point = center + Offset.fromDirection(turn, arc);
-          expect(offPath(place(point)), lessThan(0.06));
-        }
+  group('springs', () {
+    test('a bouncy spring overshoots and comes to rest on its target', () {
+      final spring = GlassSpring();
+      var peak = 0.0;
+      var steps = 0;
+      while (spring.step(1, GlassSprings.press, 1 / 60)) {
+        peak = spring.x > peak ? spring.x : peak;
+        steps++;
       }
-    }
-    expect(
-      liquidGlassCornerCurves(const Size(40, 20), BorderRadius.zero),
-      everyElement(0),
-    );
+      expect(peak, greaterThan(1));
+      expect(spring.x, 1);
+      expect(spring.v, 0);
+      expect(steps, lessThan(120));
+    });
+
+    test('a critically damped spring never passes its target', () {
+      final spring = GlassSpring();
+      while (spring.step(1, GlassSprings.drag, 1 / 120)) {
+        expect(spring.x, lessThanOrEqualTo(1));
+      }
+      expect(spring.x, 1);
+    });
+
+    test('small controls take GLOW_SMALL and a brief light GLOW_BRIEF', () {
+      expect(GlassGlowTune.of(0).reach, GlassGlowTune.wide.reach);
+      expect(GlassGlowTune.of(1).reach, GlassGlowTune.small.reach);
+      expect(GlassGlowTune.of(0.5).reach, closeTo(1.175, 1e-9));
+      expect(GlassGlowTune.of(0, brief: true).hold, 0.05);
+    });
+
+    test('a press lights a button until it fades after release', () {
+      final state = GlassPressState();
+      const size = Size(120, 44);
+      state.press(const Offset(60, 22), size, button: true);
+      for (var i = 0; i < 10; i++) {
+        state.step(1 / 60, still: false);
+      }
+      expect(state.flash(size)!.strength, greaterThan(0));
+      expect(state.shine(size, Colors.white)!.$3, greaterThan(0));
+      state.release();
+      var frames = 0;
+      while (state.step(1 / 60, still: false)) {
+        frames++;
+      }
+      expect(frames, greaterThan(0));
+      expect(state.flash(size), isNull);
+      expect(state.shine(size, Colors.white), isNull);
+    });
+
+    test('with reduced motion a press snaps', () {
+      final state = GlassPressState()
+        ..press(Offset.zero, const Size(44, 44), button: false);
+      expect(state.step(1 / 60, still: true), isTrue);
+      expect(state.light.x, 1);
+      state.release();
+      state.step(1 / 60, still: true);
+      expect(state.isLit, isFalse);
+    });
   });
 
-  testWidgets('a pane shaped by a clipper keeps to its path', (tester) async {
-    final key = GlobalKey();
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Center(
-          child: RepaintBoundary(
-            key: key,
-            child: const SizedBox.square(
-              dimension: 40,
-              child: LiquidGlass(
-                style: LiquidGlassStyle(tint: Colors.blue),
-                clipper: _Diamond(),
+  group('lens uniforms', () {
+    test('lay out the shader\'s uniforms in its order', () {
+      final frame = GlassLensFrame(
+        size: const Size(200, 60),
+        corners: null,
+        style: LiquidGlassStyle.regular(light),
+        devicePixelRatio: 2,
+        global: const Offset(10, 20),
+      );
+      final u = frame.uniforms;
+      expect(u, hasLength(156));
+      const unit = 60 / glassDesignHeight;
+      expect(u[12], closeTo(unit * 2, 1e-6));
+      expect(u[8], closeTo(100 / unit, 1e-3));
+      expect(u[9], closeTo(30 / unit, 1e-3));
+      expect(u[17], closeTo((30 - 0.5) / unit, 1e-3));
+      expect(u[54], 1);
+      expect(u[101], 1);
+      expect(frame.canvas.contains(Offset.zero), isTrue);
+      expect(frame.canvas.bottom, greaterThan(60 + 10));
+      expect(u[2], closeTo((10 - (-frame.canvas.left)) * 2, 1e-3));
+      expect(frame.preBlur, 0);
+    });
+
+    test('tinted glass reads no backdrop, frosted glass blurs it first', () {
+      final tinted = GlassLensFrame(
+        size: const Size(44, 44),
+        corners: BorderRadius.circular(8),
+        style: LiquidGlassStyle.tinted(light, Colors.red),
+      );
+      expect(tinted.uniforms[54], 0);
+      expect(tinted.uniforms[41], closeTo(Colors.red.r, 1e-6));
+
+      final menu = GlassLensFrame(
+        size: const Size(240, 300),
+        corners: BorderRadius.circular(24),
+        style: LiquidGlassStyle.menu(dark),
+      );
+      expect(menu.preBlur, 10.25);
+      expect(menu.uniforms[100], 1);
+      expect(menu.uniforms[48], closeTo(0.79, 1e-6));
+    });
+
+    test('standard quality drops the colour split and the mirror', () {
+      final style = LiquidGlassStyle.regular(light);
+      final ultra = GlassLensFrame(
+        size: const Size(100, 40),
+        corners: null,
+        style: style,
+      );
+      final standard = GlassLensFrame(
+        size: const Size(100, 40),
+        corners: null,
+        style: style,
+        quality: LiquidGlassQuality.standard,
+      );
+      expect(ultra.uniforms[57], closeTo(0.12, 1e-6));
+      expect(standard.uniforms[57], 0);
+      expect(ultra.uniforms[85], greaterThan(0));
+      expect(standard.uniforms[85], 0);
+    });
+
+    test('a glow and a press light land relative to the lens centre', () {
+      final frame = GlassLensFrame(
+        size: const Size(120, 120),
+        corners: null,
+        style: LiquidGlassStyle.regular(light),
+        glow: const LiquidGlassGlow(
+          center: Offset(60, 60),
+          reach: 120,
+          strength: 1,
+        ),
+        shine: (const Offset(12, 0), 90, 0.3),
+      );
+      expect(frame.uniforms[75], 0);
+      expect(frame.uniforms[78], closeTo(3.55, 1e-6));
+      expect(frame.uniforms[81], closeTo(12, 1e-6));
+      expect(frame.uniforms[84], closeTo(0.3, 1e-6));
+    });
+  });
+
+  group('merging and droplets', () {
+    test('nears, droplets and a cookie reach their uniforms', () {
+      final frame = GlassLensFrame(
+        size: const Size(120, 60),
+        corners: BorderRadius.circular(30),
+        style: LiquidGlassStyle.regular(light),
+        nears: const [
+          LiquidGlassNear(
+            rect: Rect.fromLTWH(124, 0, 60, 60),
+            radius: 30,
+            softness: 6,
+            bridge: LiquidGlassBridge.over,
+          ),
+        ],
+        drops: const [
+          LiquidGlassDrop(center: Offset(-40, 30), radius: 18, softness: 15),
+        ],
+        cookie: const LiquidGlassCookie(lobes: 9, depth: 5),
+        lightAim: 0,
+        lightMix: 0.5,
+      );
+      final u = frame.uniforms;
+      const unit = 60 / glassDesignHeight;
+      expect(u[102], 1);
+      expect(u[103], closeTo((154 - 60) / unit, 1e-3));
+      expect(u[105], closeTo(30 / unit, 1e-3));
+      expect(u[109], closeTo(6 / unit, 1e-3));
+      expect(u[110], LiquidGlassBridge.over.index);
+      expect(u[111], 0);
+      expect(u[135], 1);
+      expect(u[136], closeTo(-100 / unit, 1e-3));
+      expect(u[138], closeTo(18 / unit, 1e-3));
+      expect(u[152], 9);
+      expect(u[153], closeTo(5 / unit, 1e-3));
+      expect(u[10], closeTo(1, 1e-6));
+      expect(u[36], closeTo(0.5, 1e-6));
+      // The canvas holds the droplet and the neighbour.
+      expect(frame.canvas.left, lessThanOrEqualTo(-58));
+      expect(frame.canvas.right, greaterThanOrEqualTo(184));
+      // uCenter moves with the canvas's left edge.
+      expect(u[6], closeTo((60 - frame.canvas.left) / unit, 1e-3));
+    });
+
+    test('a frame written into a buffer allocates no other', () {
+      final buffer = Float32List(156);
+      final frame = GlassLensFrame(
+        size: const Size(80, 40),
+        corners: null,
+        style: LiquidGlassStyle.regular(light),
+        into: buffer,
+      );
+      expect(identical(frame.uniforms, buffer), isTrue);
+      expect(buffer[102], 0);
+      expect(buffer[135], 0);
+      expect(buffer[153], 0);
+    });
+
+    test('cohesion is soft by the shorter glass, within its bounds', () {
+      expect(GlassCohesion.softness(1), GlassCohesion.reachMin);
+      expect(GlassCohesion.softness(4), closeTo(4.8, 1e-9));
+      expect(GlassCohesion.softness(44), GlassCohesion.reachMax);
+    });
+
+    test("a popup's neck holds until it is a tenth open, then lets go", () {
+      expect(GlassGooey.neck(0), 1);
+      expect(GlassGooey.neck(GlassGooey.detachAt), 1);
+      expect(GlassGooey.neck(0.2), inExclusiveRange(0, 1));
+      expect(GlassGooey.neck(0.5), 0);
+    });
+
+    test('a trailing droplet falls behind and melts back in', () {
+      final trail = GlassTrail();
+      var gap = 0.0;
+      for (var i = 0; i < 12; i++) {
+        trail.step(1, 1 / 60, still: false);
+        gap = 1 - trail.at;
+      }
+      expect(gap, greaterThan(0.2));
+      var frames = 0;
+      while (trail.step(1, 1 / 60, still: false)) {
+        frames++;
+      }
+      expect(trail.at, 1);
+      expect(frames, lessThan(600));
+      expect(trail.step(0, 1 / 60, still: true), isFalse);
+      expect(trail.at, 0);
+    });
+  });
+
+  group('touch', () {
+    test('rubberBand follows a short pull and never reaches its limit', () {
+      expect(glassRubberBand(0, 10), 0);
+      expect(glassRubberBand(1, 10), closeTo(0.5213, 1e-3));
+      expect(glassRubberBand(-1000, 10), greaterThan(-10));
+      expect(glassRubberBand(5, 0), 0);
+    });
+
+    test('the light follows a held finger and eases back when let go', () {
+      final light = GlassTouchLight();
+      const size = Size(100, 40);
+      light.down(const Offset(10, 20), size);
+      light.move(const Offset(90, 20));
+      for (var i = 0; i < 30; i++) {
+        light.step(1 / 60, still: false);
+      }
+      expect(light.point.dx, greaterThan(80));
+      expect(light.mix, greaterThan(0.9));
+      expect(light.aim, closeTo(0, 1e-9));
+      light.up();
+      while (light.step(1 / 60, still: false)) {}
+      expect(light.point, const Offset(50, 20));
+      expect(light.mix, 0);
+      expect(light.aim, -math.pi / 2);
+    });
+
+    test('a small glass is pulled, stretches along and swings back', () {
+      final pull = GlassPullState();
+      const size = Size(44, 44);
+      const rest = Offset(100, 100);
+      pull.down(rest, rest, size);
+      pull.move(const Offset(160, 100));
+      for (var i = 0; i < 30; i++) {
+        pull.step(1 / 60, rest, size, still: false);
+      }
+      expect(pull.offset.dx, greaterThan(5));
+      expect(
+        pull.offset.dx,
+        lessThan(GlassPull.smallReach + GlassPull.smallReachPerPx * 44),
+      );
+      expect(pull.sx, greaterThan(1));
+      expect(pull.sy, lessThan(1));
+      pull.up();
+      var overshot = false;
+      while (pull.step(1 / 60, rest, size, still: false)) {
+        overshot = overshot || pull.offset.dx < 0;
+      }
+      expect(overshot, isTrue);
+      expect(pull.moved, isFalse);
+    });
+
+    test('with reduced motion nothing is pulled', () {
+      final pull = GlassPullState()
+        ..down(Offset.zero, Offset.zero, const Size(44, 44))
+        ..move(const Offset(50, 0));
+      expect(
+        pull.step(1 / 60, Offset.zero, const Size(44, 44), still: true),
+        isFalse,
+      );
+      expect(pull.moved, isFalse);
+    });
+  });
+
+  group('styles', () {
+    test('lerp keeps its ends and scale fades the glass in', () {
+      final a = LiquidGlassStyle.regular(light);
+      final b = LiquidGlassStyle.menu(light);
+      expect(LiquidGlassStyle.lerp(a, b, 0), a);
+      expect(LiquidGlassStyle.lerp(a, b, 1), b);
+      expect(LiquidGlassStyle.lerp(a, b, 0.5).blur, closeTo(5.125, 1e-9));
+      expect(b.scale(0).tint, 0);
+      expect(b.scale(0).blur, 0);
+      expect(LiquidGlassStyle.card(dark).tint, 0.62);
+      expect(LiquidGlassStyle.input(light).blur, 3.5);
+      expect(LiquidGlassStyle.pill(light).bend, LiquidGlassBend.radial);
+      expect(LiquidGlassStyle.lens(light).tint, 0);
+      expect(LiquidGlassRim.menu(dark).scale(0.5).side, closeTo(0.085, 1e-9));
+    });
+
+    test('snapshots run without panes and restore them after', () {
+      expect(LiquidGlass.withoutPanes(() => 7), 7);
+      expect(
+        () => LiquidGlass.withoutPanes<void>(() => throw StateError('x')),
+        throwsStateError,
+      );
+    });
+  });
+
+  group('controls', () {
+    test('a resting thumb is frosted and a pressed one a clear lens', () {
+      const o = GlassControlOptics.slider;
+      final rest = GlassControlLens.pressed(
+        0,
+        const Size(132, 68),
+        const Size(245, 120),
+        1,
+        o,
+      );
+      final held = GlassControlLens.pressed(
+        1,
+        const Size(132, 68),
+        const Size(245, 120),
+        1,
+        o,
+      );
+      expect(rest.frost, 1);
+      expect(rest.hx, 66);
+      expect(held.frost, 0);
+      expect(held.hx, 122.5);
+      expect(held.refract, closeTo(37, 1e-9));
+      final u = held.uniforms(
+        canvas: const Size(400, 300),
+        unit: 0.4,
+        devicePixelRatio: 3,
+        global: Offset.zero,
+        surface: Colors.white,
+        dark: false,
+        light: 1,
+      );
+      expect(u, hasLength(53));
+      expect(u.sublist(49), [0, 0, 0, 0]);
+      expect(u[6], closeTo(1.2, 1e-6));
+      expect(u[45], 1);
+      expect(u[44], closeTo(GlassLight.strength, 1e-6));
+      expect(o.scaled(0.5).bevelWidth, 31);
+    });
+  });
+
+  group('widgets', () {
+    Future<void> pumpGlass(WidgetTester tester, Widget child) =>
+        tester.pumpWidget(
+          TestApp(
+            child: LiquidGlassScope(
+              enabled: true,
+              child: LiquidGlassHost(
+                enabled: true,
+                child: Scaffold(body: Center(child: child)),
+              ),
+            ),
+          ),
+        );
+
+    testWidgets('a pressed pane animates and then leaves the frame idle', (
+      tester,
+    ) async {
+      var pressed = false;
+      late StateSetter set;
+      await pumpGlass(
+        tester,
+        StatefulBuilder(
+          builder: (context, setState) {
+            set = setState;
+            return LiquidGlass(
+              style: LiquidGlassStyle.regular(light),
+              pressed: pressed,
+              child: const SizedBox(width: 120, height: 44),
+            );
+          },
+        ),
+      );
+      set(() => pressed = true);
+      await tester.pump();
+      expect(tester.binding.hasScheduledFrame, isTrue);
+      set(() => pressed = false);
+      await tester.pumpAndSettle();
+      expect(tester.binding.hasScheduledFrame, isFalse);
+      expect(LiquidGlassPane.debugLastGlobalRect!.size, const Size(120, 44));
+    });
+
+    testWidgets('a held glass button is pulled and comes back to rest', (
+      tester,
+    ) async {
+      await pumpGlass(
+        tester,
+        const LiquidGlass(
+          style: LiquidGlassStyle(surface: Colors.white, dark: false),
+          pull: true,
+          merge: true,
+          child: SizedBox(
+            width: 44,
+            height: 44,
+            child: ColoredBox(color: Colors.transparent),
+          ),
+        ),
+      );
+      final glass = find.byType(LiquidGlass);
+      final center = tester.getCenter(glass);
+      final gesture = await tester.startGesture(center);
+      await tester.pump();
+      await gesture.moveBy(const Offset(40, 0));
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      final pulled = LiquidGlassPane.debugLastGlobalRect!;
+      expect(pulled.center.dx, greaterThan(center.dx + 3));
+      expect(pulled.width, greaterThan(44));
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(tester.binding.hasScheduledFrame, isFalse);
+      expect(LiquidGlassPane.debugLastGlobalRect!.center, center);
+    });
+
+    testWidgets('a glass checkbox flips on a tap', (tester) async {
+      var value = false;
+      await pumpGlass(
+        tester,
+        StatefulBuilder(
+          builder: (context, setState) => CommonCheckBox(
+            value: value,
+            onChanged: (next) => setState(() => value = next!),
+          ),
+        ),
+      );
+      expect(find.byType(GlassCheckbox), findsOneWidget);
+      await tester.tap(find.byType(GlassCheckbox));
+      await tester.pumpAndSettle();
+      expect(value, isTrue);
+    });
+
+    testWidgets('a glass slider follows a drag and reports its end', (
+      tester,
+    ) async {
+      var value = 0.0;
+      double? ended;
+      await pumpGlass(
+        tester,
+        SizedBox(
+          width: 300,
+          child: StatefulBuilder(
+            builder: (context, setState) => CommonSlider(
+              value: value,
+              min: 0,
+              max: 10,
+              divisions: 10,
+              onChanged: (next) => setState(() => value = next),
+              onChangeEnd: (next) => ended = next,
+            ),
+          ),
+        ),
+      );
+      expect(find.byType(GlassSlider), findsOneWidget);
+      final slider = find.byType(GlassSlider);
+      await tester.tapAt(
+        tester.getRect(slider).centerRight - const Offset(2, 0),
+      );
+      await tester.pumpAndSettle();
+      expect(value, 10);
+      expect(ended, 10);
+
+      await tester.drag(slider, const Offset(-150, 0));
+      await tester.pumpAndSettle();
+      expect(value, lessThan(10));
+    });
+
+    testWidgets('reduced motion settles a switch in one frame', (tester) async {
+      var value = false;
+      await tester.pumpWidget(
+        TestApp(
+          child: MediaQuery(
+            data: const MediaQueryData(disableAnimations: true),
+            child: LiquidGlassScope(
+              enabled: true,
+              child: Scaffold(
+                body: Center(
+                  child: StatefulBuilder(
+                    builder: (context, setState) => CommonSwitch(
+                      value: value,
+                      onChanged: (next) => setState(() => value = next),
+                    ),
+                  ),
+                ),
               ),
             ),
           ),
         ),
-      ),
-    );
-    final boundary =
-        key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
-    final image = boundary.toImageSync();
-    addTearDown(image.dispose);
-
-    await tester.runAsync(() async {
-      final bytes = (await image.toByteData())!;
-      int alphaAt(int x, int y) =>
-          bytes.getUint8((y * image.width + x) * 4 + 3);
-      expect(alphaAt(5, 5), 0);
-      expect(alphaAt(34, 34), 0);
-      expect(alphaAt(20, 20), greaterThan(0));
-      expect(alphaAt(20, 3), greaterThan(0));
-    });
-  });
-
-  testWidgets('a snapshot taken without panes holds only what stands on them', (
-    tester,
-  ) async {
-    final key = GlobalKey();
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Center(
-          child: RepaintBoundary(
-            key: key,
-            child: const SizedBox.square(
-              dimension: 40,
-              child: LiquidGlass(style: LiquidGlassStyle(tint: Colors.blue)),
-            ),
-          ),
-        ),
-      ),
-    );
-    final boundary =
-        key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
-    final bare = LiquidGlass.withoutPanes(boundary.toImageSync);
-    final glass = boundary.toImageSync();
-    addTearDown(bare.dispose);
-    addTearDown(glass.dispose);
-
-    Future<int> centerAlpha(ui.Image image) async {
-      final bytes = (await image.toByteData())!;
-      return bytes.getUint8(
-        ((image.height ~/ 2) * image.width + image.width ~/ 2) * 4 + 3,
       );
-    }
-
-    await tester.runAsync(() async {
-      expect(await centerAlpha(bare), 0);
-      expect(await centerAlpha(glass), greaterThan(0));
+      await tester.tap(find.byType(GlassSwitch));
+      await tester.pump();
+      await tester.pump();
+      expect(value, isTrue);
+      expect(tester.binding.hasScheduledFrame, isFalse);
     });
   });
-}
-
-class _Diamond extends CustomClipper<Path> {
-  const _Diamond();
-
-  @override
-  Path getClip(Size size) => Path()
-    ..moveTo(size.width / 2, 0)
-    ..lineTo(size.width, size.height / 2)
-    ..lineTo(size.width / 2, size.height)
-    ..lineTo(0, size.height / 2)
-    ..close();
-
-  @override
-  bool shouldReclip(_Diamond oldClipper) => false;
 }

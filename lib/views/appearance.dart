@@ -305,19 +305,15 @@ class _DockScaleItemState extends ConsumerState<_DockScaleItem> {
           ),
           SizedBox(
             width: 120,
-            child: SliderTheme(
-              data: SliderDefaultsM3(context),
-              child: Slider(
-                key: const ValueKey('dockScaleSlider'),
-                padding: EdgeInsets.zero,
-                min: _DockScaleItem._minScale,
-                max: _DockScaleItem._maxScale,
-                divisions: divisions,
-                value: scale,
-                label: percent,
-                onChanged: (value) => setState(() => _draft = value),
-                onChangeEnd: _update,
-              ),
+            child: CommonSlider(
+              key: const ValueKey('dockScaleSlider'),
+              min: _DockScaleItem._minScale,
+              max: _DockScaleItem._maxScale,
+              divisions: divisions,
+              value: scale,
+              label: percent,
+              onChanged: (value) => setState(() => _draft = value),
+              onChangeEnd: _update,
             ),
           ),
         ],

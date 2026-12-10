@@ -106,6 +106,7 @@ flutter:
     # contributors' portraits from this one; without it they fall back to the
     # first letter of the name.
     - assets/images/avatar/
+    - assets/images/material_icons/
     - assets/images/services/
     - assets/images/groups/
     - assets/images/flags/
@@ -117,7 +118,8 @@ flutter:
     - path: assets/images/tray/windows/
       platforms: [ windows ]
   shaders:
-    - shaders/liquid_glass.frag
+    - shaders/liquid_glass/lens.frag
+    - shaders/liquid_glass/control.frag
   fonts:
     - family: JetBrainsMono
       fonts:

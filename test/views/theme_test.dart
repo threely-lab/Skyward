@@ -545,13 +545,13 @@ void main() {
       await pumpThemeView(tester);
 
       expect(readTheme().textScale.enable, isFalse);
-      expect(tester.widget<Slider>(_textScaleSlider()).onChanged, isNull);
+      expect(tester.widget<CommonSlider>(_textScaleSlider()).onChanged, isNull);
 
       await tester.tap(find.text('Custom'));
       await tester.pumpAndSettle();
 
       expect(readTheme().textScale.enable, isTrue);
-      expect(tester.widget<Slider>(_textScaleSlider()).onChanged, isNotNull);
+      expect(tester.widget<CommonSlider>(_textScaleSlider()).onChanged, isNotNull);
 
       await tester.tap(find.text('Follow system'));
       await tester.pumpAndSettle();
@@ -591,7 +591,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(readTheme().textScale.scale, 1);
-      expect(tester.widget<Slider>(_textScaleSlider()).value, 1);
+      expect(tester.widget<CommonSlider>(_textScaleSlider()).value, 1);
     });
   });
 }

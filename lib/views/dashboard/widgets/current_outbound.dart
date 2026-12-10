@@ -903,13 +903,20 @@ class _Placeholder extends StatelessWidget {
 }
 
 const _morphDuration = Duration(milliseconds: 450);
+
+/// How deep the scallops of the running cookie-9 are, × the button's size:
+/// MaterialShapes.cookie9Sided's inner radius is 0.8 of its outer, softened
+/// by its rounding.
+const double _cookieDepth = 0.07;
 const _stateDuration = Duration(milliseconds: 150);
 
 /// A circle in both states. It grew into the cookie-9 of a running tunnel
 /// once, the way the M3 Expressive loader morphs between shapes, but at the
 /// 88 dp this card gives it the nine lobes read as a button whose outline came
 /// out wrong rather than as motion. What changes with the tunnel here is the
-/// glyph: play when stopped, pause while running.
+/// glyph: play when stopped, pause while running. On glass the shader draws
+/// the cookie-9 itself from a distance field, scalloped inside the circle,
+/// so the outline stays clean at any size.
 final _startMorph = Morph(MaterialShapes.circle, MaterialShapes.circle);
 
 Path _morphPath(double progress) => _startMorph.toPath(
@@ -1056,11 +1063,28 @@ class _StartToggleState extends ConsumerState<_StartToggle>
                           : null,
                     ),
                     child: glass
-                        ? LiquidGlass(
-                            style: LiquidGlassStyle.tinted(colorScheme, color),
+                        ? ClipPath(
                             clipper: _MorphClipper(progress),
-                            pressed: _pressed,
-                            child: child,
+                            child: LiquidGlass(
+                              style: LiquidGlassStyle.tinted(
+                                colorScheme,
+                                color,
+                              ),
+                              pressed: _pressed,
+                              pull: true,
+                              // The glass grows into the cookie-9 of a
+                              // running tunnel, drawn by the shader's own
+                              // outline: scallops cut into the circle, so
+                              // the clip and the shadow stay round.
+                              cookie: LiquidGlassCookie(
+                                lobes: 9,
+                                depth:
+                                    size *
+                                    _cookieDepth *
+                                    (progress < 0 ? 0.0 : progress),
+                              ),
+                              child: child,
+                            ),
                           )
                         : child,
                   );
