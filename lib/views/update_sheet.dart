@@ -23,6 +23,11 @@ enum _UpdatePhase {
 
 const _updateAccent = Color(0xff3687ed);
 const _updateAccentForeground = Color(0xff071a2c);
+const _updateText = Color(0xff1c1b1f);
+const _updateSecondaryText = Color(0xff5f636b);
+const _updateSurface = Color(0xfff4f5f8);
+const _updateSuccess = Color(0xff188038);
+const _updateError = Color(0xffb3261e);
 
 Future<void> showUpdateSheet(
   BuildContext context, {
@@ -155,8 +160,8 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
                 .of(context, emphasized: true)
                 .copyWith(
                   color: group.type == ChangelogType.breaking
-                      ? context.colorScheme.error
-                      : context.colorScheme.primary,
+                      ? _updateError
+                      : _updateAccent,
                 ),
           ),
         );
@@ -166,7 +171,7 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
       }
     }
     return TextSpan(
-      style: AppTextStyle.subheadline.of(context),
+      style: AppTextStyle.subheadline.of(context).copyWith(color: _updateText),
       children: spans,
     );
   }
@@ -187,10 +192,13 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
               padding: const EdgeInsets.symmetric(horizontal: 8),
               child: Text(
                 l.update,
+                key: const ValueKey('update-title'),
                 maxLines: 2,
                 softWrap: true,
                 textAlign: TextAlign.center,
-                style: AppTextStyle.headline.of(context),
+                style: AppTextStyle.headline
+                    .of(context)
+                    .copyWith(color: _updateText),
               ),
             ),
           ),
@@ -207,7 +215,6 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
   @override
   Widget build(BuildContext context) {
     final l = context.appLocalizations;
-    final scheme = context.colorScheme;
     final largeText =
         MediaQuery.textScalerOf(context).scale(AppTextStyle.body.size) >
         AppTextStyle.body.size * 1.3;
@@ -253,7 +260,7 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
         l.versionUpdateLatest,
         l.updateLatestDescription,
         AppGlyphs.checkCircle,
-        scheme.success,
+        _updateSuccess,
       ),
       _UpdatePhase.found => (
         l.versionUpdateFound,
@@ -273,19 +280,19 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
             ? l.updateAndroidInstallDescription
             : l.updateReadyDescription,
         AppGlyphs.checkCircle,
-        scheme.success,
+        _updateSuccess,
       ),
       _UpdatePhase.failed => (
         l.versionUpdateFailed,
         l.updateCheckFailedDescription,
         AppGlyphs.warning,
-        scheme.error,
+        _updateError,
       ),
       _UpdatePhase.downloadFailed => (
         l.updateDownloadFailed,
         l.updateDownloadFailedDescription,
         AppGlyphs.warning,
-        scheme.error,
+        _updateError,
       ),
     };
     final label = switch (phase) {
@@ -335,7 +342,7 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
                                   : l.updateStableChannel,
                               style: AppTextStyle.footnote
                                   .of(context)
-                                  .copyWith(color: scheme.onSurfaceVariant),
+                                  .copyWith(color: _updateSecondaryText),
                             ),
                             Text(
                               version,
@@ -386,7 +393,7 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
                                 key: const ValueKey('update-caption'),
                                 style: AppTextStyle.footnote
                                     .of(context)
-                                    .copyWith(color: scheme.onSurfaceVariant),
+                                    .copyWith(color: _updateSecondaryText),
                               ),
                             ),
                           ],
@@ -411,7 +418,9 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
                               const SizedBox(width: 8),
                               Text(
                                 '${(progress * 100).round()}%',
-                                style: AppTextStyle.footnote.of(context),
+                                style: AppTextStyle.footnote
+                                    .of(context)
+                                    .copyWith(color: _updateText),
                               ),
                             ],
                           ],
@@ -425,7 +434,9 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
                           children: [
                             Text(
                               l.updateReleaseNotes,
-                              style: AppTextStyle.headline.of(context),
+                              style: AppTextStyle.headline
+                                  .of(context)
+                                  .copyWith(color: _updateText),
                             ),
                             const SizedBox(height: 8),
                             Text.rich(notes),
@@ -512,15 +523,19 @@ class _UpdateGlassSurface extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = context.colorScheme;
-    final dark = scheme.brightness == Brightness.dark;
-    final surface = SurfaceLevel.page.colorOf(scheme);
     final plain = MediaQuery.highContrastOf(context);
     return DecoratedBox(
+      key: const ValueKey('update-surface'),
       decoration: ShapeDecoration(
-        color: surface,
+        color: _updateSurface,
         shape: AppShape.all(AppCorner.alert),
-        shadows: menuShadows(scheme),
+        shadows: const [
+          BoxShadow(
+            color: Color(0x1f000000),
+            blurRadius: 29,
+            offset: Offset(0, 8),
+          ),
+        ],
       ),
       child: Stack(
         fit: StackFit.passthrough,
@@ -534,7 +549,6 @@ class _UpdateGlassSurface extends StatelessWidget {
                   fit: BoxFit.cover,
                   alignment: Alignment.centerRight,
                   filterQuality: FilterQuality.medium,
-                  opacity: AlwaysStoppedAnimation(dark ? 0.42 : 1),
                   excludeFromSemantics: true,
                 ),
               ),
@@ -548,11 +562,11 @@ class _UpdateGlassSurface extends StatelessWidget {
                     end: Alignment.centerRight,
                     stops: const [0, 0.30, 0.55, 0.78, 1],
                     colors: [
-                      surface,
-                      surface.withValues(alpha: 0.96),
-                      surface.withValues(alpha: 0.72),
-                      surface.withValues(alpha: dark ? 0.34 : 0.28),
-                      surface.withValues(alpha: dark ? 0.14 : 0.02),
+                      _updateSurface,
+                      _updateSurface.withValues(alpha: 0.96),
+                      _updateSurface.withValues(alpha: 0.72),
+                      _updateSurface.withValues(alpha: 0.28),
+                      _updateSurface.withValues(alpha: 0.02),
                     ],
                   ),
                 ),
@@ -587,9 +601,8 @@ class _UpdateHeaderButton extends StatelessWidget {
           minimumSize: const Size.square(48),
           fixedSize: const Size.square(48),
           shape: AppShape.circle,
-          backgroundColor: context.colorScheme.onSurface.withValues(
-            alpha: 0.06,
-          ),
+          foregroundColor: _updateText,
+          backgroundColor: _updateText.withValues(alpha: 0.06),
         ).merge(ElasticPress.buttonStyle),
         icon: GlyphIcon(glyph, size: 22),
       ),
@@ -630,7 +643,9 @@ class _UpdatePrimaryButton extends StatelessWidget {
             : Text(
                 label,
                 textAlign: TextAlign.center,
-                style: AppTextStyle.headline.of(context),
+                style: AppTextStyle.headline
+                    .of(context)
+                    .copyWith(color: _updateAccentForeground),
               ),
       ),
     );

@@ -582,4 +582,31 @@ void main() {
     expect(version.style?.color, accent);
     expect(tester.getSize(find.byType(FilledButton)).height, 48);
   });
+
+  testWidgets('update card colors stay fixed in a dark custom theme', (
+    tester,
+  ) async {
+    await open(
+      tester,
+      brightness: Brightness.dark,
+      seedColor: const Color(0xffd62cca),
+    );
+    final surface = tester.widget<DecoratedBox>(
+      find.byKey(const ValueKey('update-surface')),
+    );
+    final decoration = surface.decoration as ShapeDecoration;
+    final backdrop = tester.widget<Image>(
+      find.byKey(const ValueKey('update-backdrop')),
+    );
+    final heading = tester.widget<Text>(
+      find.byKey(const ValueKey('update-title')),
+    );
+    final caption = tester.widget<Text>(
+      find.byKey(const ValueKey('update-caption')),
+    );
+    expect(decoration.color, const Color(0xfff4f5f8));
+    expect(backdrop.opacity, isNull);
+    expect(heading.style?.color, const Color(0xff1c1b1f));
+    expect(caption.style?.color, const Color(0xff5f636b));
+  });
 }
