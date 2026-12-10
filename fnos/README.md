@@ -1,12 +1,14 @@
 # Skyward for fnOS
 
-一个最小可安装的飞牛 fnOS 应用骨架（`.fpk`）。当前版本只做三件事：
+Skyward 客户端的 fnOS 形态（`.fpk`）。使用 Skyward 仓库自带的 mihomo 内核，以非 root 包用户运行，通过统一网关 `/app/skyward` 提供完整操作面板：
 
-1. 从 Skyward 仓库自带的 `core/Clash.Meta` 子模块编译 mihomo 内核；
-2. 以非 root 包用户安装、启动、停止内核；
-3. 通过统一网关 `/app/skyward` 提供操作面板：策略组切换、节点测速、连接管理、规则查看、模式切换。
+- 订阅导入与管理（独立使用，不依赖本机已有 mihomo）
+- 策略组切换、节点测速、代理模式切换
+- 连接与规则查看、单条连接断开
+- 配置 YAML 查看/编辑、导出与恢复
+- 内核日志、出口 IP 检测、WebRTC 泄露自检
 
-sidecar（17890）与现有的 `~/.config/mihomo` 实例**不受影响**，本应用使用独立的数据目录和 127.0.0.1:7892 端口。
+sidecar（17890）与现有的 `~/.config/mihomo` 实例**不受影响**，本应用使用独立的数据目录和 `127.0.0.1:7892` 端口。
 
 ## 包结构
 
@@ -17,19 +19,18 @@ fnos/
 ├── config/
 │   ├── privilege          # run-as=package
 │   └── resource
-├── cmd/
-│   ├── install_init       # 首次安装复制默认配置
-│   └── main               # start / stop / status
-├── wizard/install
+├── cmd/                    # 完整生命周期脚本，install_init 为空操作
+├── wizard/                 # install / upgrade / uninstall / config
 └── app/
     ├── config.template.yaml
-    ├── server.py          # 统一网关 Unix Socket 上的静态服务
-    ├── www/index.html     # 操作面板（mihomo API 轮询）
-    ├── ui/                # 桌面入口图标
-    └── core/mihomo        # 由 CI 编译后放入，不提交
+    ├── server.py           # 统一网关 Socket 服务：面板 + 订阅 + API 转发
+    ├── www/index.html      # 操作面板
+    ├── ui/                 # 桌面入口图标
+    ├── lib/                # CI 打入的 PyYAML，不依赖系统包
+    └── core/mihomo         # 由 CI 编译后放入，不提交
 ```
 
-运行时数据位于 `TRIM_PKGVAR`（`/vol1/1000/@appdata/skyward`）：
+运行时数据位于 `TRIM_PKGVAR`（`/vol1/@appdata/skyward`）：
 
 - `config.yaml`：首次安装时从模板复制，之后由应用管理
 - `core.pid` / `web.pid` / `core.log` / `web.log`
@@ -95,10 +96,15 @@ curl -x http://127.0.0.1:7892 https://www.google.com -I
    export http_proxy=http://127.0.0.1:7892
    ```
    OpenClaw / OpenCode 这类直接安装的工具，可以写进 `~/.config/environment.d/` 后重启对应服务
+4. 「自检与维护」里可以直接编辑/导出/恢复 YAML，查看内核日志，并对比直连与代理出口 IP、检查 WebRTC 本地地址
 
 面板上的「从本机 mihomo 导入」只是可选的快捷入口，读取 `/home/liyang/.config/mihomo/config.yaml` 并改写端口；不用它也能完整工作。两个导入接口都要求网关转发的 `X-Trim-Isadmin: true`，仅管理员可用。
 
 面板通过统一网关访问，复用 NAS 登录态；所有 mihomo API 请求由 `server.py` 转发到本机 `127.0.0.1:19092`，控制器不暴露到局域网。
+
+## 平台限制
+
+客户端的 TUN 模式、系统代理接管、DNS 劫持/fake-ip、Android 分应用代理依赖 root 或 `CAP_NET_ADMIN`，fnOS fpk 应用以非 root 包用户运行，无法提供这些能力。因此这里的分流是"流量进入 7892 端口后按规则分流"，不能无感接管没有设置代理的程序。
 
 ## 后续工作
 

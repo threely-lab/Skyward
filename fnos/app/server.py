@@ -4,9 +4,13 @@
 import base64
 import json
 import os
+import sys
 import urllib.error
 import urllib.parse
 import urllib.request
+
+APP_DIR = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(APP_DIR, "lib"))
 
 import yaml
 from http.server import SimpleHTTPRequestHandler
@@ -140,6 +144,42 @@ def import_local_config():
     return save_and_reload(prepare_config(config))
 
 
+def read_logs(limit=300):
+    lines = []
+    for name in ("core.log", "web.log"):
+        try:
+            with open(os.path.join(PKGVAR, name), encoding="utf-8", errors="replace") as handle:
+                lines.extend(handle.readlines())
+        except OSError:
+            pass
+    return "".join(lines[-limit:])
+
+
+def read_config_text():
+    with open(CONFIG_PATH, encoding="utf-8") as handle:
+        return handle.read()
+
+
+def save_config_text(text):
+    config = yaml.safe_load(text)
+    if not isinstance(config, dict):
+        raise ValueError("配置不是有效的 Clash YAML")
+    return save_and_reload(config, current_subscription())
+
+
+def check_ip(use_proxy):
+    if use_proxy:
+        proxy = urllib.request.ProxyHandler({
+            "http": "http://127.0.0.1:7892",
+            "https": "http://127.0.0.1:7892",
+        })
+    else:
+        proxy = urllib.request.ProxyHandler({})
+    opener = urllib.request.build_opener(proxy)
+    with opener.open("https://api.ipify.org?format=json", timeout=10) as response:
+        return json.loads(response.read().decode("utf-8")).get("ip", "")
+
+
 class Handler(SimpleHTTPRequestHandler):
     def address_string(self):
         # UnixStreamServer 的 client_address 是空字符串，默认的 [0] 会越界。
@@ -185,16 +225,39 @@ class Handler(SimpleHTTPRequestHandler):
         return self.send_json(status, payload, content_type)
 
     def do_GET(self):
-        path = urllib.parse.urlsplit(self.path).path
+        split = urllib.parse.urlsplit(self.path)
+        path = split.path
         if path == PREFIX + "/api/status":
             state = {"core": process_alive("core.pid"), "subscription": current_subscription()}
             return self.send_json(200, json.dumps(state).encode())
+        if path == PREFIX + "/api/logs":
+            return self.send_json(200, read_logs().encode("utf-8"), "text/plain; charset=utf-8")
+        if path == PREFIX + "/api/config":
+            try:
+                return self.send_json(200, read_config_text().encode("utf-8"), "text/plain; charset=utf-8")
+            except OSError as error:
+                return self.send_json(500, json.dumps({"error": str(error)}).encode())
+        if path == PREFIX + "/api/check":
+            mode = urllib.parse.parse_qs(split.query).get("mode", ["proxy"])[0]
+            try:
+                return self.send_json(200, json.dumps({"ip": check_ip(mode != "direct")}).encode())
+            except (OSError, ValueError) as error:
+                return self.send_json(502, json.dumps({"error": str(error)}).encode())
         if path.startswith(PREFIX + "/mihomo/"):
             return self.proxy("GET")
         super().do_GET()
 
     def do_POST(self):
         path = urllib.parse.urlsplit(self.path).path
+        if path == PREFIX + "/api/config":
+            if not self.is_admin():
+                return self.send_json(403, json.dumps({"error": "admin only"}).encode())
+            try:
+                text = self.body_bytes().decode("utf-8")
+                status, body, content_type = save_config_text(text)
+            except (OSError, ValueError, yaml.YAMLError, UnicodeError) as error:
+                return self.send_json(400, json.dumps({"error": str(error)}).encode())
+            return self.send_json(status, body, content_type)
         if path in (PREFIX + "/api/subscription", PREFIX + "/api/import"):
             if not self.is_admin():
                 return self.send_json(403, json.dumps({"error": "admin only"}).encode())

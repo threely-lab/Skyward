@@ -75,6 +75,9 @@ jobs:
           chmod +x /tmp/fnpack
           /tmp/fnpack build --help | grep -E -- '--key|--cert|--nosign'
 
+      - name: Bundle Python YAML dependency
+        run: python3 -m pip install --quiet --target "$GITHUB_WORKSPACE/fnos/app/lib" pyyaml
+
       - name: Build fpk
         env:
           REQUIRE_SIGN: ${{ inputs.require_sign }}

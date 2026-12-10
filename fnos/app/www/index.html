@@ -27,6 +27,8 @@
   }
   button, select { cursor: pointer; }
   button:hover, select:hover, input:hover { border-color: #cbd3df; }
+  .filebtn { display: inline-flex; align-items: center; border: 1px solid var(--line);
+             background: #fff; border-radius: 10px; padding: 7px 13px; cursor: pointer; }
   button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
   button.small { padding: 4px 9px; font-size: 12px; border-radius: 8px; }
   .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
@@ -89,6 +91,28 @@
       <span id="version" class="muted"></span>
     </div>
     <div id="error" class="error"></div>
+  </div>
+
+  <div class="card">
+    <h2>自检与维护 <span class="muted">配置 · 日志 · 泄露</span></h2>
+    <div class="row">
+      <button id="logRefresh">刷新日志</button>
+      <button id="ipCheck">出口 IP 检测</button>
+      <button id="webrtcCheck">WebRTC 检测</button>
+      <button id="configEdit">查看/编辑配置</button>
+      <button id="configExport">导出配置</button>
+      <label class="filebtn">恢复配置<input id="configRestore" type="file" accept=".yaml,.yml,.txt" hidden></label>
+    </div>
+    <div id="checkResult" class="muted" style="margin-top:10px;min-height:18px"></div>
+    <details id="editor" style="margin-top:12px">
+      <summary>配置编辑器（YAML）</summary>
+      <textarea id="configText" spellcheck="false" style="width:100%;height:260px;margin-top:10px;font-family:ui-monospace,monospace;font-size:12px"></textarea>
+      <div class="row" style="margin-top:8px">
+        <button id="configSave" class="primary">保存并应用</button>
+        <span class="muted">保存后会写入应用数据目录并让内核热加载</span>
+      </div>
+    </details>
+    <pre id="logs" style="max-height:220px;overflow:auto;background:#f7f8fa;border-radius:10px;padding:10px;font-size:11px;white-space:pre-wrap"></pre>
   </div>
 
   <div class="grid">
@@ -267,6 +291,84 @@ $('import').addEventListener('click', async () => {
   } catch (err) { $('error').textContent = '导入失败：' + err.message; }
 });
 
+$('logRefresh').addEventListener('click', async () => {
+  try { $('logs').textContent = await (await fetch(BASE + '/api/logs')).text(); }
+  catch (e) { $('checkResult').textContent = '日志读取失败：' + e.message; }
+});
+
+$('ipCheck').addEventListener('click', async () => {
+  $('checkResult').textContent = '检测中…';
+  try {
+    const [direct, proxy] = await Promise.all([
+      fetch(BASE + '/api/check?mode=direct').then(r => r.json()),
+      fetch(BASE + '/api/check?mode=proxy').then(r => r.json())
+    ]);
+    if (direct.error || proxy.error) throw new Error(direct.error || proxy.error);
+    $('checkResult').textContent = `直连 IP：${direct.ip} · 代理出口：${proxy.ip}` +
+      (direct.ip === proxy.ip ? '（出口未变化，请检查节点与模式）' : '（出口已改变）');
+  } catch (e) { $('checkResult').textContent = '检测失败：' + e.message; }
+});
+
+$('webrtcCheck').addEventListener('click', () => {
+  $('checkResult').textContent = 'WebRTC 检测中…';
+  const ips = new Set();
+  try {
+    const pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+    pc.onicecandidate = e => {
+      const match = e.candidate && e.candidate.candidate.match(/(\d+\.\d+\.\d+\.\d+)/);
+      if (match) ips.add(match[1]);
+    };
+    pc.createDataChannel('');
+    pc.createOffer().then(o => pc.setLocalDescription(o)).catch(() => {});
+    setTimeout(() => {
+      pc.close();
+      $('checkResult').textContent = ips.size
+        ? 'WebRTC 暴露本地地址：' + [...ips].join(', ')
+        : 'WebRTC 未发现本地地址';
+    }, 3500);
+  } catch (e) { $('checkResult').textContent = 'WebRTC 不可用：' + e.message; }
+});
+
+$('configEdit').addEventListener('click', async () => {
+  $('editor').open = true;
+  try { $('configText').value = await (await fetch(BASE + '/api/config')).text(); }
+  catch (e) { $('checkResult').textContent = '配置读取失败：' + e.message; }
+});
+
+$('configSave').addEventListener('click', async () => {
+  try {
+    const r = await fetch(BASE + '/api/config', { method: 'POST', body: $('configText').value });
+    const text = await r.text();
+    if (!r.ok) throw new Error(text || ('HTTP ' + r.status));
+    $('checkResult').textContent = '配置已保存并应用';
+    refresh();
+  } catch (e) { $('checkResult').textContent = '保存失败：' + e.message; }
+});
+
+$('configExport').addEventListener('click', async () => {
+  try {
+    const text = await (await fetch(BASE + '/api/config')).text();
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([text], { type: 'text/yaml' }));
+    link.download = 'skyward-config.yaml';
+    link.click();
+    URL.revokeObjectURL(link.href);
+  } catch (e) { $('checkResult').textContent = '导出失败：' + e.message; }
+});
+
+$('configRestore').addEventListener('change', async event => {
+  const file = event.target.files[0];
+  if (!file) return;
+  try {
+    const r = await fetch(BASE + '/api/config', { method: 'POST', body: await file.text() });
+    const text = await r.text();
+    if (!r.ok) throw new Error(text || ('HTTP ' + r.status));
+    $('checkResult').textContent = '配置已恢复';
+    refresh();
+  } catch (e) { $('checkResult').textContent = '恢复失败：' + e.message; }
+});
+
+$('logRefresh').click();
 refresh();
 setInterval(() => { if (!document.hidden) refresh(); }, 8000);
 </script>
