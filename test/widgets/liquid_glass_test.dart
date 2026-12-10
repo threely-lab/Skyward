@@ -458,21 +458,19 @@ void main() {
       );
 
       Future<void> verify(String name) async {
-        final viewport = tester.getRect(
-          find.byKey(const ValueKey('glass-viewport')),
-        );
         final red = tester.getRect(find.byKey(const ValueKey('red-pane')));
         final blue = tester.getRect(find.byKey(const ValueKey('blue-pane')));
         final layer =
             tester.binding.renderViews.first.debugLayer! as OffsetLayer;
         await tester.runAsync(() async {
-          final image = await layer.toImage(viewport);
+          final image = await layer.toImage(
+            Offset.zero & tester.view.physicalSize,
+          );
           try {
             final bytes = (await image.toByteData())!;
             Color colorAt(Offset point) {
-              final local = point - viewport.topLeft;
               final index =
-                  (local.dy.floor() * image.width + local.dx.floor()) * 4;
+                  (point.dy.floor() * image.width + point.dx.floor()) * 4;
               return Color.fromARGB(
                 bytes.getUint8(index + 3),
                 bytes.getUint8(index),
