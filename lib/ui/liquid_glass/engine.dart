@@ -388,10 +388,11 @@ class GlassShaderSlot {
     Float32List next, {
     double preBlur = 0,
   }) {
+    final initialize = _filter == null;
     final shader = _shader ??= program.fragmentShader();
-    var changed = _filter == null || preBlur != _preBlur;
+    var changed = initialize || preBlur != _preBlur;
     for (var index = 2; index < length; index++) {
-      if (_values[index] != next[index]) {
+      if (initialize || _values[index] != next[index]) {
         _values[index] = next[index];
         shader.setFloat(index, next[index]);
         changed = true;
