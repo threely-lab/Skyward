@@ -1,0 +1,29 @@
+Liquid Glass in Skyward is ported from bilalgursen/liquid-glass at commit
+476bd84 (https://github.com/bilalgursen/liquid-glass), MIT licensed; the
+licence is in LICENSE beside this file.
+
+Ported:
+- shaders/liquid_glass/lens.frag from the FRAGMENT shader of
+  src/components/liquid-glass/engine.ts.
+- shaders/liquid_glass/control.frag from the FRAGMENT shader of
+  src/components/liquid-glass/controls/glass/runtime.ts.
+- The springs (stepSpring), GLOW, GLOW_SMALL, GLOW_BRIEF, LIGHT, MIRROR and
+  SPRINGS of engine.ts, the lens geometry of glass-layer.tsx, the press
+  physics of controls/glass/physics.ts and the tokens of
+  controls/glass/tokens.ts, in lib/ui/liquid_glass/.
+- The Switch, Checkbox and RangeSlider controls, and the glass values of
+  GlassButton, GlassCard, GlassInput, GlassDialog, GlassToast and the popup
+  surfaces.
+
+Changed for Flutter, constants and expressions otherwise as written:
+- The backdrop comes from a BackdropFilter (ImageFilter.shader) sharing one
+  BackdropKey, and a control's own layer from an ImageFiltered, instead of a
+  painted texture. Frosted glass blurs the backdrop with ImageFilter.blur
+  ahead of the shader instead of 32 mip taps.
+- textureLod becomes a four-tap box a mip texel apart; fwidth() becomes one
+  device pixel; GLES flips y.
+- Left out: glass melting into neighbouring glass (COHESION), droplets and
+  blobs, the frost picture pass, the front texture (Flutter paints the
+  content above the glass), the cursor light and the pull of a held button.
+- Where Impeller's shader filters are missing (Skia, tests), panes draw the
+  kit's CSS look: a backdrop blur, the tint and the line.
