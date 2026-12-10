@@ -184,7 +184,7 @@ void main() {
             final primary = tester.getRect(find.byType(FilledButton));
             expect(primary.left, greaterThanOrEqualTo(card.left));
             expect(primary.right, lessThanOrEqualTo(card.right));
-            expect(primary.bottom, lessThanOrEqualTo(card.bottom));
+            expect(primary.bottom, closeTo(card.bottom - 12, 1));
             if (!found) {
               final content = tester.getRect(
                 find.byKey(const ValueKey('update-content')),
@@ -221,7 +221,7 @@ void main() {
           final backdrop = tester.widget<Image>(
             find.byKey(const ValueKey('update-backdrop')),
           );
-          expect(backdrop.alignment, Alignment.centerRight);
+          expect(backdrop.alignment, const Alignment(0.5, 0));
           final crop = applyBoxFit(
             backdrop.fit!,
             const Size(1536, 1024),
@@ -440,7 +440,7 @@ void main() {
     );
     final after = tester.getRect(find.byType(FilledButton));
     expect(after.bottom, lessThanOrEqualTo(tester.view.physicalSize.height));
-    expect(after.height, before.height);
+    expect(after, before);
     expect(tester.takeException(), isNull);
     await tester.tap(find.byTooltip('Close'));
     await tester.pumpAndSettle();

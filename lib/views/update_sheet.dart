@@ -318,10 +318,9 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
         bottom: false,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
           children: [
             _header(context),
-            Flexible(
+            Expanded(
               child: SingleChildScrollView(
                 key: const ValueKey('update-content'),
                 padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -547,7 +546,7 @@ class _UpdateGlassSurface extends StatelessWidget {
                   _backdrop,
                   key: const ValueKey('update-backdrop'),
                   fit: BoxFit.cover,
-                  alignment: Alignment.centerRight,
+                  alignment: const Alignment(0.5, 0),
                   filterQuality: FilterQuality.medium,
                   excludeFromSemantics: true,
                 ),
