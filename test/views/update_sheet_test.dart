@@ -285,7 +285,7 @@ void main() {
     expect(find.byType(LinearProgressIndicator), findsNothing);
     expect(
       tester.getSize(find.byType(FilledButton)).height,
-      greaterThanOrEqualTo(56),
+      closeTo(48, 0.1),
     );
     for (final button in find.byType(IconButton).evaluate()) {
       expect(
@@ -574,7 +574,7 @@ void main() {
     const foreground = Color(0xff071a2c);
     final primary = tester.widget<FilledButton>(find.byType(FilledButton));
     final later = tester.widget<TextButton>(
-      find.widgetWithText(TextButton, 'Later'),
+      find.widgetWithText(TextButton, 'Not now'),
     );
     final version = tester.widget<Text>(
       find.byKey(const ValueKey('update-version')),
