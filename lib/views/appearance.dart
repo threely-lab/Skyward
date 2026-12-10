@@ -312,6 +312,7 @@ class _DockScaleItemState extends ConsumerState<_DockScaleItem> {
               divisions: divisions,
               value: scale,
               label: percent,
+              semanticLabel: context.appLocalizations.dockScale,
               onChanged: (value) => setState(() => _draft = value),
               onChangeEnd: _update,
             ),

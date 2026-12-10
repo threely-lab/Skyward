@@ -20,6 +20,9 @@ Ported:
   surfaces.
 
 Changed for Flutter, constants and expressions otherwise as written:
+- Controls use Flutter's gesture arena, focus actions and semantics in place
+  of UI SDK. A slider waits for a tap or horizontal drag to win before changing
+  its value, so a vertical scroll never writes a setting.
 - The backdrop comes from an independent BackdropFilter (ImageFilter.shader)
   for each pane, and a control's own layer from an ImageFiltered, instead of a
   painted texture. Frosted glass blurs the backdrop with ImageFilter.blur

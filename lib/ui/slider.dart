@@ -14,6 +14,7 @@ class CommonSlider extends StatelessWidget {
     this.onChangeEnd,
     this.divisions,
     this.label,
+    this.semanticLabel,
   });
 
   final double value;
@@ -21,6 +22,7 @@ class CommonSlider extends StatelessWidget {
   final double max;
   final int? divisions;
   final String? label;
+  final String? semanticLabel;
   final ValueChanged<double>? onChanged;
   final ValueChanged<double>? onChangeEnd;
 
@@ -33,21 +35,25 @@ class CommonSlider extends StatelessWidget {
         max: max,
         divisions: divisions,
         color: Theme.of(context).colorScheme.primary,
+        semanticLabel: semanticLabel,
         onChanged: onChanged,
         onChangeEnd: onChangeEnd,
       );
     }
     return SliderTheme(
       data: SliderDefaultsM3(context),
-      child: Slider(
-        padding: EdgeInsets.zero,
-        min: min,
-        max: max,
-        divisions: divisions,
-        value: value,
-        label: label,
-        onChanged: onChanged,
-        onChangeEnd: onChangeEnd,
+      child: Semantics(
+        label: semanticLabel,
+        child: Slider(
+          padding: EdgeInsets.zero,
+          min: min,
+          max: max,
+          divisions: divisions,
+          value: value,
+          label: label,
+          onChanged: onChanged,
+          onChangeEnd: onChangeEnd,
+        ),
       ),
     );
   }

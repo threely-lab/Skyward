@@ -820,12 +820,12 @@ class _TextScaleCardState extends ConsumerState<TextScaleCard> {
                           divisions: divisions,
                           value: scale,
                           label: percent,
+                          semanticLabel: appLocalizations.textScale,
                           onChanged: textScale.enable
                               ? (value) => setState(() => _draft = value)
                               : null,
-                          onChangeEnd: (value) => _update(
-                            (state) => state.copyWith(scale: value),
-                          ),
+                          onChangeEnd: (value) =>
+                              _update((state) => state.copyWith(scale: value)),
                         ),
                       ),
                       ExcludeSemantics(

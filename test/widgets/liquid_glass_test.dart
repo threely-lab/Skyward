@@ -6,6 +6,7 @@ import 'dart:ui' as ui;
 
 import 'package:skyward/ui/ui.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -389,6 +390,26 @@ void main() {
           ),
         );
 
+    GlassControlPainter painterOf(WidgetTester tester, Finder control) => tester
+        .widget<GlassControlView>(
+          find.descendant(of: control, matching: find.byType(GlassControlView)),
+        )
+        .painter;
+
+    BorderSide focusSideOf(WidgetTester tester, Finder control) {
+      final decoration =
+          tester
+                  .widget<DecoratedBox>(
+                    find.descendant(
+                      of: control,
+                      matching: find.byType(DecoratedBox),
+                    ),
+                  )
+                  .decoration
+              as ShapeDecoration;
+      return (decoration.shape as OutlinedBorder).side;
+    }
+
     testWidgets('overlapping panes retain their own tint while scrolling', (
       tester,
     ) async {
@@ -621,6 +642,427 @@ void main() {
       await tester.pumpAndSettle();
       expect(value, lessThan(10));
     });
+
+    for (final onThumb in [false, true]) {
+      testWidgets('scrolling from a held slider ${onThumb ? 'thumb' : 'track'} '
+          'leaves its value and releases the lens', (tester) async {
+        final changes = <double>[];
+        final ends = <double>[];
+        await pumpGlass(
+          tester,
+          SizedBox(
+            width: 300,
+            height: 240,
+            child: ListView(
+              children: [
+                GlassSlider(
+                  value: 0.2,
+                  color: light.primary,
+                  onChanged: changes.add,
+                  onChangeEnd: ends.add,
+                ),
+                const SizedBox(height: 2000),
+              ],
+            ),
+          ),
+        );
+        final slider = find.byType(GlassSlider);
+        final rect = tester.getRect(slider);
+        final painter = painterOf(tester, slider);
+        final rest = painter.lens().hy;
+        final gesture = await tester.startGesture(
+          Offset(
+            rect.left + rect.width * (onThumb ? 0.2 : 0.8),
+            rect.center.dy,
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 200));
+        await tester.pump(const Duration(milliseconds: 200));
+        expect(painter.lens().hy, greaterThan(rest));
+        expect(changes, isEmpty);
+        for (var i = 0; i < 5; i++) {
+          await gesture.moveBy(const Offset(0, -32));
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+        await gesture.up();
+        await tester.pumpAndSettle();
+
+        final scrollable = tester.state<ScrollableState>(
+          find.byType(Scrollable),
+        );
+        expect(scrollable.position.pixels, greaterThan(0));
+        expect(changes, isEmpty);
+        expect(ends, isEmpty);
+        expect(painter.lens().hy, rest);
+        expect(tester.binding.hasScheduledFrame, isFalse);
+      });
+    }
+
+    testWidgets('cancelling a slider press leaves no value or completion', (
+      tester,
+    ) async {
+      final changes = <double>[];
+      final ends = <double>[];
+      await pumpGlass(
+        tester,
+        SizedBox(
+          width: 300,
+          child: GlassSlider(
+            value: 0.2,
+            color: light.primary,
+            onChanged: changes.add,
+            onChangeEnd: ends.add,
+          ),
+        ),
+      );
+      final slider = find.byType(GlassSlider);
+      final painter = painterOf(tester, slider);
+      final rest = painter.lens().hy;
+      final point = tester.getRect(slider).centerRight - const Offset(30, 0);
+      final gesture = await tester.startGesture(point);
+      await tester.pump(const Duration(milliseconds: 200));
+      await gesture.cancel();
+      await tester.pumpAndSettle();
+      expect(changes, isEmpty);
+      expect(ends, isEmpty);
+      expect(painter.lens().hy, rest);
+      expect(tester.binding.hasScheduledFrame, isFalse);
+
+      await tester.tapAt(point);
+      await tester.pumpAndSettle();
+      expect(changes.single, closeTo(0.9, 1e-9));
+      expect(ends, changes);
+    });
+
+    testWidgets('cancelling an accepted slider drag does not commit', (
+      tester,
+    ) async {
+      var value = 0.2;
+      final changes = <double>[];
+      final ends = <double>[];
+      await pumpGlass(
+        tester,
+        SizedBox(
+          width: 300,
+          child: StatefulBuilder(
+            builder: (context, setState) => GlassSlider(
+              value: value,
+              color: light.primary,
+              onChanged: (next) {
+                changes.add(next);
+                setState(() => value = next);
+              },
+              onChangeEnd: ends.add,
+            ),
+          ),
+        ),
+      );
+      final slider = find.byType(GlassSlider);
+      final painter = painterOf(tester, slider);
+      final rest = painter.lens().hy;
+      final rect = tester.getRect(slider);
+      final gesture = await tester.startGesture(
+        Offset(rect.left + 60, rect.center.dy),
+      );
+      await gesture.moveBy(const Offset(90, 0));
+      await tester.pump();
+      expect(changes, isNotEmpty);
+      final count = changes.length;
+      await gesture.cancel();
+      await tester.pumpAndSettle();
+      expect(changes, hasLength(count));
+      expect(ends, isEmpty);
+      expect(painter.lens().hy, rest);
+      expect(tester.binding.hasScheduledFrame, isFalse);
+
+      await tester.tapAt(rect.centerRight - const Offset(30, 0));
+      await tester.pumpAndSettle();
+      expect(ends.single, closeTo(0.9, 1e-9));
+    });
+
+    testWidgets('a slider drag commits once and does not repeat a division', (
+      tester,
+    ) async {
+      var value = 2.0;
+      final changes = <double>[];
+      final ends = <double>[];
+      await pumpGlass(
+        tester,
+        SizedBox(
+          width: 300,
+          child: StatefulBuilder(
+            builder: (context, setState) => GlassSlider(
+              value: value,
+              max: 10,
+              divisions: 10,
+              color: light.primary,
+              onChanged: (next) {
+                changes.add(next);
+                setState(() => value = next);
+              },
+              onChangeEnd: ends.add,
+            ),
+          ),
+        ),
+      );
+      final rect = tester.getRect(find.byType(GlassSlider));
+      final gesture = await tester.startGesture(
+        Offset(rect.left + 240, rect.center.dy),
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(changes, isEmpty);
+      await gesture.moveBy(const Offset(-60, 0));
+      await tester.pump();
+      final count = changes.length;
+      await gesture.moveBy(const Offset(-1, 0));
+      await tester.pump();
+      expect(changes, hasLength(count));
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(value, 6);
+      expect(ends, [6]);
+      expect(tester.binding.hasScheduledFrame, isFalse);
+    });
+
+    for (final checkbox in [true, false]) {
+      testWidgets(
+        'a glass ${checkbox ? 'checkbox' : 'switch'} shows keyboard focus '
+        'and toggles with space and enter',
+        (tester) async {
+          var value = false;
+          await pumpGlass(
+            tester,
+            StatefulBuilder(
+              builder: (context, setState) => checkbox
+                  ? CommonCheckBox(
+                      value: value,
+                      onChanged: (next) => setState(() => value = next!),
+                    )
+                  : CommonSwitch(
+                      value: value,
+                      onChanged: (next) => setState(() => value = next),
+                    ),
+            ),
+          );
+          final control = find.byType(checkbox ? GlassCheckbox : GlassSwitch);
+          expect(focusSideOf(tester, control), BorderSide.none);
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          await tester.pumpAndSettle();
+          expect(focusSideOf(tester, control).width, 2);
+          await tester.sendKeyEvent(LogicalKeyboardKey.space);
+          await tester.pumpAndSettle();
+          expect(value, isTrue);
+          await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+          await tester.pumpAndSettle();
+          expect(value, isFalse);
+        },
+      );
+    }
+
+    testWidgets('slider keys respect divisions, bounds and completion', (
+      tester,
+    ) async {
+      var value = 15.0;
+      final ends = <double>[];
+      await pumpGlass(
+        tester,
+        SizedBox(
+          width: 300,
+          child: StatefulBuilder(
+            builder: (context, setState) => GlassSlider(
+              value: value,
+              min: 10,
+              max: 20,
+              divisions: 4,
+              color: light.primary,
+              onChanged: (next) => setState(() => value = next),
+              onChangeEnd: ends.add,
+            ),
+          ),
+        ),
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      expect(focusSideOf(tester, find.byType(GlassSlider)).width, 2);
+      for (final (key, expected) in [
+        (LogicalKeyboardKey.arrowRight, 17.5),
+        (LogicalKeyboardKey.arrowLeft, 15.0),
+        (LogicalKeyboardKey.arrowUp, 17.5),
+        (LogicalKeyboardKey.home, 10.0),
+        (LogicalKeyboardKey.end, 20.0),
+        (LogicalKeyboardKey.pageDown, 17.5),
+      ]) {
+        await tester.sendKeyEvent(key);
+        await tester.pumpAndSettle();
+        expect(value, expected);
+      }
+      expect(ends, [17.5, 15, 17.5, 10, 20, 17.5]);
+      await tester.sendKeyEvent(LogicalKeyboardKey.end);
+      await tester.pumpAndSettle();
+      final count = ends.length;
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pumpAndSettle();
+      expect(ends, hasLength(count));
+    });
+
+    testWidgets('slider arrow keys follow the text direction', (tester) async {
+      var value = 0.5;
+      await pumpGlass(
+        tester,
+        Directionality(
+          textDirection: TextDirection.rtl,
+          child: SizedBox(
+            width: 300,
+            child: StatefulBuilder(
+              builder: (context, setState) => GlassSlider(
+                value: value,
+                color: light.primary,
+                onChanged: (next) => setState(() => value = next),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+      await tester.pumpAndSettle();
+      expect(value, greaterThan(0.5));
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pumpAndSettle();
+      expect(value, closeTo(0.5, 1e-9));
+    });
+
+    testWidgets('a screen reader adjusts a slider and commits the setting', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      addTearDown(semantics.dispose);
+      var value = 15.0;
+      final ends = <double>[];
+      await pumpGlass(
+        tester,
+        SizedBox(
+          width: 300,
+          child: StatefulBuilder(
+            builder: (context, setState) => GlassSlider(
+              value: value,
+              min: 10,
+              max: 20,
+              divisions: 4,
+              semanticLabel: 'Text scaling',
+              color: light.primary,
+              onChanged: (next) => setState(() => value = next),
+              onChangeEnd: ends.add,
+            ),
+          ),
+        ),
+      );
+      final slider = find.byType(GlassSlider);
+      final node = tester.getSemantics(slider);
+      final data = node.getSemanticsData();
+      expect(data.label, 'Text scaling');
+      expect(data.value, '15.00');
+      expect(data.increasedValue, '17.50');
+      expect(data.decreasedValue, '12.50');
+      node.owner!.performAction(node.id, ui.SemanticsAction.increase);
+      await tester.pumpAndSettle();
+      expect(value, 17.5);
+      final updated = tester.getSemantics(slider);
+      updated.owner!.performAction(updated.id, ui.SemanticsAction.decrease);
+      await tester.pumpAndSettle();
+      expect(value, 15);
+      expect(ends, [17.5, 15]);
+    });
+
+    for (final checkbox in [true, false]) {
+      testWidgets(
+        'a screen reader toggles a glass ${checkbox ? 'checkbox' : 'switch'}',
+        (tester) async {
+          final semantics = tester.ensureSemantics();
+          addTearDown(semantics.dispose);
+          var value = false;
+          await pumpGlass(
+            tester,
+            StatefulBuilder(
+              builder: (context, setState) => checkbox
+                  ? CommonCheckBox(
+                      value: value,
+                      onChanged: (next) => setState(() => value = next!),
+                    )
+                  : CommonSwitch(
+                      value: value,
+                      onChanged: (next) => setState(() => value = next),
+                    ),
+            ),
+          );
+          final control = find.byType(checkbox ? GlassCheckbox : GlassSwitch);
+          final data = tester.getSemantics(control).getSemanticsData();
+          expect(data.hasAction(ui.SemanticsAction.tap), isTrue);
+          final node = tester.getSemantics(control);
+          node.owner!.performAction(node.id, ui.SemanticsAction.tap);
+          await tester.pumpAndSettle();
+          expect(value, isTrue);
+        },
+      );
+    }
+
+    testWidgets(
+      'disabled glass controls expose no change actions or tab stops',
+      (tester) async {
+        final semantics = tester.ensureSemantics();
+        addTearDown(semantics.dispose);
+        final changes = <double>[];
+        await pumpGlass(
+          tester,
+          SizedBox(
+            width: 300,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                GlassCheckbox(
+                  value: false,
+                  onChanged: null,
+                  color: light.primary,
+                ),
+                GlassSwitch(
+                  value: false,
+                  onChanged: null,
+                  color: light.primary,
+                ),
+                GlassSlider(value: 0.5, onChanged: null, color: light.primary),
+                GlassSlider(
+                  value: 1,
+                  min: 1,
+                  max: 1,
+                  divisions: 4,
+                  onChanged: changes.add,
+                  color: light.primary,
+                ),
+                TextButton(onPressed: () {}, child: const Text('Next')),
+              ],
+            ),
+          ),
+        );
+        for (final control in [
+          find.byType(GlassCheckbox),
+          find.byType(GlassSwitch),
+          find.byType(GlassSlider).first,
+          find.byType(GlassSlider).last,
+        ]) {
+          final data = tester.getSemantics(control).getSemanticsData();
+          expect(data.hasAction(ui.SemanticsAction.tap), isFalse);
+          expect(data.hasAction(ui.SemanticsAction.increase), isFalse);
+          expect(data.hasAction(ui.SemanticsAction.decrease), isFalse);
+          await tester.tap(control);
+        }
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pumpAndSettle();
+        expect(Focus.of(tester.element(find.text('Next'))).hasFocus, isTrue);
+        expect(changes, isEmpty);
+        expect(tester.takeException(), isNull);
+      },
+    );
 
     testWidgets('reduced motion settles a switch in one frame', (tester) async {
       var value = false;

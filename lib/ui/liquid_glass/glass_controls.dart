@@ -275,10 +275,18 @@ class _GlassSwitchState extends State<GlassSwitch> {
   )..on = widget.value;
   double _dragged = 0;
   double _startPos = 0;
+  bool _focused = false;
 
   @override
   void didUpdateWidget(GlassSwitch oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (!_enabled) {
+      _painter
+        ..pressed = false
+        ..dragPos = null
+        ..overshoot = 0
+        ..finger = null;
+    }
     _painter
       ..height = widget.height
       ..color = widget.color
@@ -371,6 +379,7 @@ class _GlassSwitchState extends State<GlassSwitch> {
       child: FocusableActionDetector(
         enabled: _enabled,
         mouseCursor: _enabled ? SystemMouseCursors.click : MouseCursor.defer,
+        onShowFocusHighlight: (value) => setState(() => _focused = value),
         actions: {
           ActivateIntent: CallbackAction<ActivateIntent>(
             onInvoke: (_) => _flip(!widget.value),
@@ -402,7 +411,20 @@ class _GlassSwitchState extends State<GlassSwitch> {
             child: Center(
               child: Opacity(
                 opacity: _enabled ? 1 : 0.4,
-                child: GlassControlView(painter: _painter, size: size),
+                child: DecoratedBox(
+                  position: DecorationPosition.foreground,
+                  decoration: ShapeDecoration(
+                    shape: AppShape.full.copyWith(
+                      side: _focused
+                          ? focusRingSide(
+                              Theme.of(context).colorScheme,
+                              standsOff: true,
+                            )
+                          : BorderSide.none,
+                    ),
+                  ),
+                  child: GlassControlView(painter: _painter, size: size),
+                ),
               ),
             ),
           ),
@@ -545,6 +567,9 @@ class _GlassCheckboxState extends State<GlassCheckbox> {
     widget.circle ? 50 : 30,
     widget.color,
   );
+  bool _focused = false;
+
+  bool get _enabled => widget.onChanged != null;
 
   @override
   void didUpdateWidget(GlassCheckbox oldWidget) {
@@ -554,6 +579,7 @@ class _GlassCheckboxState extends State<GlassCheckbox> {
       ..radius = widget.circle ? 50 : 30
       ..color = widget.color
       ..on = widget.value
+      ..pressed = _enabled && _painter.pressed
       ..wake();
   }
 
@@ -564,7 +590,7 @@ class _GlassCheckboxState extends State<GlassCheckbox> {
   }
 
   void _press(bool down) {
-    if (widget.onChanged == null) {
+    if (!_enabled) {
       return;
     }
     _painter
@@ -572,25 +598,57 @@ class _GlassCheckboxState extends State<GlassCheckbox> {
       ..wake();
   }
 
+  void _flip() {
+    _press(false);
+    widget.onChanged?.call(!widget.value);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final enabled = widget.onChanged != null;
     return Semantics(
       checked: widget.value,
-      enabled: enabled,
-      child: GestureDetector(
-        onTapDown: (_) => _press(true),
-        onTapUp: (_) => _press(false),
-        onTapCancel: () => _press(false),
-        onTap: enabled ? () => widget.onChanged!(!widget.value) : null,
-        child: SizedBox.square(
-          dimension: kMinInteractiveDimension,
-          child: Center(
-            child: Opacity(
-              opacity: enabled ? 1 : 0.4,
-              child: GlassControlView(
-                painter: _painter,
-                size: Size.square(widget.box),
+      enabled: _enabled,
+      onTap: _enabled ? _flip : null,
+      child: FocusableActionDetector(
+        enabled: _enabled,
+        mouseCursor: _enabled ? SystemMouseCursors.click : MouseCursor.defer,
+        onShowFocusHighlight: (value) => setState(() => _focused = value),
+        actions: {
+          ActivateIntent: CallbackAction<ActivateIntent>(
+            onInvoke: (_) => _flip(),
+          ),
+        },
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          excludeFromSemantics: true,
+          onTapDown: _enabled ? (_) => _press(true) : null,
+          onTapCancel: _enabled ? () => _press(false) : null,
+          onTap: _enabled ? _flip : null,
+          child: SizedBox.square(
+            dimension: kMinInteractiveDimension,
+            child: Center(
+              child: Opacity(
+                opacity: _enabled ? 1 : 0.4,
+                child: DecoratedBox(
+                  position: DecorationPosition.foreground,
+                  decoration: ShapeDecoration(
+                    shape:
+                        AppShape.all(
+                          widget.box * (widget.circle ? 0.5 : 0.3),
+                        ).copyWith(
+                          side: _focused
+                              ? focusRingSide(
+                                  Theme.of(context).colorScheme,
+                                  standsOff: true,
+                                )
+                              : BorderSide.none,
+                        ),
+                  ),
+                  child: GlassControlView(
+                    painter: _painter,
+                    size: Size.square(widget.box),
+                  ),
+                ),
               ),
             ),
           ),
@@ -612,12 +670,14 @@ class GlassSlider extends StatefulWidget {
     this.max = 1,
     this.divisions,
     this.onChangeEnd,
+    this.semanticLabel,
     this.trackHeight = 12,
   });
 
   final double value;
   final ValueChanged<double>? onChanged;
   final ValueChanged<double>? onChangeEnd;
+  final String? semanticLabel;
   final Color color;
   final double min;
   final double max;
@@ -735,6 +795,12 @@ class _GlassSliderState extends State<GlassSlider> {
   double? _startX;
   double _startFraction = 0;
   double? _last;
+  bool _focused = false;
+
+  bool get _enabled => widget.onChanged != null && widget.max > widget.min;
+
+  double get _step =>
+      (widget.divisions ?? 0) > 0 ? 1 / widget.divisions! : 0.05;
 
   double get _fraction => widget.max > widget.min
       ? ((widget.value - widget.min) / (widget.max - widget.min)).clamp(
@@ -746,6 +812,11 @@ class _GlassSliderState extends State<GlassSlider> {
   @override
   void didUpdateWidget(GlassSlider oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (!_enabled) {
+      _startX = null;
+      _last = null;
+      _painter.pressed = false;
+    }
     _painter
       ..trackHeight = widget.trackHeight
       ..color = widget.color
@@ -774,22 +845,21 @@ class _GlassSliderState extends State<GlassSlider> {
   }
 
   void _set(double fraction) {
+    if (!_enabled) {
+      return;
+    }
     final next = _valueAt(fraction);
-    _last = next;
-    if (next != widget.value) {
-      widget.onChanged?.call(next);
+    if (next != (_last ?? widget.value)) {
+      _last = next;
+      widget.onChanged!(next);
     }
   }
 
   void _down(double x) {
     _painter.pressed = true;
-    var start = _fraction;
-    if (!_painter.nearThumb(x)) {
-      start = x / _painter.width;
-      _set(start);
-    }
     _startX = x;
-    _startFraction = start;
+    _startFraction = _painter.nearThumb(x) ? _fraction : x / _painter.width;
+    _last = null;
     _painter.wake();
   }
 
@@ -805,49 +875,138 @@ class _GlassSliderState extends State<GlassSlider> {
     if (_startX == null) {
       return;
     }
+    final last = _last;
+    _cancel();
+    if (_enabled) {
+      widget.onChangeEnd?.call(last ?? widget.value);
+    }
+  }
+
+  void _cancel() {
     _startX = null;
+    _last = null;
     _painter
       ..pressed = false
       ..wake();
-    widget.onChangeEnd?.call(_last ?? widget.value);
-    _last = null;
+  }
+
+  void _adjust(double fraction) {
+    if (!_enabled) {
+      return;
+    }
+    final next = _valueAt(fraction);
+    if (next != widget.value) {
+      widget.onChanged!(next);
+      widget.onChangeEnd?.call(next);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final height = _SliderPainter._rest.height * _painter.unit + 8;
     return Semantics(
+      label: widget.semanticLabel,
       slider: true,
       value: widget.value.toStringAsFixed(2),
-      enabled: widget.onChanged != null,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          _painter.width = constraints.maxWidth.isFinite
-              ? constraints.maxWidth
-              : 200;
-          final enabled = widget.onChanged != null;
-          return GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTapDown: enabled ? (d) => _down(d.localPosition.dx) : null,
-            onTapUp: enabled ? (_) => _up() : null,
-            onHorizontalDragStart: enabled
-                ? (d) {
-                    if (_startX == null) {
-                      _down(d.localPosition.dx);
-                    }
-                  }
-                : null,
-            onHorizontalDragUpdate: enabled
-                ? (d) => _move(d.localPosition.dx)
-                : null,
-            onHorizontalDragEnd: enabled ? (_) => _up() : null,
-            onHorizontalDragCancel: enabled ? _up : null,
-            child: GlassControlView(
-              painter: _painter,
-              size: Size(_painter.width, height),
-            ),
-          );
-        },
+      increasedValue: _enabled
+          ? _valueAt(_fraction + _step).toStringAsFixed(2)
+          : null,
+      decreasedValue: _enabled
+          ? _valueAt(_fraction - _step).toStringAsFixed(2)
+          : null,
+      enabled: _enabled,
+      onIncrease: _enabled ? () => _adjust(_fraction + _step) : null,
+      onDecrease: _enabled ? () => _adjust(_fraction - _step) : null,
+      child: CallbackShortcuts(
+        bindings: _enabled
+            ? {
+                const SingleActivator(LogicalKeyboardKey.arrowLeft): () =>
+                    _adjust(
+                      _fraction +
+                          (Directionality.of(context) == TextDirection.rtl
+                              ? _step
+                              : -_step),
+                    ),
+                const SingleActivator(LogicalKeyboardKey.arrowRight): () =>
+                    _adjust(
+                      _fraction +
+                          (Directionality.of(context) == TextDirection.rtl
+                              ? -_step
+                              : _step),
+                    ),
+                if (MediaQuery.navigationModeOf(context) !=
+                    NavigationMode.directional) ...{
+                  const SingleActivator(LogicalKeyboardKey.arrowUp): () =>
+                      _adjust(_fraction + _step),
+                  const SingleActivator(LogicalKeyboardKey.arrowDown): () =>
+                      _adjust(_fraction - _step),
+                },
+                const SingleActivator(LogicalKeyboardKey.home): () =>
+                    _adjust(0),
+                const SingleActivator(LogicalKeyboardKey.end): () => _adjust(1),
+                const SingleActivator(LogicalKeyboardKey.pageUp): () =>
+                    _adjust(_fraction + math.max(_step, 0.1)),
+                const SingleActivator(LogicalKeyboardKey.pageDown): () =>
+                    _adjust(_fraction - math.max(_step, 0.1)),
+              }
+            : const {},
+        child: FocusableActionDetector(
+          enabled: _enabled,
+          mouseCursor: _enabled ? SystemMouseCursors.grab : MouseCursor.defer,
+          onShowFocusHighlight: (value) => setState(() => _focused = value),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              _painter.width = constraints.maxWidth.isFinite
+                  ? constraints.maxWidth
+                  : 200;
+              return GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                excludeFromSemantics: true,
+                dragStartBehavior: DragStartBehavior.down,
+                onTapDown: _enabled ? (d) => _down(d.localPosition.dx) : null,
+                onTapUp: _enabled
+                    ? (_) {
+                        _set(_startFraction);
+                        _up();
+                      }
+                    : null,
+                onTapCancel: _enabled ? _cancel : null,
+                onHorizontalDragStart: _enabled
+                    ? (d) {
+                        _down(d.localPosition.dx);
+                        _set(_startFraction);
+                      }
+                    : null,
+                onHorizontalDragUpdate: _enabled
+                    ? (d) => _move(d.localPosition.dx)
+                    : null,
+                onHorizontalDragEnd: _enabled ? (_) => _up() : null,
+                onHorizontalDragCancel: _enabled ? _cancel : null,
+                child: Listener(
+                  // Flutter reports cancellation of an accepted drag as onEnd.
+                  onPointerCancel: _enabled ? (_) => _cancel() : null,
+                  child: DecoratedBox(
+                    position: DecorationPosition.foreground,
+                    decoration: ShapeDecoration(
+                      shape: AppShape.full.copyWith(
+                        side: _focused
+                            ? focusRingSide(
+                                Theme.of(context).colorScheme,
+                                standsOff: true,
+                              )
+                            : BorderSide.none,
+                      ),
+                    ),
+                    child: GlassControlView(
+                      painter: _painter,
+                      size: Size(_painter.width, height),
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
       ),
     );
   }

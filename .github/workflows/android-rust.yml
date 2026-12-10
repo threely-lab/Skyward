@@ -326,6 +326,7 @@ jobs:
             test/widgets/form_sheet_test.dart \
             test/widgets/sheet_theme_test.dart \
             test/widgets/liquid_glass_test.dart \
+            test/views/theme_test.dart \
             test/widgets/common_dialog_test.dart \
             test/providers/common_action_test.dart \
             test/providers/update_test.dart \
@@ -341,7 +342,7 @@ jobs:
             test/lint/ui_layering_test.dart \
             --reporter expanded
 
-      - name: Verify overlapping liquid glass with Impeller
+      - name: Verify liquid glass rendering and controls with Impeller
         env:
           LIQUID_GLASS_SCREENSHOT_DIR: ${{ runner.temp }}/update-sheet-screenshots/glass
         run: |
@@ -352,7 +353,6 @@ jobs:
           dart format --output=none --set-exit-if-changed lib/manager/theme_manager.dart lib/ui/liquid_glass/engine.dart lib/ui/liquid_glass/lens.dart lib/ui/liquid_glass/liquid_glass.dart test/widgets/liquid_glass_test.dart test/widgets/common_dialog_test.dart
           flutter analyze --no-fatal-infos lib/manager/theme_manager.dart lib/ui/liquid_glass/engine.dart lib/ui/liquid_glass/lens.dart lib/ui/liquid_glass/liquid_glass.dart test/widgets/liquid_glass_test.dart test/widgets/common_dialog_test.dart
           flutter test --enable-impeller test/widgets/liquid_glass_test.dart \
-            --plain-name='overlapping panes retain their own tint while scrolling' \
             --reporter expanded
           test -s "$LIQUID_GLASS_SCREENSHOT_DIR/overlapping-rest.png"
           test -s "$LIQUID_GLASS_SCREENSHOT_DIR/overlapping-scrolled.png"

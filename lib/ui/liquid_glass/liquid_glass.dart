@@ -5,10 +5,13 @@ library;
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:skyward/ui/shape.dart';
+import 'package:skyward/ui/surface.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/gestures.dart' show kPrimaryButton;
+import 'package:flutter/gestures.dart' show DragStartBehavior, kPrimaryButton;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 part 'control.dart';
