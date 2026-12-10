@@ -12,9 +12,25 @@
     --radius: 16px; --shadow: 0 1px 2px rgba(20,30,50,.05), 0 8px 24px rgba(20,30,50,.04);
   }
   * { box-sizing: border-box; }
+  html, body { max-width: 100%; overflow-x: hidden; }
   body { margin: 0; background: var(--bg); color: var(--ink);
-         font: 14px/1.5 system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; }
-  .wrap { max-width: 1080px; margin: 0 auto; padding: 24px 28px 60px; }
+         font: 14px/1.5 system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+         overflow-wrap: anywhere; word-break: break-word; }
+  .wrap { width: 100%; max-width: 1080px; margin: 0 auto; padding: 24px 28px 60px; }
+  #subUrl { display: block; margin-top: 6px; font-size: 11px; word-break: break-all; }
+  #subInput { flex: 1 1 100%; min-width: 0; width: 100%; }
+  table { display: block; width: 100%; overflow-x: auto; white-space: nowrap; }
+  @media (max-width: 560px) {
+    .wrap { padding: 14px 14px 40px; }
+    header { gap: 10px; margin-bottom: 14px; }
+    h1 { font-size: 18px; }
+    .card { padding: 14px; border-radius: 12px; margin-bottom: 14px; }
+    .row { gap: 8px; }
+    button, select, input { padding: 6px 10px; font-size: 13px; }
+    .modes { gap: 6px; }
+    .node { flex-wrap: wrap; }
+    .node .name { flex: 1 1 100%; }
+  }
   header { display: flex; align-items: center; gap: 16px; margin-bottom: 22px; flex-wrap: wrap; }
   h1 { font-size: 22px; margin: 0; letter-spacing: .02em; }
   .badge { padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
@@ -71,7 +87,7 @@
   <div class="card">
     <h2>订阅 <span id="subUrl" class="muted"></span></h2>
     <div class="row">
-      <input id="subInput" style="flex:1;min-width:260px" placeholder="https://... 或 clash://install-config?url=...">
+      <input id="subInput" placeholder="https://... 或 clash://install-config?url=...">
       <button id="subImport" class="primary">导入并应用</button>
       <button id="subRefresh">更新订阅</button>
     </div>
@@ -143,7 +159,7 @@
       </div>
     </div>
   </div>
-  <div class="foot">通过飞牛统一网关访问 · 数据来自本机 mihomo 控制器</div>
+  <div class="foot">通过飞牛统一网关访问 · 分流仅对指向 127.0.0.1:7892 的流量生效</div>
 </div>
 
 <script>
