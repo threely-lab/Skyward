@@ -59,13 +59,9 @@ class DashboardCard extends StatelessWidget {
     return Semantics(
       container: true,
       label: semanticLabel,
-      child: Container(
+      child: _CardSurface(
+        shape: shape,
         clipBehavior: clipBehavior,
-        decoration: ShapeDecoration(
-          color: DashboardColors.of(context).card,
-          shape: shape,
-          shadows: DashboardShadows.e1(context),
-        ),
         child: Material(
           type: MaterialType.transparency,
           child: onTap == null
@@ -80,6 +76,49 @@ class DashboardCard extends StatelessWidget {
                 ),
         ),
       ),
+    );
+  }
+}
+
+/// On Liquid Glass at full quality the card is glass-card.tsx's frosted
+/// glass; the dashboard has few cards, unlike a scrolling list.
+class _CardSurface extends StatelessWidget {
+  const _CardSurface({
+    required this.shape,
+    required this.clipBehavior,
+    required this.child,
+  });
+
+  final RoundedSuperellipseBorder shape;
+  final Clip clipBehavior;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (LiquidGlassScope.of(context) &&
+        LiquidGlassScope.qualityOf(context) == LiquidGlassQuality.ultra) {
+      final clipped = clipBehavior == Clip.none
+          ? child
+          : ClipRSuperellipse(
+              borderRadius: shape.borderRadius.resolve(TextDirection.ltr),
+              clipBehavior: clipBehavior,
+              child: child,
+            );
+      return LiquidGlass(
+        style: LiquidGlassStyle.card(Theme.of(context).colorScheme),
+        borderRadius: shape.borderRadius.resolve(TextDirection.ltr),
+        shadows: DashboardShadows.e1(context),
+        child: clipped,
+      );
+    }
+    return Container(
+      clipBehavior: clipBehavior,
+      decoration: ShapeDecoration(
+        color: DashboardColors.of(context).card,
+        shape: shape,
+        shadows: DashboardShadows.e1(context),
+      ),
+      child: child,
     );
   }
 }

@@ -454,7 +454,7 @@ class CommonScaffoldState extends State<CommonScaffold>
         top: false,
         right: false,
         child: GooSurface(
-          glass: glass ? LiquidGlassStyle.pill(colorScheme) : null,
+          glass: glass ? LiquidGlassStyle.input(colorScheme) : null,
           color: SurfaceLevel.floatingOf(colorScheme).colorOf(colorScheme),
           shadows: glass
               ? dockGlassShadows(colorScheme)
