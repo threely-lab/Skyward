@@ -936,8 +936,6 @@ void main() {
     testWidgets('a screen reader adjusts a slider and commits the setting', (
       tester,
     ) async {
-      final semantics = tester.ensureSemantics();
-      addTearDown(semantics.dispose);
       var value = 15.0;
       final ends = <double>[];
       await pumpGlass(
@@ -979,8 +977,6 @@ void main() {
       testWidgets(
         'a screen reader toggles a glass ${checkbox ? 'checkbox' : 'switch'}',
         (tester) async {
-          final semantics = tester.ensureSemantics();
-          addTearDown(semantics.dispose);
           var value = false;
           await pumpGlass(
             tester,
@@ -1010,8 +1006,6 @@ void main() {
     testWidgets(
       'disabled glass controls expose no change actions or tab stops',
       (tester) async {
-        final semantics = tester.ensureSemantics();
-        addTearDown(semantics.dispose);
         final changes = <double>[];
         await pumpGlass(
           tester,
