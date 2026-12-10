@@ -296,13 +296,11 @@ class _PaintScope {
   }
 
   static LiquidGlassQuality hostQuality = LiquidGlassQuality.ultra;
-  static BackdropKey? hostKey;
 
   final double devicePixelRatio;
   final Size viewport;
 
   LiquidGlassQuality get quality => hostQuality;
-  BackdropKey? get backdropKey => hostKey;
 }
 
 class _Slot {
@@ -522,9 +520,11 @@ class LiquidGlassPane {
     final clip = slot.clip.layer ??= ClipRectLayer();
     clip.clipRect = frame.canvas.shift(rect.topLeft);
     final backdrop = slot.backdrop.layer ??= BackdropFilterLayer();
+    // Each lens has a distinct shader, and its padded canvas can overlap nearby
+    // panes, so these backdrop filters cannot share a key.
     backdrop
       ..filter = filter
-      ..backdropKey = scope.backdropKey;
+      ..backdropKey = null;
     context.pushLayer(
       clip,
       (context, offset) => context.addLayer(backdrop),

@@ -626,10 +626,10 @@ the kit wrote them; what Flutter required is listed in the NOTICE.
   `CommonSwitch`, `CommonCheckBox` and `CommonSlider` become the kit's `GlassSwitch`, `GlassCheckbox` and `GlassSlider`.
   Styles are the kit's presets: `regular` is GlassButton, `menu`/`alert`/`pill` its surface glass (glass-popup.tsx),
   `input` GlassInput, `card` GlassCard, `lens` the sliding lens.
-- A pane is a `BackdropFilterLayer` whose filter is `ImageFilter.shader`, clipped to the glass and its shadow. Every pane
-  shares the `BackdropKey` that `LiquidGlassHost` holds, so the page is read once a frame however many panes there are,
-  and glass never reads glass. Frosted glass composes `ImageFilter.blur` ahead of the shader. A control filters only its
-  own layer with an `ImageFilterLayer`, so it reads no backdrop at all.
+- A pane is a `BackdropFilterLayer` whose filter is `ImageFilter.shader`, clipped to the glass and its shadow. Each lens
+  uses its own backdrop filter: the shader varies per pane and padded paint bounds can overlap, where a shared
+  `BackdropKey` would suppress one filter. Frosted glass composes `ImageFilter.blur` ahead of the shader; later panes read
+  the scene as painted so far. A control filters only its own layer with an `ImageFilterLayer`, so it reads no backdrop.
 - Each pane and control keeps one `FragmentShader`; `GlassShaderSlot` writes a uniform only when it changes and rebuilds
   the `ImageFilter` only then, and `GlassPrograms` loads each program once for the app. `GlassClock` runs one frame
   callback while any spring moves and stops at rest; reduced motion (`MediaQuery.disableAnimations`) snaps every spring.

@@ -43,19 +43,13 @@ class LiquidGlassScope extends InheritedWidget {
       enabled != oldWidget.enabled || quality != oldWidget.quality;
 }
 
-/// Shares one picture of the page between every pane under it, so the glass
-/// reads the backdrop once a frame however many panes there are.
+/// Supplies the quality used by liquid-glass panes below it.
 class LiquidGlassHost extends StatefulWidget {
-  const LiquidGlassHost({
-    super.key,
-    required this.enabled,
-    required this.child,
-  });
+  const LiquidGlassHost({super.key, required this.child});
 
-  final bool enabled;
   final Widget child;
 
-  /// How much of the glass the host under which panes paint draws.
+  /// The quality used when liquid-glass panes paint.
   static LiquidGlassQuality get quality => _PaintScope.hostQuality;
 
   @override
@@ -63,21 +57,10 @@ class LiquidGlassHost extends StatefulWidget {
 }
 
 class _LiquidGlassHostState extends State<LiquidGlassHost> {
-  final _key = BackdropKey();
-
   @override
   Widget build(BuildContext context) {
     _PaintScope.hostQuality = LiquidGlassScope.qualityOf(context);
-    _PaintScope.hostKey = widget.enabled ? _key : null;
     return widget.child;
-  }
-
-  @override
-  void dispose() {
-    if (_PaintScope.hostKey == _key) {
-      _PaintScope.hostKey = null;
-    }
-    super.dispose();
   }
 }
 

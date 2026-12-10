@@ -1,7 +1,11 @@
+import 'dart:async';
+import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:skyward/ui/ui.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -379,12 +383,134 @@ void main() {
             child: LiquidGlassScope(
               enabled: true,
               child: LiquidGlassHost(
-                enabled: true,
                 child: Scaffold(body: Center(child: child)),
               ),
             ),
           ),
         );
+
+    testWidgets('overlapping panes retain their own tint while scrolling', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(400, 600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.runAsync(() async {
+        if (!GlassPrograms.ready) {
+          final loaded = Completer<void>();
+          GlassPrograms.request(loaded.complete);
+          await loaded.future;
+        }
+      });
+      expect(GlassPrograms.ready, isTrue);
+      await pumpGlass(
+        tester,
+        const SizedBox(
+          key: ValueKey('glass-viewport'),
+          width: 320,
+          height: 260,
+          child: ColoredBox(
+            color: Colors.white,
+            child: SingleChildScrollView(
+              child: SizedBox(
+                height: 520,
+                child: Stack(
+                  children: [
+                    Positioned(
+                      left: 32,
+                      top: 80,
+                      width: 180,
+                      height: 120,
+                      child: LiquidGlass(
+                        key: ValueKey('red-pane'),
+                        style: LiquidGlassStyle(
+                          surface: Colors.white,
+                          dark: false,
+                          tinted: Colors.red,
+                          light: 0,
+                          shadow: 0,
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      left: 80,
+                      top: 148,
+                      width: 180,
+                      height: 120,
+                      child: LiquidGlass(
+                        key: ValueKey('blue-pane'),
+                        style: LiquidGlassStyle(
+                          surface: Colors.white,
+                          dark: false,
+                          tinted: Colors.blue,
+                          light: 0,
+                          shadow: 0,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      Future<void> verify(String name) async {
+        final viewport = tester.getRect(
+          find.byKey(const ValueKey('glass-viewport')),
+        );
+        final red = tester.getRect(find.byKey(const ValueKey('red-pane')));
+        final blue = tester.getRect(find.byKey(const ValueKey('blue-pane')));
+        final layer =
+            tester.binding.renderViews.first.debugLayer! as OffsetLayer;
+        await tester.runAsync(() async {
+          final image = await layer.toImage(viewport);
+          try {
+            final bytes = (await image.toByteData())!;
+            Color colorAt(Offset point) {
+              final local = point - viewport.topLeft;
+              final index =
+                  (local.dy.floor() * image.width + local.dx.floor()) * 4;
+              return Color.fromARGB(
+                bytes.getUint8(index + 3),
+                bytes.getUint8(index),
+                bytes.getUint8(index + 1),
+                bytes.getUint8(index + 2),
+              );
+            }
+
+            final directory =
+                Platform.environment['LIQUID_GLASS_SCREENSHOT_DIR'];
+            if (directory != null) {
+              await Directory(directory).create(recursive: true);
+              final png = (await image.toByteData(
+                format: ui.ImageByteFormat.png,
+              ))!;
+              await File(
+                '$directory/overlapping-$name.png',
+              ).writeAsBytes(png.buffer.asUint8List());
+            }
+            final first = colorAt(red.topLeft + const Offset(24, 24));
+            final overlap = colorAt(red.intersect(blue).center);
+            expect(first.r, greaterThan(first.b + 0.4));
+            expect(overlap.b, greaterThan(overlap.r + 0.4));
+          } finally {
+            image.dispose();
+          }
+        });
+      }
+
+      await verify('rest');
+      await tester.drag(
+        find.byType(SingleChildScrollView),
+        const Offset(0, -64),
+      );
+      await tester.pumpAndSettle();
+      await verify('scrolled');
+      expect(tester.takeException(), isNull);
+    }, skip: !ui.ImageFilter.isShaderFilterSupported);
 
     testWidgets('a pressed pane animates and then leaves the frame idle', (
       tester,

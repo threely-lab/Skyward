@@ -199,7 +199,7 @@ void main() {
       MaterialApp(
         builder: (_, child) => LiquidGlassScope(
           enabled: true,
-          child: LiquidGlassHost(enabled: true, child: child!),
+          child: LiquidGlassHost(child: child!),
         ),
         home: Scaffold(
           body: Builder(
