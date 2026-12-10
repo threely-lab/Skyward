@@ -615,8 +615,8 @@ port of bilalgursen/liquid-glass@476bd84 (MIT, `third_party/liquid-glass/NOTICE`
 the kit's lens shader and `control.frag` its controls shader, with the kit's constants, springs and light. Keep them as
 the kit wrote them; what Flutter required is listed in the NOTICE.
 
-- With glass on, the bar's buttons (`LiquidGlass.buttonStyle`), the dock and its lens, a `GooSurface` (each pill is its
-  own pane), popup menus, alerts, the dashboard's start button and, at `ultra`, the dashboard cards are lens panes;
+- With glass on, the bar's buttons (`LiquidGlass.buttonStyle`), the dock and its lens, a `GooSurface` (its pills drawn
+  as one body by one pane, up to five a pane, each melted into the one before by the kit's `melt()`), popup menus, alerts, the dashboard's start button and, at `ultra`, the dashboard cards are lens panes;
   `CommonSwitch`, `CommonCheckBox` and `CommonSlider` become the kit's `GlassSwitch`, `GlassCheckbox` and `GlassSlider`.
   Styles are the kit's presets: `regular` is GlassButton, `menu`/`alert`/`pill` its surface glass (glass-popup.tsx),
   `input` GlassInput, `card` GlassCard, `lens` the sliding lens.
@@ -630,8 +630,20 @@ the kit wrote them; what Flutter required is listed in the NOTICE.
 - `standard` drops the colour split and the rim's mirror, which costs most of the lens shader's taps.
 - `ImageFilter.shader` exists only on Impeller. Elsewhere (Skia, `flutter test`) a pane draws the kit's CSS look, a
   backdrop blur under the tint and its line, and a control a plain frosted thumb.
-- Known gaps against the kit: no melting between neighbouring glass, no droplets, no cursor light or pull; a pane
-  is a rounded box, so the start button's cookie is clipped from one; a pane under an offscreen ancestor maps its
+- The kit's motion (`motion.dart`): a held pointer lights a pane where it is and the light follows it, the rim leaning
+  towards it as the kit's cursor light does, then eases back and fades (`GlassTouchLight`, every pane unless
+  `touchLight: false`); a pane with `pull: true` (buttons, button groups, the start button) follows the pointer
+  through PULL's rubber band, stretches and swings back (`GlassPullState`), and the switch thumb stretches with its
+  speed and wobbles back on SPRINGS.hoverX/hoverY. The held pointer is read in `handleEvent`, so no gesture competes.
+- Merging, on `ultra` only: buttons with `merge: true` melt into each other within COHESION's reach on the same route
+  (`GlassMerge`; each canvas draws its side of the bridge, `uNear*` with `uNearShape.w` saying whose); a popup melts
+  into its anchor by GOOEY's neck until it is a tenth open; the dock's lifted lens and the switch's thumb leave a
+  droplet behind as they travel (`GlassTrail`, dropletOut/dropletIn) that thins, lets go and melts back in. The start
+  button's glass is the cookie-9 (`LiquidGlassCookie`, a distance field of a scalloped circle) while running.
+- Every frame's uniforms are written into a buffer the slot keeps (`GlassShaderSlot.scratch`); a resting held pointer
+  leaves the frame loop idle.
+- Known gaps against the kit: neighbours that melt share this glass's look across the bridge instead of blending
+  theirs; no budding row of droplets (BUD) or GlassSearch layers; a pane under an offscreen ancestor maps its
   backdrop by the heuristic in `origin()` of the shaders.
 
 ## Popup Motion

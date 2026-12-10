@@ -11,6 +11,10 @@ Ported:
   SPRINGS of engine.ts, the lens geometry of glass-layer.tsx, the press
   physics of controls/glass/physics.ts and the tokens of
   controls/glass/tokens.ts, in lib/ui/liquid_glass/.
+- COHESION (the smooth union melt() of the glass and its neighbours, after
+  Liquid Glass Studio, MIT), droplets, GOOEY's neck, PULL and the cursor
+  light's lean (uLightDir, uLightMix) with the light following a held
+  pointer, from engine.ts, in lib/ui/liquid_glass/motion.dart.
 - The Switch, Checkbox and RangeSlider controls, and the glass values of
   GlassButton, GlassCard, GlassInput, GlassDialog, GlassToast and the popup
   surfaces.
@@ -22,8 +26,12 @@ Changed for Flutter, constants and expressions otherwise as written:
   ahead of the shader instead of 32 mip taps.
 - textureLod becomes a four-tap box a mip texel apart; fwidth() becomes one
   device pixel; GLES flips y.
-- Left out: glass melting into neighbouring glass (COHESION), droplets and
-  blobs, the frost picture pass, the front texture (Flutter paints the
-  content above the glass), the cursor light and the pull of a held button.
+- The shader's uniform arrays (uNear[4], uDrops[4]) are unrolled into four
+  named uniforms each; a neighbour shares this glass's look across the
+  bridge. The control shader gathers its rounded box into boxD() and melts
+  one droplet into it. uCookie (a scalloped circle) is Skyward's own.
+- Left out: blobs with a glass of their own, BUD's budding rows, the frost
+  picture pass and the front texture (Flutter paints the content above the
+  glass).
 - Where Impeller's shader filters are missing (Skia, tests), panes draw the
   kit's CSS look: a backdrop blur, the tint and the line.
