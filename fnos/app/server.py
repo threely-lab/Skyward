@@ -164,7 +164,7 @@ def save_config_text(text):
     config = yaml.safe_load(text)
     if not isinstance(config, dict):
         raise ValueError("配置不是有效的 Clash YAML")
-    return save_and_reload(config, current_subscription())
+    return save_and_reload(prepare_config(config), current_subscription())
 
 
 def check_ip(use_proxy):
@@ -258,13 +258,24 @@ class Handler(SimpleHTTPRequestHandler):
             except (OSError, ValueError, yaml.YAMLError, UnicodeError) as error:
                 return self.send_json(400, json.dumps({"error": str(error)}).encode())
             return self.send_json(status, body, content_type)
-        if path in (PREFIX + "/api/subscription", PREFIX + "/api/import"):
+        if path in (
+            PREFIX + "/api/subscription",
+            PREFIX + "/api/subscription/refresh",
+            PREFIX + "/api/import",
+        ):
             if not self.is_admin():
                 return self.send_json(403, json.dumps({"error": "admin only"}).encode())
             try:
-                if path.endswith("/subscription"):
+                if path.endswith("/refresh"):
+                    raw = current_subscription()
+                    if not raw:
+                        raise ValueError("尚未设置订阅链接")
+                elif path.endswith("/subscription"):
                     payload = json.loads(self.body_bytes() or b"{}")
                     raw = payload.get("url", "")
+                else:
+                    raw = ""
+                if raw:
                     status, body, content_type = save_and_reload(
                         prepare_config(load_subscription(raw)), raw
                     )

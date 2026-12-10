@@ -73,6 +73,7 @@
     <div class="row">
       <input id="subInput" style="flex:1;min-width:260px" placeholder="https://... 或 clash://install-config?url=...">
       <button id="subImport" class="primary">导入并应用</button>
+      <button id="subRefresh">更新订阅</button>
     </div>
     <div class="muted" style="margin-top:8px;font-size:12px">
       独立使用：填入你自己的订阅链接即可，不依赖本机已有的 mihomo 配置。
@@ -279,6 +280,17 @@ $('subImport').addEventListener('click', async () => {
     $('error').textContent = '订阅已应用';
     refresh();
   } catch (err) { $('error').textContent = '订阅导入失败：' + err.message; }
+});
+
+$('subRefresh').addEventListener('click', async () => {
+  $('error').textContent = '正在更新订阅…';
+  try {
+    const r = await fetch(BASE + '/api/subscription/refresh', { method: 'POST' });
+    const text = await r.text();
+    if (!r.ok) throw new Error(text || ('HTTP ' + r.status));
+    $('error').textContent = '订阅已更新';
+    refresh();
+  } catch (err) { $('error').textContent = '更新失败：' + err.message; }
 });
 
 $('import').addEventListener('click', async () => {

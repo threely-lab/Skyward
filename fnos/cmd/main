@@ -37,9 +37,10 @@ core_running() {
 web_running() { alive "$(read_pid "$WEB_PID")"; }
 
 start_core() {
-  if core_running; then
-    core_pids | head -n 1 > "$CORE_PID"
-    return 0
+  # 升级或重复 start 可能留下旧进程；一律清理后用当前配置重新启动。
+  if [ -n "$(core_pids)" ]; then
+    log_msg "清理已有的内核进程后重新启动"
+    stop_core
   fi
   if [ ! -x "$CORE" ]; then
     echo "内核文件缺失：$CORE" > "$USER_MSG"

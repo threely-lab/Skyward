@@ -96,7 +96,8 @@ curl -x http://127.0.0.1:7892 https://www.google.com -I
    export http_proxy=http://127.0.0.1:7892
    ```
    OpenClaw / OpenCode 这类直接安装的工具，可以写进 `~/.config/environment.d/` 后重启对应服务
-4. 「自检与维护」里可以直接编辑/导出/恢复 YAML，查看内核日志，并对比直连与代理出口 IP、检查 WebRTC 本地地址
+4. 「订阅」里的「更新订阅」按钮会按已保存的链接重新拉取并应用，不用重新粘贴
+5. 「自检与维护」里可以直接编辑/导出/恢复 YAML，查看内核日志，并对比直连与代理出口 IP、检查 WebRTC 本地地址。保存编辑或恢复配置时同样会强制收敛到 7892 / 19092，避免端口冲突
 
 面板上的「从本机 mihomo 导入」只是可选的快捷入口，读取 `/home/liyang/.config/mihomo/config.yaml` 并改写端口；不用它也能完整工作。两个导入接口都要求网关转发的 `X-Trim-Isadmin: true`，仅管理员可用。
 
