@@ -549,6 +549,35 @@ class _RenderPopupMorph extends RenderProxyBox {
 
   late final _pane = LiquidGlassPane(this);
 
+  /// The gooey popup's neck (GOOEY): the surface swells out of its anchor as
+  /// one body of glass and holds on to it by a neck that thins and lets go
+  /// once it is [GlassGooey.detachAt] open. On ultra glass only.
+  static List<LiquidGlassNear> _neck(
+    Rect anchor,
+    Offset offset,
+    double progress,
+  ) {
+    if (LiquidGlassHost.quality != LiquidGlassQuality.ultra || anchor.isEmpty) {
+      return const [];
+    }
+    final neck = GlassGooey.neck(progress);
+    if (neck <= 0.01) {
+      return const [];
+    }
+    final rect = Rect.fromCenter(
+      center: anchor.center + offset,
+      width: anchor.width * neck,
+      height: anchor.height * neck,
+    );
+    return [
+      LiquidGlassNear(
+        rect: rect,
+        radius: rect.shortestSide / 2,
+        softness: GlassGooey.neckSoftness * neck,
+      ),
+    ];
+  }
+
   Animation<double> grow;
   Animation<double> moveX;
   Animation<double> moveY;
@@ -837,6 +866,7 @@ class _RenderPopupMorph extends RenderProxyBox {
           settled,
         ).copyWith(blur: glass.to.blur),
         rim: rim,
+        nears: _neck(from, offset, progress),
       );
     }
     final canvas = context.canvas;

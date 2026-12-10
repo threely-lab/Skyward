@@ -117,6 +117,8 @@ class _TonalButtonGroupState extends State<TonalButtonGroup> {
                 builder: (_, pointer, child) => LiquidGlass(
                   style: LiquidGlassStyle.regular(colorScheme),
                   pressed: pointer != null,
+                  pull: true,
+                  merge: true,
                   child: child,
                 ),
                 child: buttons,

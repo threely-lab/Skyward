@@ -255,7 +255,7 @@ class _RenderGooSurface extends RenderProxyBox {
         origin: offset,
         shape: LiquidGlassPills([
           for (final pill in pills) pill.shift(-bounds.topLeft),
-        ]),
+        ], blends: blends),
         style: glass,
         glow: LiquidGlassGlow(
           center:

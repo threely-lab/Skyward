@@ -975,7 +975,14 @@ class _FloatingNavigationBarState extends State<FloatingNavigationBar>
   );
   Offset _glowAt = Offset.zero;
   late final Listenable _barMotion = Listenable.merge([_swell, _stretch]);
+  // A droplet the lifted lens leaves behind as it slides (the kit's
+  // dropletOut and dropletIn springs): it thins into a bridge, lets go, and
+  // melts back in once the lens has landed.
+  final _trail = GlassTrail();
+  final ValueNotifier<double> _trailAt = ValueNotifier(0);
+  bool _trailing = false;
   late final Listenable _motion = Listenable.merge([_lens, _lift, _jelly]);
+  late final Listenable _lensMotion = Listenable.merge([_motion, _trailAt]);
   late final Listenable _hoverMotion = Listenable.merge([_hover, _hoverShow]);
   final List<_Spring> _parallax = [];
   int? _pointer;
@@ -1001,9 +1008,12 @@ class _FloatingNavigationBarState extends State<FloatingNavigationBar>
   @override
   void initState() {
     super.initState();
+    _trail.snap(_lens.value);
+    _trailAt.value = _lens.value;
     _lens
       ..addListener(_wobble)
-      ..addListener(_dropLift);
+      ..addListener(_dropLift)
+      ..addListener(_followTrail);
     _lift.addListener(_dropLift);
     _glow.addListener(_shine);
     _glowSpread.addListener(_shine);
@@ -1038,7 +1048,32 @@ class _FloatingNavigationBarState extends State<FloatingNavigationBar>
     _glowSpread.dispose();
     _touchGlow.dispose();
     _hoverAt.dispose();
+    GlassClock.instance.stop(_stepTrail);
+    _trailAt.dispose();
     super.dispose();
+  }
+
+  void _followTrail() {
+    if (_trailing) {
+      return;
+    }
+    _trailing = true;
+    GlassClock.instance.drive(_stepTrail);
+  }
+
+  bool _stepTrail(double dt) {
+    if (!mounted) {
+      _trailing = false;
+      return false;
+    }
+    final still =
+        MediaQuery.disableAnimationsOf(context) ||
+        LiquidGlassScope.qualityOf(context) != LiquidGlassQuality.ultra ||
+        _lift.value <= 0;
+    final moving = _trail.step(_lens.value, dt, still: still);
+    _trailAt.value = _trail.at;
+    _trailing = moving || (_lens.value - _lens.target).abs() > 1e-3;
+    return _trailing;
   }
 
   void _wobble() {
@@ -1444,9 +1479,18 @@ class _FloatingNavigationBarState extends State<FloatingNavigationBar>
                           ),
                         if (glass && widget.destinations.isNotEmpty)
                           AnimatedBuilder(
-                            animation: _motion,
-                            builder: (_, _) =>
-                                _GlassLens(rect: lensRect(), lift: _lift.value),
+                            animation: _lensMotion,
+                            builder: (_, _) => _GlassLens(
+                              rect: lensRect(),
+                              lift: _lift.value,
+                              behind:
+                                  (_trailAt.value - _lens.value) *
+                                  layout.pitch *
+                                  (Directionality.of(context) ==
+                                          TextDirection.ltr
+                                      ? 1
+                                      : -1),
+                            ),
                           ),
                         items(lensed ? _LensPart.outside : _LensPart.both),
                         if (lensed)
@@ -1562,10 +1606,32 @@ class _Lens extends StatelessWidget {
 /// The clear lens a lifted selection becomes on glass. The destinations stand
 /// on it, as iOS draws them over its lens, so it bends only the bar.
 class _GlassLens extends StatelessWidget {
-  const _GlassLens({required this.rect, required this.lift});
+  const _GlassLens({required this.rect, required this.lift, this.behind = 0});
 
   final Rect rect;
   final double lift;
+
+  /// How far behind the lens its trailing droplet is, in dp along the bar.
+  final double behind;
+
+  /// The droplet: it starts out most of the lens's height across, shrinks as
+  /// it falls behind, and hangs on by a bridge BUD's softness wide.
+  List<LiquidGlassDrop> _drops() {
+    final distance = behind.abs();
+    if (distance < 1 || rect.isEmpty) {
+      return const [];
+    }
+    final h = rect.height;
+    final radius =
+        h / 2 * _lerpDouble(0.62, 0.34, (distance / (h * 3)).clamp(0.0, 1.0));
+    return [
+      LiquidGlassDrop(
+        center: Offset(rect.width / 2 + behind, h / 2),
+        radius: radius,
+        softness: glassBudSoftness * h,
+      ),
+    ];
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1583,6 +1649,8 @@ class _GlassLens extends StatelessWidget {
         child: LiquidGlass(
           style: LiquidGlassStyle.lens(colorScheme).scale(lift),
           shadows: _lensShadows(colorScheme, lift),
+          touchLight: false,
+          drops: _drops(),
         ),
       ),
     );
@@ -2233,3 +2301,5 @@ class _RenderLensTint extends RenderProxyBox {
     canvas.restore();
   }
 }
+
+double _lerpDouble(double a, double b, double t) => a + (b - a) * t;
