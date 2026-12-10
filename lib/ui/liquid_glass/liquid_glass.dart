@@ -11,6 +11,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 
 part 'control.dart';
+part 'glass_controls.dart';
 part 'engine.dart';
 part 'lens.dart';
 part 'style.dart';

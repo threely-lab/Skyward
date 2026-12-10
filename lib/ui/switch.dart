@@ -268,6 +268,14 @@ class _CommonSwitchState extends State<CommonSwitch>
 
   @override
   Widget build(BuildContext context) {
+    if (LiquidGlassScope.of(context)) {
+      return GlassSwitch(
+        value: widget.value,
+        onChanged: widget.onChanged,
+        color: context.colorScheme.primary,
+        semanticLabel: widget.semanticLabel,
+      );
+    }
     final enabled = widget.onChanged != null;
     final size = Size(CommonSwitch.trackWidth + _inset * 2, switch (Theme.of(
       context,
