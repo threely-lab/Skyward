@@ -92,6 +92,7 @@ void main() {
     double topInset = 0,
     Brightness brightness = Brightness.light,
     Locale locale = const Locale('en'),
+    Color seedColor = const Color(0xff3687ed),
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -109,7 +110,7 @@ void main() {
           ? 'UpdatePreview'
           : null,
       colorScheme: seededColorScheme(
-        seedColor: const Color(0xff3687ed),
+        seedColor: seedColor,
         brightness: brightness,
       ),
     ).withAppTypography.withAppShapes;
@@ -175,10 +176,7 @@ void main() {
           expect(tester.takeException(), isNull);
           if (!baseline) {
             final card = tester.getRect(find.byType(UpdateSheet));
-            expect(
-              card.height,
-              closeTo((card.width / 1.42).clamp(0.0, 300), 1),
-            );
+            expect(card.height, closeTo((card.width / 1.2).clamp(0.0, 300), 1));
             final summary = tester.getRect(
               find.byKey(const ValueKey('update-summary')),
             );
@@ -219,7 +217,7 @@ void main() {
         expect(card.height, lessThanOrEqualTo(300));
         expect(find.byType(SheetDragHandle), findsNothing);
         if (!baseline) {
-          expect(card.height, closeTo((card.width / 1.42).clamp(0.0, 300), 1));
+          expect(card.height, closeTo((card.width / 1.2).clamp(0.0, 300), 1));
           final backdrop = tester.widget<Image>(
             find.byKey(const ValueKey('update-backdrop')),
           );
@@ -542,5 +540,49 @@ void main() {
     expect(find.text('当前已是最新版本，无需更新'), findsOneWidget);
     expect(find.text('知道了'), findsOneWidget);
     await capture(tester, 'latest-dark-zh');
+  });
+
+  testWidgets('large text keeps latest status and description visible', (
+    tester,
+  ) async {
+    await open(
+      tester,
+      size: const Size(320, 568),
+      scale: 2,
+      locale: const Locale('zh', 'CN'),
+    );
+    final content = tester.getRect(
+      find.byKey(const ValueKey('update-content')),
+    );
+    final status = tester.getRect(find.text('已是最新版本'));
+    final caption = tester.getRect(find.text('当前已是最新版本，无需更新'));
+    final action = tester.getRect(find.byType(FilledButton));
+    expect(status.top, greaterThanOrEqualTo(content.top));
+    expect(status.bottom, lessThanOrEqualTo(action.top));
+    expect(caption.bottom, lessThanOrEqualTo(action.top));
+    expect(tester.takeException(), isNull);
+    await capture(tester, 'latest-large-text-zh');
+  });
+
+  testWidgets('update accents ignore the selected theme color', (tester) async {
+    await open(
+      tester,
+      check: () async => _release,
+      seedColor: const Color(0xffd62cca),
+    );
+    const accent = Color(0xff3687ed);
+    const foreground = Color(0xff071a2c);
+    final primary = tester.widget<FilledButton>(find.byType(FilledButton));
+    final later = tester.widget<TextButton>(
+      find.widgetWithText(TextButton, 'Later'),
+    );
+    final version = tester.widget<Text>(
+      find.byKey(const ValueKey('update-version')),
+    );
+    expect(primary.style?.backgroundColor?.resolve({}), accent);
+    expect(primary.style?.foregroundColor?.resolve({}), foreground);
+    expect(later.style?.foregroundColor?.resolve({}), accent);
+    expect(version.style?.color, accent);
+    expect(tester.getSize(find.byType(FilledButton)).height, 48);
   });
 }

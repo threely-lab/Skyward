@@ -21,6 +21,9 @@ enum _UpdatePhase {
   downloadFailed,
 }
 
+const _updateAccent = Color(0xff3687ed);
+const _updateAccentForeground = Color(0xff071a2c);
+
 Future<void> showUpdateSheet(
   BuildContext context, {
   required Future<Map<String, dynamic>?> Function() check,
@@ -33,7 +36,7 @@ Future<void> showUpdateSheet(
     context: context,
     forceCenter: true,
     maxHeight: 300 * textScale,
-    preferredAspectRatio: 1.42 / textScale,
+    preferredAspectRatio: 1.2 / textScale,
     props: const SheetProps(backgroundColor: Colors.transparent),
     builder: (_) => UpdateSheet(check: check),
   );
@@ -244,7 +247,7 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
         l.versionUpdateChecking,
         l.updateCheckingDescription,
         AppGlyphs.refresh,
-        scheme.primary,
+        _updateAccent,
       ),
       _UpdatePhase.latest => (
         l.versionUpdateLatest,
@@ -256,13 +259,13 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
         l.versionUpdateFound,
         l.updateInstalledVersion(installed),
         AppGlyphs.sparkle,
-        scheme.primary,
+        _updateAccent,
       ),
       _UpdatePhase.downloading => (
         l.versionUpdateDownloading,
         l.updateDownloadingDescription,
         AppGlyphs.cloudDownload,
-        scheme.primary,
+        _updateAccent,
       ),
       _UpdatePhase.ready => (
         l.updateDownloadComplete,
@@ -339,7 +342,7 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
                               key: const ValueKey('update-version'),
                               style: AppTextStyle.title1
                                   .of(context, emphasized: true)
-                                  .copyWith(color: scheme.primary),
+                                  .copyWith(color: _updateAccent),
                             ),
                             const SizedBox(height: 6),
                             Semantics(
@@ -399,6 +402,7 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
                               child: LinearProgressIndicator(
                                 key: const ValueKey('update-progress'),
                                 value: progress,
+                                color: _updateAccent,
                                 minHeight: 6,
                                 semanticsLabel: l.versionUpdateDownloading,
                               ),
@@ -443,6 +447,7 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
                       ? TextButton(
                           onPressed: () => Navigator.of(context).pop(),
                           style: TextButton.styleFrom(
+                            foregroundColor: _updateAccent,
                             minimumSize: const Size(48, 48),
                           ),
                           child: Text(l.updateLater),
@@ -453,6 +458,7 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
                               .read(commonActionProvider.notifier)
                               .cancelUpdateDownload,
                           style: TextButton.styleFrom(
+                            foregroundColor: _updateAccent,
                             minimumSize: const Size(48, 48),
                           ),
                           child: Text(l.cancel),
@@ -604,22 +610,21 @@ class _UpdatePrimaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = context.colorScheme;
     return ElasticPress(
       enabled: onPressed != null,
       child: FilledButton(
         onPressed: onPressed,
         style: FilledButton.styleFrom(
-          backgroundColor: scheme.primary,
-          foregroundColor: scheme.onPrimary,
-          minimumSize: const Size(0, 56),
+          backgroundColor: _updateAccent,
+          foregroundColor: _updateAccentForeground,
+          minimumSize: const Size(0, 48),
           padding: const EdgeInsets.all(12),
           shape: AppShape.md,
         ).merge(ElasticPress.buttonStyle),
         child: busy
             ? CommonCircleLoading(
                 size: 22,
-                color: scheme.onPrimary,
+                color: _updateAccentForeground,
                 semanticLabel: label,
               )
             : Text(
