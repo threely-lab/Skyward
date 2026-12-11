@@ -221,7 +221,9 @@ class Handler(SimpleHTTPRequestHandler):
         if split.query:
             sub_path += "?" + split.query
         body = self.body_bytes() if method != "GET" else b""
-        status, payload, content_type = upstream(method, sub_path, body)
+        status, payload, content_type = upstream(
+            method, sub_path, body, self.headers.get("Content-Type", "")
+        )
         return self.send_json(status, payload, content_type)
 
     def do_GET(self):
@@ -292,6 +294,11 @@ class Handler(SimpleHTTPRequestHandler):
     def do_PUT(self):
         if urllib.parse.urlsplit(self.path).path.startswith(PREFIX + "/mihomo/"):
             return self.proxy("PUT")
+        self.send_json(405, json.dumps({"error": "method not allowed"}).encode())
+
+    def do_PATCH(self):
+        if urllib.parse.urlsplit(self.path).path == PREFIX + "/mihomo/configs":
+            return self.proxy("PATCH")
         self.send_json(405, json.dumps({"error": "method not allowed"}).encode())
 
     def do_DELETE(self):

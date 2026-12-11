@@ -12,86 +12,134 @@
     --radius: 16px; --shadow: 0 1px 2px rgba(20,30,50,.05), 0 8px 24px rgba(20,30,50,.04);
   }
   * { box-sizing: border-box; }
-  html, body { max-width: 100%; overflow-x: hidden; }
+  html { scroll-behavior: smooth; }
   body { margin: 0; background: var(--bg); color: var(--ink);
-         font: 14px/1.5 system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
-         overflow-wrap: anywhere; word-break: break-word; }
+          font: 14px/1.5 system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+          overflow-wrap: anywhere; word-break: break-word; }
   .wrap { width: 100%; max-width: 1080px; margin: 0 auto; padding: 24px 28px 60px; }
   #subUrl { display: block; margin-top: 6px; font-size: 11px; word-break: break-all; }
-  #subInput { flex: 1 1 100%; min-width: 0; width: 100%; }
-  table { display: block; width: 100%; overflow-x: auto; white-space: nowrap; }
-  @media (max-width: 560px) {
-    .wrap { padding: 14px 14px 40px; }
-    header { gap: 10px; margin-bottom: 14px; }
-    h1 { font-size: 18px; }
-    .card { padding: 14px; border-radius: 12px; margin-bottom: 14px; }
-    .row { gap: 8px; }
-    button, select, input { padding: 6px 10px; font-size: 13px; }
-    .modes { gap: 6px; }
-    .node { flex-wrap: wrap; }
-    .node .name { flex: 1 1 100%; }
-  }
+  #subInput { flex: 1; min-width: 160px; }
   header { display: flex; align-items: center; gap: 16px; margin-bottom: 22px; flex-wrap: wrap; }
-  h1 { font-size: 22px; margin: 0; letter-spacing: .02em; }
+  h1 { font-size: 26px; margin: 0; letter-spacing: -.03em; font-weight: 650; }
   .badge { padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
            background: var(--accent-soft); color: var(--accent); }
   .badge.on { background: var(--green-soft); color: var(--green); }
   .spacer { flex: 1; }
   button, select, input {
     font: inherit; color: inherit; border: 1px solid var(--line); background: #fff;
-    border-radius: 10px; padding: 7px 13px;
+    border-radius: 10px; padding: 9px 13px; min-height: 44px; max-width: 100%;
   }
+  button, select, .filebtn { transition: background .18s, border-color .18s, transform .18s; }
   button, select { cursor: pointer; }
-  button:hover, select:hover, input:hover { border-color: #cbd3df; }
+  button:hover:enabled, select:hover:enabled, input:hover { border-color: #cbd3df; }
+  button:active:enabled { transform: translateY(1px); }
+  button:disabled, select:disabled { cursor: default; opacity: .55; }
+  :focus-visible { outline: 3px solid #aac4fa; outline-offset: 3px; }
   .filebtn { display: inline-flex; align-items: center; border: 1px solid var(--line);
-             background: #fff; border-radius: 10px; padding: 7px 13px; cursor: pointer; }
+              background: #fff; border-radius: 10px; padding: 9px 13px; min-height: 44px; cursor: pointer; }
+  .filebtn:focus-within { outline: 3px solid #aac4fa; outline-offset: 3px; }
+  .filebtn:has(input:disabled) { opacity: .55; cursor: default; }
   button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
-  button.small { padding: 4px 9px; font-size: 12px; border-radius: 8px; }
+  button.small { min-height: 36px; padding: 6px 10px; font-size: 12px; border-radius: 8px; }
   .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
-  .grid { display: grid; grid-template-columns: 1.1fr .9fr; gap: 18px; }
-  @media (max-width: 820px) { .grid { grid-template-columns: 1fr; } }
+  .grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 18px; }
+  .grid > *, .card, .node-main { min-width: 0; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
-          box-shadow: var(--shadow); padding: 18px 20px; margin-bottom: 18px; }
+          padding: 18px 20px; margin-bottom: 18px; }
   .card h2 { font-size: 15px; margin: 0 0 14px; }
   .card h2 span { color: var(--muted); font-weight: 400; font-size: 12px; margin-left: 8px; }
-  .modes { display: flex; gap: 8px; }
+  .modes { display: flex; gap: 6px; }
   .modes button.act { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
-  .nodes { display: flex; flex-direction: column; gap: 6px; max-height: 360px; overflow: auto; }
+  .toolbar { margin-bottom: 12px; }
+  #group { flex: 1; min-width: 0; }
+  #nodeSearch { flex: 1; min-width: 120px; }
+  .hint { color: var(--muted); font-size: 12px; margin: 8px 0 0; }
+  .group-info { margin-bottom: 14px; }
+  .nodes { display: flex; flex-direction: column; gap: 6px; max-height: 520px; overflow: auto; }
   .node { display: flex; align-items: center; gap: 10px; padding: 9px 10px;
-          border: 1px solid var(--line); border-radius: 11px; }
+          border: 1px solid var(--line); border-radius: 11px; flex-wrap: wrap; }
   .node.cur { border-color: var(--accent); background: var(--accent-soft); }
-  .node .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .node-main { flex: 1 1 150px; }
+  .node .name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .node .type { color: var(--muted); font-size: 12px; }
+  .node-actions { display: flex; gap: 6px; align-items: center; }
+  .node.cur .name { color: var(--accent); font-weight: 600; }
   .delay { font-size: 12px; min-width: 52px; text-align: right; color: var(--muted); }
   .delay.good { color: var(--green); }
+  .delay.bad { color: var(--red); }
+  .table-scroll { overflow-x: auto; max-width: 100%; }
   table { width: 100%; border-collapse: collapse; font-size: 12px; }
   th { text-align: left; color: var(--muted); font-weight: 500; padding: 6px 8px; border-bottom: 1px solid var(--line); }
   td { padding: 7px 8px; border-bottom: 1px solid #f0f2f5; vertical-align: top; }
   td.host { max-width: 210px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .muted { color: var(--muted); }
   .error { color: var(--red); font-size: 12px; min-height: 18px; }
+  .badge.off { color: var(--red); background: #fbecea; }
   .empty { color: var(--muted); padding: 16px 0; text-align: center; }
   .foot { color: var(--muted); font-size: 12px; text-align: center; margin-top: 8px; }
+  .numeric { font-variant-numeric: tabular-nums; }
+  .maintenance > summary { cursor: pointer; font-weight: 600; min-height: 24px; }
+  .maintenance[open] > summary { margin-bottom: 16px; }
+  .maintenance > summary span { font-weight: 400; margin-left: 8px; }
+  #configText { width: 100%; height: 280px; margin-top: 10px; padding: 12px; border: 1px solid var(--line);
+                border-radius: 10px; font: 13px/1.6 ui-monospace, monospace; resize: vertical; }
+  #logs { max-height: 240px; overflow: auto; background: var(--bg); border-radius: 10px;
+          padding: 12px; font-size: 12px; white-space: pre-wrap; }
+  #checkResult { margin-top: 12px; min-height: 18px; }
+  #editor { margin-top: 12px; }
+  .notice { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 1;
+            width: max-content; max-width: min(560px, calc(100% - 28px)); padding: 12px 16px;
+            background: var(--ink); color: #fff; border-radius: 12px; box-shadow: var(--shadow);
+            display: flex; align-items: center; gap: 14px; }
+  .notice[hidden] { display: none; }
+  .notice[data-kind="error"] { background: #90352c; }
+  .notice button { color: inherit; background: transparent; border-color: #ffffff55; flex-shrink: 0; }
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+             overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+  @media (max-width: 820px) { .grid { grid-template-columns: minmax(0, 1fr); gap: 0; } }
+  @media (max-width: 560px) {
+    .wrap { padding: 16px 14px 100px; }
+    header { gap: 10px; margin-bottom: 16px; }
+    h1 { font-size: 24px; }
+    #updatedAt { flex-basis: 100%; order: 1; }
+    .card { padding: 16px 14px; border-radius: 12px; margin-bottom: 14px; }
+    .row { gap: 8px; }
+    button, select, input { font-size: 14px; }
+    button.small { min-height: 44px; }
+    input, textarea { font-size: 16px; }
+    #configText { font-size: 16px; }
+    #subInput { flex-basis: 100%; width: 100%; }
+    .node-main { flex-basis: 100%; }
+    .node-actions { width: 100%; justify-content: flex-end; }
+    .node-actions .delay { margin-right: auto; text-align: left; }
+    .notice { bottom: max(14px, env(safe-area-inset-bottom)); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    button, select, .filebtn { transition: none; }
+  }
 </style>
 </head>
 <body>
-<div class="wrap">
+<main class="wrap">
   <header>
     <h1>Skyward</h1>
     <span id="status" class="badge">检查中…</span>
     <span class="spacer"></span>
+    <span id="updatedAt" class="muted numeric" aria-live="polite">每 8 秒自动刷新</span>
     <button id="refresh">刷新</button>
-    <button id="import">从本机 mihomo 导入</button>
   </header>
 
   <div class="card">
     <h2>订阅 <span id="subUrl" class="muted"></span></h2>
-    <div class="row">
-      <input id="subInput" placeholder="https://... 或 clash://install-config?url=...">
-      <button id="subImport" class="primary">导入并应用</button>
-      <button id="subRefresh">更新订阅</button>
-    </div>
-    <div class="muted" style="margin-top:8px;font-size:12px">
+    <form id="subscriptionForm" class="row">
+      <label for="subInput" class="sr-only">订阅链接</label>
+      <input id="subInput" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false"
+             placeholder="https://... 或 clash://install-config?url=..." required>
+      <button id="subImport" class="primary" data-mutation>导入并应用</button>
+      <button id="subRefresh" type="button" data-mutation disabled>更新订阅</button>
+    </form>
+    <div class="hint">
       独立使用：填入你自己的订阅链接即可，不依赖本机已有的 mihomo 配置。
     </div>
   </div>
@@ -100,138 +148,290 @@
     <div class="row">
       <strong>代理模式</strong>
       <div class="modes" id="modes">
-        <button data-mode="direct">直连</button>
-        <button data-mode="rule">规则</button>
-        <button data-mode="global">全局</button>
+        <button data-mode="direct" data-mutation aria-pressed="false">直连</button>
+        <button data-mode="rule" data-mutation aria-pressed="false">规则</button>
+        <button data-mode="global" data-mutation aria-pressed="false">全局</button>
       </div>
       <span class="spacer"></span>
       <span id="version" class="muted"></span>
     </div>
-    <div id="error" class="error"></div>
-  </div>
-
-  <div class="card">
-    <h2>自检与维护 <span class="muted">配置 · 日志 · 泄露</span></h2>
-    <div class="row">
-      <button id="logRefresh">刷新日志</button>
-      <button id="ipCheck">出口 IP 检测</button>
-      <button id="webrtcCheck">WebRTC 检测</button>
-      <button id="configEdit">查看/编辑配置</button>
-      <button id="configExport">导出配置</button>
-      <label class="filebtn">恢复配置<input id="configRestore" type="file" accept=".yaml,.yml,.txt" hidden></label>
-    </div>
-    <div id="checkResult" class="muted" style="margin-top:10px;min-height:18px"></div>
-    <details id="editor" style="margin-top:12px">
-      <summary>配置编辑器（YAML）</summary>
-      <textarea id="configText" spellcheck="false" style="width:100%;height:260px;margin-top:10px;font-family:ui-monospace,monospace;font-size:12px"></textarea>
-      <div class="row" style="margin-top:8px">
-        <button id="configSave" class="primary">保存并应用</button>
-        <span class="muted">保存后会写入应用数据目录并让内核热加载</span>
-      </div>
-    </details>
-    <pre id="logs" style="max-height:220px;overflow:auto;background:#f7f8fa;border-radius:10px;padding:10px;font-size:11px;white-space:pre-wrap"></pre>
+    <div id="error" class="error" role="alert"></div>
   </div>
 
   <div class="grid">
     <div class="card">
       <h2>策略组 <span id="proxyCount"></span></h2>
-      <div class="row" style="margin-bottom:12px">
-        <select id="group" style="min-width:180px"></select>
-        <span class="muted" id="groupNow"></span>
+      <div class="row toolbar">
+        <label for="group" class="sr-only">策略组</label>
+        <select id="group"></select>
+        <button id="testAll" disabled>测速本组</button>
       </div>
+      <div class="hint group-info" id="groupNow"></div>
+      <div class="row toolbar">
+        <label for="nodeSearch" class="sr-only">搜索节点</label>
+        <input id="nodeSearch" type="search" placeholder="搜索节点名称或类型">
+        <label for="nodeSort" class="sr-only">节点排序</label>
+        <select id="nodeSort"><option value="default">原始顺序</option><option value="delay">延迟优先</option></select>
+      </div>
+      <div id="testProgress" class="hint" role="status"></div>
+      <div id="nodeCount" class="hint"></div>
       <div id="nodes" class="nodes"><div class="empty">加载中…</div></div>
     </div>
 
     <div>
       <div class="card">
         <h2>连接 <span id="connCount"></span></h2>
-        <table>
+        <div class="table-scroll"><table>
           <thead><tr><th>目标</th><th>链路</th><th>规则</th><th>流量</th><th></th></tr></thead>
           <tbody id="conns"><tr><td colspan="5" class="empty">加载中…</td></tr></tbody>
-        </table>
+        </table></div>
+        <div id="connHint" class="hint"></div>
       </div>
       <div class="card">
         <h2>规则 <span id="ruleCount"></span></h2>
-        <table>
+        <div class="table-scroll"><table>
           <thead><tr><th>类型</th><th>匹配</th><th>策略</th></tr></thead>
           <tbody id="rules"><tr><td colspan="3" class="empty">加载中…</td></tr></tbody>
-        </table>
+        </table></div>
+        <div id="ruleHint" class="hint"></div>
       </div>
     </div>
   </div>
+  <details class="card maintenance">
+    <summary>自检与维护 <span class="muted">配置 · 日志 · 出口检测</span></summary>
+    <div class="row">
+      <button id="logRefresh">刷新日志</button>
+      <button id="ipCheck">出口 IP 检测</button>
+      <button id="webrtcCheck">WebRTC 检测</button>
+      <button id="configEdit">查看/编辑配置</button>
+      <button id="configExport">导出配置</button>
+      <label class="filebtn">恢复配置<input id="configRestore" class="sr-only" type="file" accept=".yaml,.yml,.txt" data-mutation></label>
+      <button id="import" data-mutation>从本机 mihomo 导入</button>
+    </div>
+    <div id="checkResult" class="muted" role="status"></div>
+    <details id="editor">
+      <summary>配置编辑器（YAML）</summary>
+      <label for="configText" class="sr-only">配置 YAML</label>
+      <textarea id="configText" spellcheck="false"></textarea>
+      <div class="row toolbar">
+        <button id="configSave" class="primary" data-mutation disabled>保存并应用</button>
+        <span class="hint">保存后会写入应用数据目录并让内核热加载</span>
+      </div>
+    </details>
+    <pre id="logs" hidden></pre>
+  </details>
   <div class="foot">通过飞牛统一网关访问 · 分流仅对指向 127.0.0.1:7892 的流量生效</div>
+</main>
+<div id="notice" class="notice" role="status" aria-live="polite" hidden>
+  <span id="noticeText"></span><button id="noticeClose" aria-label="关闭提示">关闭</button>
 </div>
 
 <script>
 const BASE = '/app/skyward';
 const API = BASE + '/mihomo/';
-let proxies = {}, groups = [], currentGroup = '', delays = {};
+let proxies = {}, groups = [], currentGroup = '', subscription = '', mode = '';
+let refreshing = null, mutating = false, revision = 0, batch = null, noticeTimer;
+let configLoaded = false, nodeMarkup = '';
+const delays = new Map(), pendingTests = new Set();
 
 const $ = id => document.getElementById(id);
 const enc = s => encodeURIComponent(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c =>
   ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const bytes = n => n == null ? '-' : n > 1048576 ? (n/1048576).toFixed(1)+' MB' : n > 1024 ? (n/1024).toFixed(0)+' KB' : n+' B';
+const bytes = n => n == null ? '-' : n >= 1073741824 ? (n/1073741824).toFixed(1)+' GB' : n >= 1048576 ? (n/1048576).toFixed(1)+' MB' : n >= 1024 ? (n/1024).toFixed(0)+' KB' : n+' B';
 
-async function api(path, method = 'GET', body = null) {
-  const opt = { method, headers: {} };
+function notify(message, kind = 'success') {
+  clearTimeout(noticeTimer);
+  $('noticeText').textContent = message;
+  $('notice').dataset.kind = kind;
+  $('notice').hidden = false;
+  if (kind !== 'error') noticeTimer = setTimeout(() => { $('notice').hidden = true; }, 6000);
+}
+
+async function request(path, options = {}) {
+  const response = await fetch(path, options);
+  const text = await response.text();
+  if (!response.ok) {
+    let message = text || ('HTTP ' + response.status);
+    try { const body = JSON.parse(text); message = body.error || body.message || message; } catch (_) {}
+    if (response.status === 401) message = '登录已失效，请重新登录飞牛后刷新';
+    if (response.status === 403) message = '当前账号没有操作权限，请使用管理员账号';
+    const error = new Error(message);
+    error.status = response.status;
+    throw error;
+  }
+  return text;
+}
+
+async function api(path, method = 'GET', body = null, signal) {
+  const opt = { method, headers: {}, signal };
   if (body !== null) { opt.headers['Content-Type'] = 'application/json'; opt.body = JSON.stringify(body); }
-  const r = await fetch(API + path, opt);
-  const text = await r.text();
-  if (!r.ok) throw new Error(text || ('HTTP ' + r.status));
+  const text = await request(API + path, opt);
   return text ? JSON.parse(text) : null;
 }
 
-async function refresh() {
+function syncControls() {
+  document.querySelectorAll('[data-mutation]').forEach(button => {
+    button.disabled = mutating || button.dataset.busy === 'true' ||
+      (button.id === 'subRefresh' && !subscription) ||
+      (button.id === 'configSave' && !configLoaded) ||
+      (button.dataset.act === 'select' && button.dataset.name === proxies[currentGroup]?.now);
+  });
+  $('testAll').disabled = (!visibleNodes().length || mutating) && !batch;
+  document.querySelectorAll('[data-act="test"]').forEach(button => {
+    button.disabled = mutating || !!batch || pendingTests.has(button.dataset.name);
+  });
+}
+
+async function runAction(button, label, task, changesCore = false) {
+  if (button.dataset.busy === 'true' || (changesCore && mutating)) return;
+  const original = button.textContent;
+  button.dataset.busy = 'true';
+  button.setAttribute('aria-busy', 'true');
+  if (button.tagName === 'BUTTON') button.textContent = label;
+  button.disabled = true;
+  if (changesCore) {
+    mutating = true;
+    revision++;
+    if (batch) batch.controller.abort();
+    syncControls();
+  }
+  let succeeded = false;
   try {
-    const [p, c, ru, v, cfg, st] = await Promise.all([
-      api('proxies'), api('connections'), api('rules'), api('version'),
-      api('configs'), fetch(BASE + '/api/status').then(r => r.json())
+    const message = await task();
+    if (message) notify(message);
+    succeeded = true;
+  } catch (error) {
+    notify(label.replace(/…$/, '') + '失败：' + error.message, 'error');
+  } finally {
+    delete button.dataset.busy;
+    button.removeAttribute('aria-busy');
+    if (button.tagName === 'BUTTON') button.textContent = original;
+    button.disabled = false;
+    if (changesCore) { mutating = false; revision++; renderNodes(); }
+    syncControls();
+  }
+  if (changesCore && succeeded) { await refreshing; refresh(); }
+}
+
+function renderModes() {
+  document.querySelectorAll('#modes button').forEach(button => {
+    const active = button.dataset.mode === mode;
+    button.classList.toggle('act', active);
+    button.setAttribute('aria-pressed', String(active));
+  });
+}
+
+function refresh() {
+  if (refreshing || mutating) return refreshing;
+  const started = revision;
+  $('refresh').disabled = true;
+  $('refresh').textContent = '刷新中…';
+  refreshing = (async () => {
+    const results = await Promise.allSettled([
+      request(BASE + '/api/status').then(JSON.parse), api('proxies'), api('connections'),
+      api('rules'), api('version'), api('configs')
     ]);
-    proxies = p.proxies || {};
-    groups = Object.values(proxies).filter(x => Array.isArray(x.all) && x.all.length);
-    $('status').textContent = st.core ? '内核运行中' : '内核未运行';
-    $('status').className = 'badge' + (st.core ? ' on' : '');
-    $('version').textContent = v.version || '';
-    $('subUrl').textContent = st.subscription || '未设置';
-    $('proxyCount').textContent = groups.length + ' 组';
-    $('connCount').textContent = (c.connections || []).length + ' 条';
-    $('ruleCount').textContent = (ru.rules || []).length + ' 条';
+    if (started !== revision) return;
+    const [st, p, c, ru, v, cfg] = results;
+    if (st.status === 'fulfilled') {
+      $('status').textContent = st.value.core ? '内核运行中' : '内核未运行';
+      $('status').className = 'badge ' + (st.value.core ? 'on' : 'off');
+      subscription = st.value.subscription || '';
+      $('subUrl').textContent = subscription || '未设置';
+    } else {
+      $('status').textContent = '面板连接失败';
+      $('status').className = 'badge off';
+    }
+    if (p.status === 'fulfilled') {
+      proxies = p.value.proxies || {};
+      groups = Object.values(proxies).filter(x => Array.isArray(x.all) && x.all.length);
+      $('proxyCount').textContent = groups.length + ' 组';
+      const select = $('group');
+      if (select.options.length !== groups.length || groups.some((group, index) => select.options[index]?.value !== group.name)) {
+        select.innerHTML = groups.map(g => `<option value="${esc(g.name)}">${esc(g.name)}</option>`).join('');
+      }
+      if (!groups.some(g => g.name === currentGroup)) currentGroup = groups[0]?.name || '';
+      select.value = currentGroup;
+      renderNodes();
+    } else if (!groups.length) {
+      updateNodeList('<div class="empty">无法读取节点，请检查内核后刷新</div>');
+    }
+    if (c.status === 'fulfilled') renderConns(c.value.connections || []);
+    if (ru.status === 'fulfilled') renderRules(ru.value.rules || []);
+    if (v.status === 'fulfilled') $('version').textContent = v.value.version || '';
+    if (cfg.status === 'fulfilled') { mode = cfg.value.mode; renderModes(); }
+    const failed = results.filter(result => result.status === 'rejected');
+    $('error').textContent = failed.length ? '部分数据未更新：' + failed[0].reason.message : '';
+    $('updatedAt').textContent = failed.length ? '等待重新连接 · 每 8 秒重试' :
+      '更新于 ' + new Date().toLocaleTimeString('zh-CN', { hour12: false });
+    syncControls();
+  })().catch(error => {
+    $('error').textContent = '刷新失败：' + error.message;
+  }).finally(() => {
+    refreshing = null;
+    $('refresh').disabled = false;
+    $('refresh').textContent = '刷新';
+  });
+  return refreshing;
+}
 
-    document.querySelectorAll('#modes button').forEach(b =>
-      b.classList.toggle('act', b.dataset.mode === cfg.mode));
+function delayValue(name) {
+  if (delays.has(name)) return delays.get(name);
+  const history = proxies[name]?.history || [];
+  return history.length ? (history[history.length - 1].delay || -1) : null;
+}
 
-    const sel = $('group');
-    sel.innerHTML = groups.map(g => `<option value="${esc(g.name)}">${esc(g.name)}</option>`).join('');
-    if (!groups.some(g => g.name === currentGroup)) currentGroup = groups[0] ? groups[0].name : '';
-    sel.value = currentGroup;
-    renderNodes();
-    renderConns(c.connections || []);
-    renderRules(ru.rules || []);
-    $('error').textContent = '';
-  } catch (e) { $('error').textContent = '刷新失败：' + e.message; }
+function visibleNodes() {
+  const query = $('nodeSearch').value.trim().toLowerCase();
+  const names = (proxies[currentGroup]?.all || []).filter(name =>
+    (name + ' ' + (proxies[name]?.type || '')).toLowerCase().includes(query));
+  if ($('nodeSort').value === 'delay') names.sort((a, b) => {
+    const da = delayValue(a), db = delayValue(b);
+    return (da > 0 ? da : Infinity) - (db > 0 ? db : Infinity);
+  });
+  return names;
+}
+
+function updateNodeList(html) {
+  if (nodeMarkup === html) return;
+  nodeMarkup = html;
+  $('nodes').innerHTML = html;
 }
 
 function renderNodes() {
   const group = proxies[currentGroup];
-  if (!group) { $('nodes').innerHTML = '<div class="empty">暂无策略组</div>'; return; }
+  const names = visibleNodes();
+  $('testAll').disabled = (!names.length || mutating) && !batch;
+  $('testAll').textContent = batch ? '停止测速' : ($('nodeSearch').value.trim() ? '测速搜索结果' : '测速本组');
+  $('testProgress').textContent = batch ? `${batch.group} · 已完成 ${batch.completed}/${batch.total}` : '';
+  $('nodeCount').textContent = group ? `显示 ${names.length} / ${group.all.length} 个节点` : '';
+  if (!group) {
+    $('groupNow').textContent = '';
+    updateNodeList('<div class="empty">暂无策略组，先导入订阅即可开始</div>');
+    return;
+  }
   $('groupNow').textContent = '当前：' + (group.now || '-');
-  const names = group.all || [];
-  $('nodes').innerHTML = names.map(name => {
+  if (!names.length) { updateNodeList('<div class="empty">没有匹配的节点，试试其他关键词</div>'); return; }
+  const html = names.map(name => {
     const info = proxies[name] || {};
-    const d = delays[name];
-    const delay = d == null ? '未测速' : (d >= 0 ? d + ' ms' : '超时');
+    const d = delayValue(name), pending = pendingTests.has(name);
+    const delay = pending ? '测速中…' : d == null ? '未测速' : (d > 0 ? d + ' ms' : '未连通');
     return `<div class="node ${group.now === name ? 'cur' : ''}">
-      <span class="name">${esc(name)}</span>
-      <span class="type">${esc(info.type || '')}</span>
-      <span class="delay ${d >= 0 && d < 300 ? 'good' : ''}">${delay}</span>
-      <button class="small" data-act="test" data-name="${esc(name)}">测速</button>
-      <button class="small primary" data-act="select" data-name="${esc(name)}">选择</button>
+      <div class="node-main"><span class="name" title="${esc(name)}">${esc(name)}</span>
+      <span class="type">${esc(info.type || '')}</span></div>
+      <div class="node-actions"><span class="delay numeric ${!pending && d > 0 && d < 300 ? 'good' : ''} ${!pending && d < 0 ? 'bad' : ''}">${delay}</span>
+      <button class="small" data-act="test" data-name="${esc(name)}" aria-label="测速 ${esc(name)}" ${pending || batch || mutating ? 'disabled' : ''}>测速</button>
+      <button class="small ${group.now === name ? '' : 'primary'}" data-act="select" data-name="${esc(name)}" data-mutation
+              aria-label="选择 ${esc(name)}" ${mutating || group.now === name ? 'disabled' : ''}>${group.now === name ? '已选择' : '选择'}</button></div>
     </div>`;
   }).join('');
+  updateNodeList(html);
 }
 
 function renderConns(rows) {
+  $('connCount').textContent = rows.length + ' 条';
+  $('connHint').textContent = rows.length > 60 ? `显示前 60 条，共 ${rows.length} 条连接` : '';
   if (!rows.length) { $('conns').innerHTML = '<tr><td colspan="5" class="empty">暂无连接</td></tr>'; return; }
   $('conns').innerHTML = rows.slice(0, 60).map(c => `<tr>
     <td class="host" title="${esc(c.metadata?.host || c.metadata?.destinationAddress || '')}">${esc(c.metadata?.host || c.metadata?.destinationAddress || '')}</td>
@@ -243,6 +443,8 @@ function renderConns(rows) {
 }
 
 function renderRules(rows) {
+  $('ruleCount').textContent = rows.length + ' 条';
+  $('ruleHint').textContent = rows.length > 20 ? `显示前 20 条，共 ${rows.length} 条规则` : '';
   if (!rows.length) { $('rules').innerHTML = '<tr><td colspan="3" class="empty">暂无规则</td></tr>'; return; }
   $('rules').innerHTML = rows.slice(0, 20).map(r => `<tr>
     <td class="muted">${esc(r.type)}</td><td class="host">${esc(r.payload)}</td><td>${esc(r.proxy)}</td>
@@ -250,91 +452,147 @@ function renderRules(rows) {
 }
 
 $('group').addEventListener('change', e => { currentGroup = e.target.value; renderNodes(); });
+$('nodeSearch').addEventListener('input', renderNodes);
+$('nodeSort').addEventListener('change', renderNodes);
+$('noticeClose').addEventListener('click', () => { $('notice').hidden = true; });
+
+async function testNode(name, signal) {
+  if (pendingTests.has(name)) return null;
+  const started = revision;
+  pendingTests.add(name);
+  renderNodes();
+  try {
+    const result = await api('proxies/' + enc(name) + '/delay?url=http%3A%2F%2Fwww.gstatic.com%2Fgenerate_204&timeout=5000', 'GET', null, signal);
+    if (signal?.aborted || started !== revision) return null;
+    delays.set(name, result.delay > 0 ? result.delay : -1);
+    return delays.get(name);
+  } catch (error) {
+    if (signal?.aborted || started !== revision) return null;
+    if (error.status !== 503 && error.status !== 504) throw error;
+    delays.set(name, -1);
+    return -1;
+  } finally {
+    pendingTests.delete(name);
+    renderNodes();
+  }
+}
+
+$('testAll').addEventListener('click', async () => {
+  if (batch) { batch.controller.abort(); return; }
+  const names = visibleNodes().filter(name => !pendingTests.has(name));
+  if (!names.length) return;
+  const run = { controller: new AbortController(), group: currentGroup, total: names.length, completed: 0 };
+  batch = run;
+  renderNodes();
+  let next = 0, failure = null;
+  await Promise.all(Array.from({ length: Math.min(4, names.length) }, async () => {
+    while (next < names.length && !run.controller.signal.aborted) {
+      const name = names[next++];
+      try {
+        const result = await testNode(name, run.controller.signal);
+        if (result !== null) run.completed++;
+      } catch (error) {
+        if (!run.controller.signal.aborted) {
+          failure = error;
+          run.controller.abort();
+        }
+      }
+      renderNodes();
+    }
+  }));
+  batch = null;
+  renderNodes();
+  notify(failure ? '测速中断：' + failure.message : `${run.controller.signal.aborted ? '已停止测速' : '测速完成'}，已完成 ${run.completed}/${run.total} 个节点`, failure ? 'error' : 'success');
+});
 
 $('nodes').addEventListener('click', async e => {
   const btn = e.target.closest('button[data-act]');
   if (!btn) return;
   const name = btn.dataset.name;
-  try {
-    if (btn.dataset.act === 'select') {
-      await api('proxies/' + enc(currentGroup), 'PUT', { name });
-    } else {
-      const r = await api('proxies/' + enc(name) + '/delay?url=http%3A%2F%2Fwww.gstatic.com%2Fgenerate_204&timeout=5000');
-      delays[name] = r.delay;
-    }
-    renderNodes();
-  } catch (err) { $('error').textContent = err.message; }
+  if (btn.dataset.act === 'select') {
+    const group = currentGroup;
+    runAction(btn, '切换中…', async () => {
+      await api('proxies/' + enc(group), 'PUT', { name });
+      if (proxies[group]) proxies[group].now = name;
+      return '已切换至 ' + name;
+    }, true);
+  } else {
+    try { await testNode(name); }
+    catch (error) { notify('测速失败：' + error.message, 'error'); }
+  }
 });
 
 $('conns').addEventListener('click', async e => {
   const btn = e.target.closest('button[data-act="close"]');
   if (!btn) return;
-  try { await api('connections/' + enc(btn.dataset.id), 'DELETE'); refresh(); }
-  catch (err) { $('error').textContent = err.message; }
+  runAction(btn, '断开中…', async () => {
+    await api('connections/' + enc(btn.dataset.id), 'DELETE');
+    refresh();
+    return '连接已断开';
+  });
 });
 
 $('modes').addEventListener('click', async e => {
   const btn = e.target.closest('button[data-mode]');
   if (!btn) return;
-  try { await api('configs', 'PUT', { mode: btn.dataset.mode }); refresh(); }
-  catch (err) { $('error').textContent = err.message; }
+  const nextMode = btn.dataset.mode;
+  if (nextMode === mode) return;
+  runAction(btn, '切换中…', async () => {
+    await api('configs', 'PATCH', { mode: nextMode });
+    mode = nextMode;
+    renderModes();
+    return '代理模式已切换';
+  }, true);
 });
 
 $('refresh').addEventListener('click', refresh);
-$('subImport').addEventListener('click', async () => {
+$('subscriptionForm').addEventListener('submit', event => {
+  event.preventDefault();
   const url = $('subInput').value.trim();
   if (!url) return;
-  $('error').textContent = '正在拉取订阅…';
-  try {
-    const r = await fetch(BASE + '/api/subscription', {
+  runAction($('subImport'), '导入中…', async () => {
+    await request(BASE + '/api/subscription', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ url })
     });
-    const text = await r.text();
-    if (!r.ok) throw new Error(text || ('HTTP ' + r.status));
-    $('error').textContent = '订阅已应用';
-    refresh();
-  } catch (err) { $('error').textContent = '订阅导入失败：' + err.message; }
+    return '订阅已导入并应用';
+  }, true);
 });
 
-$('subRefresh').addEventListener('click', async () => {
-  $('error').textContent = '正在更新订阅…';
-  try {
-    const r = await fetch(BASE + '/api/subscription/refresh', { method: 'POST' });
-    const text = await r.text();
-    if (!r.ok) throw new Error(text || ('HTTP ' + r.status));
-    $('error').textContent = '订阅已更新';
-    refresh();
-  } catch (err) { $('error').textContent = '更新失败：' + err.message; }
+$('subRefresh').addEventListener('click', () => {
+  runAction($('subRefresh'), '更新中…', async () => {
+    await request(BASE + '/api/subscription/refresh', { method: 'POST' });
+    return '订阅已更新';
+  }, true);
 });
 
-$('import').addEventListener('click', async () => {
+$('import').addEventListener('click', () => {
   if (!confirm('从 /home/liyang/.config/mihomo/config.yaml 导入配置？端口会自动改为 7892 / 19092。')) return;
-  try {
-    const r = await fetch(BASE + '/api/import', { method: 'POST' });
-    const text = await r.text();
-    if (!r.ok) throw new Error(text || ('HTTP ' + r.status));
-    refresh();
-  } catch (err) { $('error').textContent = '导入失败：' + err.message; }
+  runAction($('import'), '导入中…', async () => {
+    await request(BASE + '/api/import', { method: 'POST' });
+    return '本机配置已导入';
+  }, true);
 });
 
-$('logRefresh').addEventListener('click', async () => {
-  try { $('logs').textContent = await (await fetch(BASE + '/api/logs')).text(); }
-  catch (e) { $('checkResult').textContent = '日志读取失败：' + e.message; }
+$('logRefresh').addEventListener('click', () => {
+  runAction($('logRefresh'), '读取中…', async () => {
+    const text = await request(BASE + '/api/logs');
+    $('logs').textContent = text || '暂无日志';
+    $('logs').hidden = false;
+  });
 });
 
-$('ipCheck').addEventListener('click', async () => {
-  $('checkResult').textContent = '检测中…';
-  try {
+$('ipCheck').addEventListener('click', () => {
+  runAction($('ipCheck'), '检测中…', async () => {
     const [direct, proxy] = await Promise.all([
-      fetch(BASE + '/api/check?mode=direct').then(r => r.json()),
-      fetch(BASE + '/api/check?mode=proxy').then(r => r.json())
+      request(BASE + '/api/check?mode=direct').then(JSON.parse),
+      request(BASE + '/api/check?mode=proxy').then(JSON.parse)
     ]);
     if (direct.error || proxy.error) throw new Error(direct.error || proxy.error);
     $('checkResult').textContent = `直连 IP：${direct.ip} · 代理出口：${proxy.ip}` +
       (direct.ip === proxy.ip ? '（出口未变化，请检查节点与模式）' : '（出口已改变）');
-  } catch (e) { $('checkResult').textContent = '检测失败：' + e.message; }
+  });
 });
 
 $('webrtcCheck').addEventListener('click', () => {
@@ -357,46 +615,45 @@ $('webrtcCheck').addEventListener('click', () => {
   } catch (e) { $('checkResult').textContent = 'WebRTC 不可用：' + e.message; }
 });
 
-$('configEdit').addEventListener('click', async () => {
+$('configEdit').addEventListener('click', () => {
   $('editor').open = true;
-  try { $('configText').value = await (await fetch(BASE + '/api/config')).text(); }
-  catch (e) { $('checkResult').textContent = '配置读取失败：' + e.message; }
+  runAction($('configEdit'), '读取中…', async () => {
+    const text = await request(BASE + '/api/config');
+    $('configText').value = text;
+    configLoaded = true;
+  });
 });
 
-$('configSave').addEventListener('click', async () => {
-  try {
-    const r = await fetch(BASE + '/api/config', { method: 'POST', body: $('configText').value });
-    const text = await r.text();
-    if (!r.ok) throw new Error(text || ('HTTP ' + r.status));
-    $('checkResult').textContent = '配置已保存并应用';
-    refresh();
-  } catch (e) { $('checkResult').textContent = '保存失败：' + e.message; }
+$('configSave').addEventListener('click', () => {
+  runAction($('configSave'), '保存中…', async () => {
+    await request(BASE + '/api/config', { method: 'POST', body: $('configText').value });
+    return '配置已保存并应用';
+  }, true);
 });
 
-$('configExport').addEventListener('click', async () => {
-  try {
-    const text = await (await fetch(BASE + '/api/config')).text();
+$('configExport').addEventListener('click', () => {
+  runAction($('configExport'), '导出中…', async () => {
+    const text = await request(BASE + '/api/config');
     const link = document.createElement('a');
     link.href = URL.createObjectURL(new Blob([text], { type: 'text/yaml' }));
     link.download = 'skyward-config.yaml';
     link.click();
     URL.revokeObjectURL(link.href);
-  } catch (e) { $('checkResult').textContent = '导出失败：' + e.message; }
+    return '配置已导出';
+  });
 });
 
-$('configRestore').addEventListener('change', async event => {
+$('configRestore').addEventListener('change', event => {
   const file = event.target.files[0];
   if (!file) return;
-  try {
-    const r = await fetch(BASE + '/api/config', { method: 'POST', body: await file.text() });
-    const text = await r.text();
-    if (!r.ok) throw new Error(text || ('HTTP ' + r.status));
-    $('checkResult').textContent = '配置已恢复';
-    refresh();
-  } catch (e) { $('checkResult').textContent = '恢复失败：' + e.message; }
+  runAction(event.target, '恢复中…', async () => {
+    try {
+      await request(BASE + '/api/config', { method: 'POST', body: await file.text() });
+      return '配置已恢复并应用';
+    } finally { event.target.value = ''; }
+  }, true);
 });
 
-$('logRefresh').click();
 refresh();
 setInterval(() => { if (!document.hidden) refresh(); }, 8000);
 </script>
