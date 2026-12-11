@@ -34,6 +34,7 @@ fnos/
 
 - `config.yaml`：首次安装时从模板复制，之后由应用管理
 - `controller.secret`：本机控制器随机认证密钥
+- `app.sock`：系统分区中的网关 Socket 符号链接，实际 Socket 位于运行时数据目录
 - `core.pid` / `web.pid` / `core.log` / `web.log`
 
 默认配置监听 `127.0.0.1:7892`（mixed-port），控制器 `127.0.0.1:19092`（避开主 mihomo 占用的 9090），仅本机可用，不暴露到局域网。
@@ -56,7 +57,7 @@ fnos/
 - 触发时可填 `version`（如 `1.0.2`），留空则用 `fnos/manifest` 中的版本；升级必须递增版本号
 - 矩阵产出 `amd64`（x86）与 `arm64`（arm）两个安装包，文件名含版本号
 - 配置了签名密钥后自动产出正式签名包，否则产出未签名调试包（`--nosign`，不能上架）
-- manifest 使用 `install_type=root`，新安装默认把程序放在系统分区；这只决定安装位置，不代表长期服务以 root 运行
+- manifest 使用 `install_type=root`，新安装默认把程序放在系统分区；网关 Socket 通过符号链接连接到运行时数据目录。这只决定安装位置，不代表长期服务以 root 运行
 
 内核来自子模块 `core/Clash.Meta` 的根目录 `main.go`，构建标签 `with_gvisor` 与 `build_config.yaml` 保持一致。
 

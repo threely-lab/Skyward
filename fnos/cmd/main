@@ -13,7 +13,8 @@ CORE_LOG="$PKGVAR/core.log"
 WEB_PID="$PKGVAR/web.pid"
 WEB_LOG="$PKGVAR/web.log"
 CORE_SECRET="$PKGVAR/controller.secret"
-SOCKET="$APPDEST/app.sock"
+SOCKET="$PKGVAR/app.sock"
+GATEWAY_SOCKET="$APPDEST/app.sock"
 
 run_as_app() {
   runuser -u "$APP_USER" -- "$@"
@@ -144,6 +145,11 @@ prepare_logs() {
   done
 }
 
+prepare_socket() {
+  rm -f "$GATEWAY_SOCKET" "$SOCKET"
+  ln -s "$SOCKET" "$GATEWAY_SOCKET"
+}
+
 start_app() {
   if [ ! -d "$PKGVAR" ]; then
     echo "应用数据目录不存在：$PKGVAR" > "$USER_MSG"
@@ -155,6 +161,10 @@ start_app() {
   fi
   if ! prepare_logs; then
     echo "初始化应用日志失败，请检查数据目录权限" > "$USER_MSG"
+    return 1
+  fi
+  if ! prepare_socket; then
+    echo "初始化网关 Socket 失败，请检查应用目录权限" > "$USER_MSG"
     return 1
   fi
   if [ ! -f "$CONFIG" ]; then
@@ -199,7 +209,7 @@ stop_core() {
 stop_app() {
   stop_one "$WEB_PID"
   stop_core
-  rm -f "$SOCKET"
+  rm -f "$GATEWAY_SOCKET" "$SOCKET"
 }
 
 case "$1" in
