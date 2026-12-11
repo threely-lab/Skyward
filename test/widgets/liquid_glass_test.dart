@@ -668,6 +668,17 @@ void main() {
             Offset.zero & tester.view.physicalSize,
           );
           try {
+            final directory =
+                Platform.environment['LIQUID_GLASS_SCREENSHOT_DIR'];
+            if (directory != null) {
+              await Directory(directory).create(recursive: true);
+              final png = (await image.toByteData(
+                format: ui.ImageByteFormat.png,
+              ))!;
+              await File(
+                '$directory/shadows-${brightness.name}.png',
+              ).writeAsBytes(png.buffer.asUint8List());
+            }
             final bytes = (await image.toByteData())!;
             Color colorAt(Offset point) {
               final index =
@@ -701,17 +712,6 @@ void main() {
                 colorAt(clear.bottomCenter + const Offset(0, 4)).r - 0.02,
               ),
             );
-            final directory =
-                Platform.environment['LIQUID_GLASS_SCREENSHOT_DIR'];
-            if (directory != null) {
-              await Directory(directory).create(recursive: true);
-              final png = (await image.toByteData(
-                format: ui.ImageByteFormat.png,
-              ))!;
-              await File(
-                '$directory/shadows-${brightness.name}.png',
-              ).writeAsBytes(png.buffer.asUint8List());
-            }
           } finally {
             image.dispose();
           }

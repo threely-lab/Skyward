@@ -585,10 +585,10 @@ class LiquidGlassPane {
       bottomLeft: corners.bottomLeft.clamp(maximum: limit),
       bottomRight: corners.bottomRight.clamp(maximum: limit),
     );
-    _paintShadows(context.canvas, rect, clamped, shadows);
     if (!live) {
       slot.dispose();
       _paintFallback(context, rect, clamped, style, nears, drops);
+      _paintShadows(context.canvas, rect, clamped, shadows);
       return;
     }
     final global = owner.localToGlobal(rect.topLeft - origin);
@@ -631,6 +631,7 @@ class LiquidGlassPane {
       (context, offset) => context.addLayer(backdrop),
       Offset.zero,
     );
+    _paintShadows(context.canvas, rect, clamped, shadows);
   }
 
   static void _paintShadows(
