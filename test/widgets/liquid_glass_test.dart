@@ -1513,7 +1513,7 @@ void main() {
 
     for (final checkbox in [true, false]) {
       testWidgets(
-        'a glass ${checkbox ? 'checkbox' : 'switch'} shows keyboard focus '
+        'a ${checkbox ? 'checkbox' : 'glass switch'} shows keyboard focus '
         'and toggles with space and enter',
         (tester) async {
           var value = false;
@@ -1531,11 +1531,33 @@ void main() {
                     ),
             ),
           );
-          final control = find.byType(checkbox ? GlassCheckbox : GlassSwitch);
-          expect(focusSideOf(tester, control), BorderSide.none);
+          final control = find.byType(checkbox ? Checkbox : GlassSwitch);
+          if (checkbox) {
+            expect(
+              tester
+                  .getSemantics(control)
+                  .getSemanticsData()
+                  .flagsCollection
+                  .isFocused,
+              ui.Tristate.isFalse,
+            );
+          } else {
+            expect(focusSideOf(tester, control), BorderSide.none);
+          }
           await tester.sendKeyEvent(LogicalKeyboardKey.tab);
           await tester.pumpAndSettle();
-          expect(focusSideOf(tester, control).width, 2);
+          if (checkbox) {
+            expect(
+              tester
+                  .getSemantics(control)
+                  .getSemanticsData()
+                  .flagsCollection
+                  .isFocused,
+              ui.Tristate.isTrue,
+            );
+          } else {
+            expect(focusSideOf(tester, control).width, 2);
+          }
           await tester.sendKeyEvent(LogicalKeyboardKey.space);
           await tester.pumpAndSettle();
           expect(value, isTrue);
@@ -1679,7 +1701,7 @@ void main() {
                     ),
             ),
           );
-          final control = find.byType(checkbox ? GlassCheckbox : GlassSwitch);
+          final control = find.byType(checkbox ? Checkbox : GlassSwitch);
           final data = tester.getSemantics(control).getSemanticsData();
           expect(data.hasAction(ui.SemanticsAction.tap), isTrue);
           final node = tester.getSemantics(control);
