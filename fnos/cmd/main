@@ -52,7 +52,7 @@ start_core() {
   fi
 
   log_msg "Starting SkywardCore..."
-  ( cd "$PKGVAR" && "$CORE" -d "$PKGVAR" >> "$CORE_LOG" 2>&1 ) &
+  ( cd "$PKGVAR" && "$CORE" -d "$PKGVAR" -inbound >> "$CORE_LOG" 2>&1 ) &
   echo "$!" > "$CORE_PID"
   sleep 2
   if ! core_running; then
