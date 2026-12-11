@@ -803,6 +803,7 @@ void main() {
                             children: [
                               for (final color in stripes)
                                 SizedBox(
+                                  width: double.infinity,
                                   height: 64,
                                   child: ColoredBox(color: color),
                                 ),

@@ -14,6 +14,7 @@ class GlassLensFrame {
     LiquidGlassGlow? glow,
     (Offset, double, double)? shine,
     double devicePixelRatio = 1,
+    double scale = 1,
     Offset global = Offset.zero,
     Size viewport = Size.zero,
     LiquidGlassQuality quality = LiquidGlassQuality.ultra,
@@ -89,7 +90,9 @@ class GlassLensFrame {
     final textured = clear ? 1.0 : 0.0;
     final hx = w / 2;
     final hy = h / 2;
-    final dpr = devicePixelRatio;
+    // Device pixels per local unit: the view's ratio times any scale the
+    // pane is painted under. [global] and [viewport] are in logical pixels.
+    final dpr = devicePixelRatio * scale;
     final color = o.glassColor;
     final frost = clear ? o.tint.clamp(0.0, 1.0) : 0.0;
     final mirror = clear && !standard ? math.max(0.0, o.mirror) : 0.0;
@@ -129,7 +132,10 @@ class GlassLensFrame {
       }
     }
 
-    put(2, [(global.dx + canvas.left) * dpr, (global.dy + canvas.top) * dpr]);
+    put(2, [
+      global.dx * devicePixelRatio + canvas.left * dpr,
+      global.dy * devicePixelRatio + canvas.top * dpr,
+    ]);
     put(4, [canvas.width * dpr, canvas.height * dpr]);
     put(6, [(hx - canvas.left) / unit, (hy - canvas.top) / unit]);
     put(8, [math.max(hx / unit, 0.5), math.max(hy / unit, 0.5)]);
@@ -265,8 +271,8 @@ class GlassLensFrame {
       ..[153] = scallop
       ..[154] = 0
       ..[155] = 0
-      ..[156] = viewport.width * dpr
-      ..[157] = viewport.height * dpr;
+      ..[156] = viewport.width * devicePixelRatio
+      ..[157] = viewport.height * devicePixelRatio;
     return GlassLensFrame._(canvas, v, preBlur);
   }
 
@@ -299,6 +305,19 @@ class _PaintScope {
 
   static LiquidGlassQuality hostQuality = LiquidGlassQuality.ultra;
 
+  /// How much larger than its own units [owner] is painted on screen, from
+  /// the transforms above it (a Transform.scale, a zoom).
+  static double scaleOf(RenderBox owner) {
+    if (!owner.attached) {
+      return 1;
+    }
+    final scale =
+        (owner.localToGlobal(const Offset(1, 0)) -
+                owner.localToGlobal(Offset.zero))
+            .distance;
+    return scale.isFinite && scale > 0 ? scale : 1;
+  }
+
   final double devicePixelRatio;
   final Size viewport;
 
@@ -318,26 +337,75 @@ class _Slot {
   }
 }
 
+/// Where a shader keeps the uniforms that follow the scale it is painted
+/// under: those in device pixels per unit, those in units per device pixel,
+/// and the mip shift (log2 of device pixels per unit).
+class _ScaledUniforms {
+  const _ScaledUniforms({
+    required this.perUnit,
+    required this.perPixel,
+    required this.lod,
+  });
+
+  final List<int> perUnit;
+  final List<int> perPixel;
+  final int lod;
+
+  static const lens = _ScaledUniforms(
+    perUnit: [4, 5, 12],
+    perPixel: [13],
+    lod: 31,
+  );
+  static const control = _ScaledUniforms(
+    perUnit: [4, 5, 6],
+    perPixel: [38],
+    lod: 22,
+  );
+}
+
 class _GlassBackdropLayer extends ContainerLayer {
-  _GlassBackdropLayer(this.renderObject, this.shader, this.program);
+  _GlassBackdropLayer(
+    this.renderObject,
+    this.shader,
+    this.program,
+    this.scaled,
+  );
 
   final RenderBox renderObject;
   final GlassShaderSlot shader;
   final ui.FragmentProgram program;
+  final _ScaledUniforms scaled;
   Offset origin = Offset.zero;
   double devicePixelRatio = 1;
   double preBlur = 0;
+
+  /// The scale the uniforms in [shader] were last written for.
+  double scale = 1;
 
   @override
   bool get alwaysNeedsAddToScene => true;
 
   @override
   void addToScene(ui.SceneBuilder builder) {
-    // A retained repaint boundary can move without painting its glass again.
+    // A retained repaint boundary can move or be scaled without painting its
+    // glass again: follow it here, where every frame passes.
+    final v = shader.scratch;
     final global = renderObject.localToGlobal(origin) * devicePixelRatio;
-    shader.scratch
+    v
       ..[2] = global.dx
       ..[3] = global.dy;
+    final now = _PaintScope.scaleOf(renderObject);
+    if (now != scale) {
+      final ratio = now / scale;
+      for (final index in scaled.perUnit) {
+        v[index] *= ratio;
+      }
+      for (final index in scaled.perPixel) {
+        v[index] /= ratio;
+      }
+      v[scaled.lod] += math.log(ratio) / math.ln2;
+      scale = now;
+    }
     engineLayer = builder.pushBackdropFilter(
       shader.filter(program, shader.scratch, preBlur: preBlur)!,
       oldLayer: engineLayer as ui.BackdropFilterEngineLayer?,
@@ -524,6 +592,7 @@ class LiquidGlassPane {
       return;
     }
     final global = owner.localToGlobal(rect.topLeft - origin);
+    final scale = _PaintScope.scaleOf(owner);
     final shader = slot.shader ??= GlassShaderSlot(_lensFloats);
     final frame = GlassLensFrame(
       size: rect.size,
@@ -533,6 +602,7 @@ class LiquidGlassPane {
       glow: glow.strength > 0 ? glow : null,
       shine: shine,
       devicePixelRatio: scope.devicePixelRatio,
+      scale: scale,
       global: global,
       viewport: scope.viewport,
       quality: scope.quality,
@@ -549,10 +619,12 @@ class LiquidGlassPane {
       owner,
       shader,
       program,
+      _ScaledUniforms.lens,
     );
     backdrop
       ..origin = rect.topLeft - origin + frame.canvas.topLeft
       ..devicePixelRatio = scope.devicePixelRatio
+      ..scale = scale
       ..preBlur = frame.preBlur;
     context.pushLayer(
       clip,

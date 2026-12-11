@@ -205,6 +205,7 @@ class GlassControlLens {
     required Size canvas,
     required double unit,
     required double devicePixelRatio,
+    double scale = 1,
     required Offset global,
     Size viewport = Size.zero,
     required Color surface,
@@ -215,7 +216,9 @@ class GlassControlLens {
     double lightMix = 0,
     Float32List? into,
   }) {
-    final dpr = devicePixelRatio;
+    // Device pixels per local unit: the view's ratio times any scale the
+    // control is painted under. [global] and [viewport] are logical pixels.
+    final dpr = devicePixelRatio * scale;
     final span =
         (GlassLight.size * 2 * math.max(hx, hy) * unit).clamp(
           GlassLight.sizeMin,
@@ -234,8 +237,8 @@ class GlassControlLens {
 
     w(0);
     w(0);
-    w(global.dx * dpr);
-    w(global.dy * dpr);
+    w(global.dx * devicePixelRatio);
+    w(global.dy * devicePixelRatio);
     w(canvas.width * unit * dpr);
     w(canvas.height * unit * dpr);
     w(unit * dpr);
@@ -294,8 +297,8 @@ class GlassControlLens {
       w(d.radius);
       w(math.max(d.softness, 1e-3));
     }
-    w(viewport.width * dpr);
-    w(viewport.height * dpr);
+    w(viewport.width * devicePixelRatio);
+    w(viewport.height * devicePixelRatio);
     return v;
   }
 }
@@ -514,10 +517,12 @@ class _RenderGlassControl extends RenderBox {
     }
     final scope = _PaintScope.of(this);
     final global = localToGlobal(canvasRect.topLeft - offset);
+    final scale = _PaintScope.scaleOf(this);
     lens.uniforms(
       canvas: _painter.canvas,
       unit: unit,
       devicePixelRatio: scope.devicePixelRatio,
+      scale: scale,
       global: global,
       viewport: scope.viewport,
       surface: _colorScheme.surface,
@@ -532,10 +537,16 @@ class _RenderGlassControl extends RenderBox {
     paintBack(context.canvas);
     final clip = _clip.layer ??= ClipRectLayer();
     clip.clipRect = canvasRect;
-    final filter = _filter.layer ??= _GlassBackdropLayer(this, shader, program);
+    final filter = _filter.layer ??= _GlassBackdropLayer(
+      this,
+      shader,
+      program,
+      _ScaledUniforms.control,
+    );
     filter
       ..origin = canvasRect.topLeft - offset
-      ..devicePixelRatio = scope.devicePixelRatio;
+      ..devicePixelRatio = scope.devicePixelRatio
+      ..scale = scale;
     context.pushLayer(
       clip,
       (context, _) => context.addLayer(filter),

@@ -54,15 +54,20 @@ uniform sampler2D uBack;
 
 out vec4 fragColor;
 
-vec2 origin() {
+// Whether uBack is the whole render target, read at global coordinates, or
+// only the canvas. A blur composed ahead of the shader pads the texture on the
+// right and bottom only, so the whole target can be a few pixels larger than
+// the viewport but never smaller.
+bool wholeTarget() {
   if (uViewportPx.x <= 0.0 || uViewportPx.y <= 0.0) {
     vec2 canvasOff = abs(uSize - uCanvasPx);
-    return (canvasOff.x < 2.0 && canvasOff.y < 2.0)
-        ? vec2(0.0)
-        : uGlobal;
+    return canvasOff.x >= 2.0 || canvasOff.y >= 2.0;
   }
-  vec2 off = abs(uSize - uViewportPx);
-  return (off.x < 2.0 && off.y < 2.0) ? uGlobal : vec2(0.0);
+  return uSize.x > uViewportPx.x - 2.0 && uSize.y > uViewportPx.y - 2.0;
+}
+
+vec2 origin() {
+  return wholeTarget() ? uGlobal : vec2(0.0);
 }
 
 vec2 texAt(vec2 at) {
@@ -75,7 +80,11 @@ vec2 texAt(vec2 at) {
 
 vec2 clampTexAt(vec2 at) {
   vec2 o = origin();
-  return clamp(at + o, vec2(0.5), uSize - vec2(0.5)) - o;
+  // Keep reads off the blur padding past the viewport's right and bottom.
+  vec2 hi = wholeTarget() && uViewportPx.x > 0.0 && uViewportPx.y > 0.0
+      ? min(uSize, uViewportPx)
+      : uSize;
+  return clamp(at + o, vec2(0.5), hi - vec2(0.5)) - o;
 }
 
 vec4 readLod(vec2 st, float lod) {
