@@ -1,10 +1,13 @@
 import 'package:skyward/common/input_limits.dart';
 import 'package:skyward/ui/button.dart';
 import 'package:skyward/ui/focus.dart';
+import 'package:skyward/ui/goo.dart';
 import 'package:skyward/ui/icons/icons.dart';
 import 'package:skyward/ui/inherited.dart';
 import 'package:skyward/ui/l10n.dart';
+import 'package:skyward/ui/liquid_glass/liquid_glass.dart';
 import 'package:skyward/ui/measure.dart';
+import 'package:skyward/ui/navigation_dock.dart';
 import 'package:skyward/ui/shape.dart';
 import 'package:skyward/ui/surface.dart';
 import 'package:skyward/ui/typography.dart';
@@ -74,7 +77,11 @@ class _SearchFieldState extends State<SearchField> {
     final remote = RemoteFocusAdapter.isEnabledOf(context);
     final pill = AppShape.input.copyWith(borderRadius: AppRadius.full);
     final trailing = widget.trailing;
-    return ListenableBuilder(
+    final glass =
+        widget.fill != null &&
+        LiquidGlassScope.of(context) &&
+        !GooSurface.of(context);
+    final field = ListenableBuilder(
       listenable: Listenable.merge([_controller, FocusMovedByKey.instance]),
       builder: (_, _) {
         final empty = _controller.text.isEmpty;
@@ -95,8 +102,8 @@ class _SearchFieldState extends State<SearchField> {
               height: widget.height ?? TonalButtonSize.bar.button,
             ),
             floatingLabelBehavior: FloatingLabelBehavior.never,
-            filled: widget.fill != null,
-            fillColor: widget.fill,
+            filled: !glass && widget.fill != null,
+            fillColor: glass ? null : widget.fill,
             hintText: widget.hintText ?? localizations.search,
             border: pill.copyWith(borderSide: BorderSide.none),
             enabledBorder: pill.copyWith(borderSide: BorderSide.none),
@@ -146,6 +153,13 @@ class _SearchFieldState extends State<SearchField> {
         );
       },
     );
+    return glass
+        ? GooSurface(
+            glass: LiquidGlassStyle.input(colorScheme),
+            color: widget.fill!,
+            child: ElasticPress(child: GooPane(child: field)),
+          )
+        : field;
   }
 }
 

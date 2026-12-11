@@ -233,7 +233,11 @@ void main() {
       ),
       findsNothing,
     );
-    await tester.tap(inMenu(find.text(l10n.hideTimeoutProxies)));
+    final hideTimeout = inMenu(find.text(l10n.hideTimeoutProxies));
+    await tester.ensureVisible(hideTimeout);
+    await tester.pumpAndSettle();
+    expect(hideTimeout.hitTestable(), findsOneWidget);
+    await tester.tap(hideTimeout);
     await tester.pumpAndSettle();
 
     expect(

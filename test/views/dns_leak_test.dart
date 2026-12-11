@@ -1,10 +1,10 @@
 import 'package:skyward/common/leak_probe.dart';
 import 'package:skyward/enum/enum.dart';
+import 'package:skyward/l10n/l10n.dart';
 import 'package:skyward/providers/app.dart';
 import 'package:skyward/providers/config.dart';
 import 'package:skyward/providers/database.dart';
 import 'package:skyward/state.dart';
-import 'package:skyward/ui/ui.dart';
 import 'package:skyward/views/config/dns_leak.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -85,9 +85,20 @@ void main() {
         .update((state) => state.copyWith.tun(enable: true));
     await pump(tester, captured());
 
-    expect(find.byType(ListItem), findsNWidgets(9));
-    // Both probes came back with the fake block, and the tunnel and hijack
-    // rows read the same config the page does.
+    final l = AppLocalizations.current;
+    for (final title in [
+      l.dnsLeakTunnel,
+      l.dnsLeakHijack,
+      l.dnsLeakEncrypted,
+      l.dnsLeakFakeIp,
+      l.dnsLeakDirect,
+      l.dnsLeakIpv6,
+      l.webrtcLeakGuard,
+      l.webrtcLeakStun,
+      l.webrtcLeakReflected,
+    ]) {
+      expect(find.text(title), findsOneWidget);
+    }
     expect(find.text('198.18.0.12'), findsNWidgets(2));
     expect(find.text('Fail'), findsNothing);
     expect(find.text('WebRTC'), findsOneWidget);
@@ -99,7 +110,10 @@ void main() {
         .update((state) => state.copyWith.tun(enable: false));
     await pump(tester, () async => const DnsProbeResult());
 
-    expect(find.byType(ListItem), findsWidgets);
+    expect(
+      find.text(AppLocalizations.current.dnsLeakTunnelBad),
+      findsOneWidget,
+    );
     expect(find.text('Fail'), findsWidgets);
   });
 
@@ -135,6 +149,27 @@ void main() {
     );
     expect(find.text('Pass'), findsWidgets);
     expect(find.text('Fail'), findsNothing);
+    expect(find.text('⌄'), findsNothing);
+  });
+
+  testWidgets('a list of IPv6 addresses can expand without changing its text', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      () async => const DnsProbeResult(
+        globalIpv6: ['2001:db8::1', '2001:db8::2'],
+      ),
+    );
+
+    final addresses = find.text('2001:db8::1, 2001:db8::2');
+    expect(tester.widget<Text>(addresses).maxLines, 1);
+
+    await tester.tap(find.text('⌄'));
+    await tester.pumpAndSettle();
+
+    expect(tester.widget<Text>(addresses).maxLines, isNull);
+    expect(find.text('⌃'), findsOneWidget);
   });
 
   testWidgets('a STUN answer under the block guard fails the WebRTC rows', (

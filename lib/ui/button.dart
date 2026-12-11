@@ -155,19 +155,28 @@ class TonalButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final glyph = this.glyph;
     final label = Text(this.label);
+    final glass = TonalButtonTheme.glassOf(context);
+    final pane = glass
+        ? LiquidGlass.buttonStyle(
+            (_) => LiquidGlassStyle.regular(context.colorScheme),
+          )
+        : null;
     return ElasticPress(
       enabled: onPressed != null,
       child: DecoratedBox(
         decoration: ShapeDecoration(
-          color: context.raisedSurfaceLevel.colorOf(context.colorScheme),
+          color: glass
+              ? Colors.transparent
+              : context.raisedSurfaceLevel.colorOf(context.colorScheme),
           shape: AppShape.full,
         ),
         child: TonalButtonTheme(
           grouped: true,
           size: size,
           child: glyph == null
-              ? FilledButton(onPressed: onPressed, child: label)
+              ? FilledButton(style: pane, onPressed: onPressed, child: label)
               : FilledButton.icon(
+                  style: pane,
                   onPressed: onPressed,
                   icon: GlyphIcon(glyph, fill: 1),
                   label: label,
@@ -187,7 +196,7 @@ class TonalButtonTheme extends StatelessWidget {
     super.key,
     this.grouped = false,
     this.marksHover = false,
-    this.glass = false,
+    this.glass,
     this.size = TonalButtonSize.bar,
     required this.child,
   });
@@ -196,20 +205,20 @@ class TonalButtonTheme extends StatelessWidget {
 
   /// Marks the button under a pointer, as the dock marks its destination.
   final bool marksHover;
-  final bool glass;
+  final bool? glass;
   final TonalButtonSize size;
   final Widget child;
 
   /// Whether a button here stands on glass of its own.
   static bool glassOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<_GlassButtons>()?.glass ??
-      false;
+      LiquidGlassScope.of(context);
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
     final goo = !grouped && GooSurface.of(context);
-    final paned = glass && !grouped && !goo;
+    final paned = (glass ?? LiquidGlassScope.of(context)) && !grouped && !goo;
     final fill = grouped || paned || goo
         ? Colors.transparent
         : context.raisedSurfaceLevel.colorOf(colorScheme);

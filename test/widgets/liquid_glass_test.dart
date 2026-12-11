@@ -4,7 +4,9 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:skyward/ui/icons/icons.dart';
 import 'package:skyward/ui/ui.dart';
+import 'package:skyward/views/page_large_title.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -409,6 +411,174 @@ void main() {
               as ShapeDecoration;
       return (decoration.shape as OutlinedBorder).side;
     }
+
+    testWidgets('tonal buttons follow the glass setting and local opt-outs', (
+      tester,
+    ) async {
+      var enabled = false;
+      late StateSetter set;
+      await tester.pumpWidget(
+        TestApp(
+          child: StatefulBuilder(
+            builder: (context, setState) {
+              set = setState;
+              return LiquidGlassScope(
+                enabled: enabled,
+                child: Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      TonalButton(label: 'Action', onPressed: () {}),
+                      TonalButtonTheme(
+                        child: TonalButtonGroup(
+                          children: [
+                            IconButton(
+                              onPressed: () {},
+                              icon: const Text('First'),
+                            ),
+                            IconButton(
+                              onPressed: () {},
+                              icon: const Text('Second'),
+                            ),
+                          ],
+                        ),
+                      ),
+                      TonalButtonTheme(
+                        glass: false,
+                        child: TonalButton(
+                          label: 'Solid action',
+                          onPressed: () {},
+                        ),
+                      ),
+                      LiquidGlassScope(
+                        enabled: false,
+                        child: TonalButton(
+                          label: 'Covered action',
+                          onPressed: () {},
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      );
+      expect(find.byType(LiquidGlass), findsNothing);
+
+      set(() => enabled = true);
+      await tester.pumpAndSettle();
+      expect(find.byType(LiquidGlass), findsNWidgets(2));
+      expect(
+        find.descendant(
+          of: find.byType(TonalButtonGroup),
+          matching: find.byType(LiquidGlass),
+        ),
+        findsOneWidget,
+      );
+
+      set(() => enabled = false);
+      await tester.pumpAndSettle();
+      expect(find.byType(LiquidGlass), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a tonal glass button keeps its neutral tint and action', (
+      tester,
+    ) async {
+      var taps = 0;
+      await pumpGlass(
+        tester,
+        TonalButton(label: 'Action', onPressed: () => taps++),
+      );
+      expect(find.byType(LiquidGlass), findsOneWidget);
+      expect(
+        tester.widget<LiquidGlass>(find.byType(LiquidGlass)).style.tinted,
+        isNull,
+      );
+
+      await tester.tap(find.text('Action'));
+      await tester.pumpAndSettle();
+      expect(taps, 1);
+      expect(tester.binding.hasScheduledFrame, isFalse);
+    });
+
+    testWidgets('large page headings draw their actions and menu on glass', (
+      tester,
+    ) async {
+      await pumpGlass(
+        tester,
+        PageLargeTitle(
+          title: 'Proxies',
+          statusBarTop: 0,
+          actions: [
+            IconButtonData(
+              glyph: AppGlyphs.refresh,
+              tooltip: 'Refresh',
+              onPressed: () {},
+            ),
+          ],
+          menuItems: [
+            CommonPopupMenuItem(label: 'Sort', onPressed: () {}),
+          ],
+          body: const SizedBox.shrink(),
+        ),
+      );
+      expect(find.byType(LiquidGlass), findsNWidgets(2));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a filled search uses glass and still edits and clears text', (
+      tester,
+    ) async {
+      String? query;
+      await pumpGlass(
+        tester,
+        SizedBox(
+          width: 300,
+          child: SearchField(
+            fill: Colors.white,
+            onChanged: (value) => query = value,
+          ),
+        ),
+      );
+      expect(
+        tester.widget<GooSurface>(find.byType(GooSurface)).glass,
+        isNotNull,
+      );
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).decoration!.filled,
+        isFalse,
+      );
+
+      await tester.enterText(find.byType(TextField), 'proxy');
+      await tester.pump();
+      expect(query, 'proxy');
+      await tester.tap(find.byType(IconButton));
+      await tester.pump();
+      expect(query, isEmpty);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('searches on a shared surface keep just that surface', (
+      tester,
+    ) async {
+      await pumpGlass(
+        tester,
+        SizedBox(
+          width: 300,
+          child: GooSurface(
+            glass: LiquidGlassStyle.input(light),
+            color: Colors.white,
+            child: const GooPane(child: SearchField(fill: Colors.white)),
+          ),
+        ),
+      );
+      expect(find.byType(GooSurface), findsOneWidget);
+      expect(find.byType(GooPane), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
 
     testWidgets('overlapping panes retain their own tint while scrolling', (
       tester,
