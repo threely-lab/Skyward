@@ -2107,7 +2107,7 @@ void main() {
     expect(scrollable.position.pixels, 100);
   });
 
-  testWidgets('on glass a card stands bare while the platter carries it', (
+  testWidgets('the moving popup surface gives way to its opaque card', (
     tester,
   ) async {
     late PopupOpen open;
@@ -2129,19 +2129,19 @@ void main() {
         ),
       ),
     );
-    bool bare() => cardOf(tester, surfaces).bare;
+    bool covered() => cardOf(tester, surfaces).surfaceCovered;
 
     open();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
-    expect(bare(), isTrue);
+    expect(covered(), isTrue);
 
     await tester.pumpAndSettle();
-    expect(bare(), isFalse);
+    expect(covered(), isFalse);
 
     await tester.tapAt(Offset.zero);
     await tester.pump();
-    expect(bare(), isTrue);
+    expect(covered(), isTrue);
   });
 
   testWidgets('a menu returns its open sub menu alone into the button', (

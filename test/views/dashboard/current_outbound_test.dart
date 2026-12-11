@@ -727,7 +727,7 @@ void main() {
       expect(find.byGlyph(AppGlyphs.wifiOff), findsOneWidget);
     });
 
-    testWidgets('swells under a press and on glass bends within its shape', (
+    testWidgets('stays opaque and swells under a press with glass enabled', (
       tester,
     ) async {
       container = containerWith();
@@ -735,14 +735,8 @@ void main() {
       await pumpCard(tester, glass: true);
       await tester.pumpAndSettle();
       expect(
-        find.ancestor(
-          of: find.descendant(
-            of: startButton(),
-            matching: find.byType(LiquidGlass),
-          ),
-          matching: find.byType(ClipPath),
-        ),
-        findsWidgets,
+        find.descendant(of: startButton(), matching: find.byType(LiquidGlass)),
+        findsNothing,
       );
 
       final press = find.descendant(

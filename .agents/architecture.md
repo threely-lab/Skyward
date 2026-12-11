@@ -594,14 +594,14 @@ it while the field has focus or a query, under a bar that keeps its own buttons.
 
 Every search field is a `SearchField`: iOS 27's glyph and filled clear button, and a focus ring only where a key or a
 remote moved focus. The bar's field, the docked one and the editor's find bar stand with the buttons beside them on one
-`GooSurface` (`lib/ui/goo.dart`), which draws its `GooPane`s, pills in rows, as one fill or one pane of glass. A field
-swells and stretches under a finger as a button does, and a pressed pane flows into its neighbors in the row, as iOS
-merges glass that shares a container; at rest the blend reaches no further than buttons stand apart, so nothing bulges.
+`GooSurface` (`lib/ui/goo.dart`), which draws its `GooPane`s, pills in rows, as one ordinary fill. A field swells and
+stretches under a finger as a button does, and a pressed pane flows into its neighbors in the row; at rest the blend
+reaches no further than buttons stand apart, so nothing bulges.
 The buttons beside a bar's or a sheet's field grow out of its ends as it opens and sink back as it closes. Under a
 `GooSurface`, `TonalButtonTheme` puts each icon button on a pane and `TonalButtonGroup` its group on one; every button
 beside a search field is a bar button that way, the docked field's cancel in `TonalButtonSize.docked`, as tall as the
-field, never a bare Material one. The outline is a path built from the same smooth minimum the glass shader blends with
-(`gooGeometry`), so the clip and the bevel agree.
+field, never a bare Material one. The outline is a path built from the same smooth minimum used by `gooGeometry`, so the
+clip and the fill agree.
 
 Actions on what the page edits as a whole, such as renaming the custom profile or viewing its final config, go into
 `titleMenuItems` rather than the bar: the title shows a chevron and opens them, as an iOS document's title menu does.
@@ -621,11 +621,12 @@ port of bilalgursen/liquid-glass@476bd84 (MIT, `third_party/liquid-glass/NOTICE`
 the kit's lens shader and `control.frag` its controls shader, with the kit's constants, springs and light. Keep them as
 the kit wrote them; what Flutter required is listed in the NOTICE.
 
-- With glass on, the bar's buttons (`LiquidGlass.buttonStyle`), the dock and its lens, a `GooSurface` (its pills drawn
-  as one body by one pane, up to five a pane, each melted into the one before by the kit's `melt()`), popup menus, alerts, the dashboard's start button and, at `ultra`, the dashboard cards are lens panes;
-  `CommonSwitch`, `CommonCheckBox` and `CommonSlider` become the kit's `GlassSwitch`, `GlassCheckbox` and `GlassSlider`.
-  Styles are the kit's presets: `regular` is GlassButton, `menu`/`alert`/`pill` its surface glass (glass-popup.tsx),
-  `input` GlassInput, `card` GlassCard, `lens` the sliding lens.
+- With glass on, only the moving selection lenses use it: the floating navigation dock's lifted lens and the
+  `SegmentedControl`'s selected lens. Their bars and tracks remain opaque. `CommonSwitch` and `CommonSlider` become the
+  kit's `GlassSwitch` and `GlassSlider`; checkboxes remain ordinary controls. Buttons, search fields, menus, alerts,
+  cards, dashboard surfaces and static navigation fills keep their ordinary surfaces. The engine retains the kit's
+  `regular`, `menu`, `alert`, `pill`, `input`, `card` and `lens` presets; the app uses the moving-control presets only
+  where the scope above calls for them.
 - A pane is a `BackdropFilterLayer` whose filter is `ImageFilter.shader`, clipped to the glass and its shadow. Each lens
   uses its own backdrop filter: the shader varies per pane and padded paint bounds can overlap, where a shared
   `BackdropKey` would suppress one filter. Frosted glass composes `ImageFilter.blur` ahead of the shader; later panes read
@@ -639,14 +640,11 @@ the kit wrote them; what Flutter required is listed in the NOTICE.
   backdrop blur under the tint and its line, and a control a plain frosted thumb.
 - The kit's motion (`motion.dart`): a held pointer lights a pane where it is and the light follows it, the rim leaning
   towards it as the kit's cursor light does, then eases back and fades (`GlassTouchLight`, every pane unless
-  `touchLight: false`); a pane with `pull: true` (buttons, button groups, the start button) follows the pointer
-  through PULL's rubber band, stretches and swings back (`GlassPullState`), and the switch thumb stretches with its
-  speed and wobbles back on SPRINGS.hoverX/hoverY. The held pointer is read in `handleEvent`, so no gesture competes.
-- Merging, on `ultra` only: buttons with `merge: true` melt into each other within COHESION's reach on the same route
-  (`GlassMerge`; each canvas draws its side of the bridge, `uNear*` with `uNearShape.w` saying whose); a popup melts
-  into its anchor by GOOEY's neck until it is a tenth open; the dock's lifted lens and the switch's thumb leave a
-  droplet behind as they travel (`GlassTrail`, dropletOut/dropletIn) that thins, lets go and melts back in. The start
-  button's glass is the cookie-9 (`LiquidGlassCookie`, a distance field of a scalloped circle) while running.
+  `touchLight: false`); a pane with `pull: true` follows the pointer through PULL's rubber band, stretches and swings
+  back (`GlassPullState`), and the switch thumb stretches with its speed and wobbles back on SPRINGS.hoverX/hoverY. The
+  held pointer is read in `handleEvent`, so no gesture competes.
+- On `ultra`, the dock's lifted lens and the switch's thumb leave a droplet behind as they travel (`GlassTrail`,
+  dropletOut/dropletIn); it thins, lets go and melts back in.
 - Every frame's uniforms are written into a buffer the slot keeps (`GlassShaderSlot.scratch`); a resting held pointer
   leaves the frame loop idle.
 - Known gaps against the kit: neighbours that melt share this glass's look across the bridge instead of blending
@@ -665,7 +663,7 @@ its surface and clip from the item that opened it to its bounds, recedes the par
 caught mid-unfold turns back with the speed it had. The parent's item hides under the sub menu's header, which draws
 it again, and the sub menu is removed only once it stands on that item. A popup closed with a sub menu open returns
 that sub menu alone, as iOS does: the platter starts from its card (`_PopupSurface`) and the levels below drop out,
-since bare glass cards would show the parent's rows through the sub menu.
+since transparent cards would show the parent's rows through the sub menu.
 
 A `CommonPopupBox` opens on its button's pointer down, as an iOS menu that is a button's primary action does, and the
 press carries on into the menu. `_PopupPressRecognizer` claims the pointer then, so the button's own tap and its

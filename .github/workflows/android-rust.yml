@@ -434,8 +434,14 @@ jobs:
             test/views/dashboard/large_title_test.dart
           flutter test \
             test/ui/ \
+            test/views/dashboard/card_stack_test.dart \
             test/widgets/scaffold_*_test.dart \
             test/widgets/appbar_actions_test.dart \
+            test/widgets/goo_surface_test.dart \
+            test/widgets/navigation_dock_test.dart \
+            test/widgets/popup_test.dart \
+            test/views/settings_search_test.dart \
+            test/widgets/sheet_search_test.dart \
             test/widgets/connections_view_test.dart \
             test/widgets/scroll_to_end_box_test.dart \
             test/views/requests_test.dart \

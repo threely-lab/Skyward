@@ -67,25 +67,6 @@ class _LiquidGlassHostState extends State<LiquidGlassHost> {
   }
 }
 
-/// Fades glass with what it holds.
-class LiquidGlassFade extends StatelessWidget {
-  const LiquidGlassFade({super.key, required this.opacity, this.child});
-
-  final Animation<double> opacity;
-  final Widget? child;
-
-  static void push(
-    PaintingContext context,
-    Offset offset,
-    int alpha,
-    PaintingContextCallback painter,
-  ) => context.pushOpacity(offset, alpha, painter);
-
-  @override
-  Widget build(BuildContext context) =>
-      FadeTransition(opacity: opacity, child: child);
-}
-
 /// A pane of glass behind [child], a pill unless [borderRadius] rounds it.
 ///
 /// A held pointer lights it where it is and the light follows it (LIGHT, and

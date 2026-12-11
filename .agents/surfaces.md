@@ -152,7 +152,7 @@ Color marks the one item that differs, never the structure around it.
   previews, where an outline was the one stroked thing. All of these stroke only while focused. Search fields are filled
   pills on the `GooSurface` they share with the buttons beside them, and ring only focus a key or a remote moved there,
   as cards do: a tap leaves focus to the caret, as on iOS. A docked search, a sheet's or a pushed phone page's, because
-  the list scrolls under it: it floats like the dock, with the floating fill and the dock's shadow, or the dock's glass.
+  the list scrolls under it: it floats like the dock, with the floating fill and shadow.
   The editor's find bar, because its fields sit in a row of filled pill buttons: they take the buttons' fill, one level
   above the bar. Any other field, one standing alone on a page, is outlined, with the floating label notched into the
   stroke: `ThemeData.withAppShapes` gives every input `AppShape.input`, so call sites leave `border` unset. A lone field
@@ -187,10 +187,9 @@ twice as much on the dark page as on the light one and carried the seed's tint.
   The selected destination keeps its neutral fill and primary bar, which already marks it with color.
 - The mobile dock and the docked navigation bar are floats; their indicator is a neutral platter one level above
   them, and the selected destination's content takes primary, as iOS's tab bar marks its selection.
-- With Liquid Glass on (Theme settings), the dock, the buttons of a page's bar, a docked search, popup
-  menus, and alerts are glass from `lib/ui/liquid_glass/` instead of a fill, and the dock's platter takes the
-  neutral `onSurface` at tone 90, or at tone 4 in dark, which sinks it below the bar as iOS 27 does: iOS draws that
-  platter as a color matrix of the bar, with no hue of its own.
+- Liquid Glass is limited to controls whose selection or value physically moves, such as the floating dock's lens,
+  segmented selection, switches, and sliders. Static bars, search fields, menus, alerts, cards, and status blocks
+  keep their ordinary surface fills when the setting is on.
 - The proxies page's group tabs are compact choice chips, the current group in the chosen segment's solid `primary`.
   Once they overflow, a tonal button at their end opens every group as a popup menu, the current one checked and
   scrolled into view. A profile can carry dozens of groups, so the menu stops at seven rows and half of the next.

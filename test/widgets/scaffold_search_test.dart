@@ -239,7 +239,14 @@ void main() {
       expect(tester.binding.hasScheduledFrame, isTrue);
       expect(
         tester
-            .widget<LiquidGlassFade>(find.byType(LiquidGlassFade))
+            .widget<FadeTransition>(
+              find
+                  .ancestor(
+                    of: find.byType(SearchField),
+                    matching: find.byType(FadeTransition),
+                  )
+                  .first,
+            )
             .opacity
             .value,
         0,

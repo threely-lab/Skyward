@@ -192,21 +192,21 @@ void main() {
     );
   });
 
-  testWidgets('glass stacks keep cards underneath opaque', (tester) async {
-    await pumpPile(
-      tester,
-      const [DashboardWidget.memoryInfo, DashboardWidget.networkControl],
-      glass: true,
-    );
-    final glassPanes = find.byType(LiquidGlass);
-    expect(glassPanes, findsOneWidget);
+  testWidgets('glass mode keeps stacked cards opaque while opening', (
+    tester,
+  ) async {
+    await pumpPile(tester, const [
+      DashboardWidget.memoryInfo,
+      DashboardWidget.networkControl,
+    ], glass: true);
+    expect(find.byType(LiquidGlass), findsNothing);
 
     final gesture = await tester.startGesture(
       tester.getCenter(find.byType(CardStack)),
     );
     await settlePile(tester);
 
-    expect(glassPanes, findsOneWidget);
+    expect(find.byType(LiquidGlass), findsNothing);
     await gesture.up();
     await settlePile(tester);
   });

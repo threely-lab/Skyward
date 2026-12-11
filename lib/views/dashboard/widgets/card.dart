@@ -80,8 +80,6 @@ class DashboardCard extends StatelessWidget {
   }
 }
 
-/// On Liquid Glass at full quality the card is glass-card.tsx's frosted
-/// glass; the dashboard has few cards, unlike a scrolling list.
 class _CardSurface extends StatelessWidget {
   const _CardSurface({
     required this.shape,
@@ -95,22 +93,6 @@ class _CardSurface extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (LiquidGlassScope.of(context) &&
-        LiquidGlassScope.qualityOf(context) == LiquidGlassQuality.ultra) {
-      final clipped = clipBehavior == Clip.none
-          ? child
-          : ClipRSuperellipse(
-              borderRadius: shape.borderRadius.resolve(TextDirection.ltr),
-              clipBehavior: clipBehavior,
-              child: child,
-            );
-      return LiquidGlass(
-        style: LiquidGlassStyle.card(Theme.of(context).colorScheme),
-        borderRadius: shape.borderRadius.resolve(TextDirection.ltr),
-        shadows: DashboardShadows.e1(context),
-        child: clipped,
-      );
-    }
     return Container(
       clipBehavior: clipBehavior,
       decoration: ShapeDecoration(
@@ -426,7 +408,6 @@ class DashboardConnectedButton extends StatelessWidget {
     final startRest = first ? outer : inner;
     final endRest = last ? outer : inner;
     final colorScheme = context.colorScheme;
-    final glass = LiquidGlassScope.of(context);
     return Semantics(
       button: true,
       selected: selected,
@@ -451,15 +432,13 @@ class DashboardConnectedButton extends StatelessWidget {
             final selectedBackground = isLight
                 ? const Color(0xFFE5E5EA)
                 : colorScheme.primaryContainer;
-            final button = FocusRing(
+            return FocusRing(
               shape: shape,
               standsOff: selected,
               child: Container(
                 clipBehavior: Clip.antiAlias,
                 decoration: ShapeDecoration(
-                  color: glass
-                      ? Colors.transparent
-                      : Color.lerp(background, selectedBackground, amount),
+                  color: Color.lerp(background, selectedBackground, amount),
                   shape: shape,
                 ),
                 child: Material(
@@ -474,21 +453,10 @@ class DashboardConnectedButton extends StatelessWidget {
                 ),
               ),
             );
-            return glass
-                ? LiquidGlass(
-                    style: LiquidGlassStyle.lens(
-                      colorScheme,
-                    ).copyWith(light: 0.35 + 0.65 * amount),
-                    borderRadius: shape.borderRadius.resolve(
-                      Directionality.of(context),
-                    ),
-                    child: button,
-                  )
-                : button;
           },
           child: builder(
             selected
-                ? (glass || colorScheme.brightness == Brightness.light
+                ? (colorScheme.brightness == Brightness.light
                       ? colorScheme.primary
                       : colorScheme.onPrimaryContainer)
                 : colorScheme.onSurfaceVariant,

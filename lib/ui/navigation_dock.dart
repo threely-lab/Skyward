@@ -48,9 +48,6 @@ const double _jellySquash = 0.15;
 const double _jellyAspect = 1.4;
 // A fifth of a dp at each edge of the widest mobile lens, 134 dp lifted.
 const double _jellyRest = 3e-3;
-const double _glowReach = 28;
-const double _glowGrowth = 3;
-const double _glowPeak = 0.06;
 const double _overdrag = 0.35;
 const double _pullLimit = 7 / 32;
 const double _pullStretch = 0.5;
@@ -90,12 +87,6 @@ final _hoverSpring = SpringDescription.withDurationAndBounce(
 );
 final _fadeSpring = SpringDescription.withDurationAndBounce(
   duration: const Duration(milliseconds: 200),
-);
-final _glowInSpring = SpringDescription.withDurationAndBounce(
-  duration: const Duration(milliseconds: 100),
-);
-final _glowOutSpring = SpringDescription.withDurationAndBounce(
-  duration: const Duration(milliseconds: 500),
 );
 
 double _rubberBand(double overshoot, double limit) {
@@ -252,51 +243,17 @@ List<BoxShadow> dockShadows(ColorScheme colorScheme) {
   ];
 }
 
-// iOS 27 shades its glass bars only below, faintly, and no darker in dark mode.
-List<BoxShadow> dockGlassShadows(ColorScheme colorScheme) => [
-  BoxShadow(
-    color: colorScheme.shadow.withValues(alpha: 0.013),
-    blurRadius: 3.8,
-    offset: const Offset(0, 6.5),
-  ),
-];
-
-/// What the dock's parts stand on: a floating surface, or glass.
+/// The dock's floating surface and its shadow.
 class _DockSurface extends StatelessWidget {
-  const _DockSurface({
-    required this.glass,
-    required this.style,
-    required this.shadows,
-    required this.glow,
-    required this.child,
-  });
+  const _DockSurface({required this.shadows, required this.child});
 
-  final bool glass;
-  final LiquidGlassStyle style;
   final List<BoxShadow> shadows;
-  final ValueListenable<LiquidGlassGlow> glow;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.colorScheme;
-    if (glass) {
-      return ValueListenableBuilder(
-        valueListenable: glow,
-        builder: (_, glow, child) => LiquidGlass(
-          style: style,
-          shadows: shadows,
-          glow: glow,
-          child: child,
-        ),
-        child: child,
-      );
-    }
     return DecoratedBox(
-      decoration: ShapeDecoration(
-        shape: AppShape.full,
-        shadows: dockShadows(colorScheme),
-      ),
+      decoration: ShapeDecoration(shape: AppShape.full, shadows: shadows),
       child: child,
     );
   }
@@ -966,12 +923,6 @@ class _FloatingNavigationBarState extends State<FloatingNavigationBar>
   late final _Spring _swell = _Spring(this, 0);
   late final _Spring _stretch = _Spring(this, 0);
   late final _Spring _jelly = _Spring(this, 0, rest: _jellyRest);
-  late final _Spring _glow = _Spring(this, 0);
-  late final _Spring _glowSpread = _Spring(this, 0);
-  final ValueNotifier<LiquidGlassGlow> _touchGlow = ValueNotifier(
-    LiquidGlassGlow.none,
-  );
-  Offset _glowAt = Offset.zero;
   late final Listenable _barMotion = Listenable.merge([_swell, _stretch]);
   // A droplet the lifted lens leaves behind as it slides (the kit's
   // dropletOut and dropletIn springs): it thins into a bridge, lets go, and
@@ -1013,8 +964,6 @@ class _FloatingNavigationBarState extends State<FloatingNavigationBar>
       ..addListener(_dropLift)
       ..addListener(_followTrail);
     _lift.addListener(_dropLift);
-    _glow.addListener(_shine);
-    _glowSpread.addListener(_shine);
     _hoverAt.addListener(_leanContent);
     _syncParallax();
   }
@@ -1042,9 +991,6 @@ class _FloatingNavigationBarState extends State<FloatingNavigationBar>
     _swell.dispose();
     _stretch.dispose();
     _jelly.dispose();
-    _glow.dispose();
-    _glowSpread.dispose();
-    _touchGlow.dispose();
     _hoverAt.dispose();
     GlassClock.instance.stop(_stepTrail);
     _trailAt.dispose();
@@ -1083,17 +1029,6 @@ class _FloatingNavigationBarState extends State<FloatingNavigationBar>
     if (target != _jelly.target) {
       _jelly.springTo(target, _jellySpring);
     }
-  }
-
-  // UIKit lights the bar from the finger, washing over the rest of it, and
-  // spreads the light out as it fades on release.
-  void _shine() {
-    final glow = _glow.value;
-    _touchGlow.value = LiquidGlassGlow(
-      center: _glowAt,
-      reach: _glowReach * (1 + _glowGrowth * _glowSpread.value),
-      strength: _glowPeak * glow * glow,
-    );
   }
 
   void _syncParallax() {
@@ -1227,17 +1162,12 @@ class _FloatingNavigationBarState extends State<FloatingNavigationBar>
     _hoverShow.springTo(0, _fadeSpring);
     _hoverAt.value = null;
     _swell.springTo(1, _pressSpring);
-    _glowAt = event.localPosition;
-    _glowSpread.jumpTo(0);
-    _glow.springTo(1, _glowInSpring);
     _press(event.localPosition);
   }
 
   void _handlePointerMove(PointerMoveEvent event) {
     if (event.pointer == _pointer) {
       _tracker?.addPosition(event.timeStamp, event.localPosition);
-      _glowAt = event.localPosition;
-      _shine();
       _slide(event.localPosition);
     }
   }
@@ -1253,8 +1183,6 @@ class _FloatingNavigationBarState extends State<FloatingNavigationBar>
       _fling(tracker.getVelocity().pixelsPerSecond.dx);
     }
     _release(commit: event is PointerUpEvent);
-    _glow.springTo(0, _glowOutSpring);
-    _glowSpread.springTo(1, _glowOutSpring);
     _stretch.springTo(0, _pressSpring);
     if (_cursor != null) {
       _cursor = event.localPosition;
@@ -1367,18 +1295,12 @@ class _FloatingNavigationBarState extends State<FloatingNavigationBar>
       0.0,
       (height, label) => math.max(height, label.height),
     );
-    final glass = LiquidGlassScope.of(context);
     final ultra =
         LiquidGlassScope.qualityOf(context) == LiquidGlassQuality.ultra;
     final bar = _DockSurface(
-      glass: glass,
-      style: LiquidGlassStyle.pill(colorScheme),
-      shadows: ultra ? dockGlassShadows(colorScheme) : const [],
-      glow: _touchGlow,
+      shadows: dockShadows(colorScheme),
       child: Material(
-        color: glass
-            ? Colors.transparent
-            : SurfaceLevel.floatingOf(colorScheme).colorOf(colorScheme),
+        color: SurfaceLevel.floatingOf(colorScheme).colorOf(colorScheme),
         shape: AppShape.full,
         // Raw pointers rather than recognizers: a drag has nothing to win the
         // arena from, and a tap waiting on one lifts the lens late.
@@ -1450,6 +1372,7 @@ class _FloatingNavigationBarState extends State<FloatingNavigationBar>
                         ],
                       ),
                     );
+                    final glass = LiquidGlassScope.of(context);
                     final lensed = glass && widget.destinations.isNotEmpty;
                     return Stack(
                       clipBehavior: Clip.none,
@@ -1475,7 +1398,7 @@ class _FloatingNavigationBarState extends State<FloatingNavigationBar>
                               opacity: _hoverShow.value,
                             ),
                           ),
-                        if (glass && widget.destinations.isNotEmpty)
+                        if (lensed)
                           AnimatedBuilder(
                             animation: _lensMotion,
                             builder: (_, _) => _GlassLens(

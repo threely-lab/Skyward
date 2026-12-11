@@ -31,16 +31,16 @@ class SegmentedControl<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
     final glass = LiquidGlassScope.of(context);
+    final selectedForeground = glass
+        ? colorScheme.primary
+        : colorScheme.onPrimary;
     final count = segments.length;
     final index = segments.indexWhere((segment) => segment.$1 == value);
-    final selectedColor = glass ? colorScheme.primary : colorScheme.onPrimary;
     final control = Container(
       height: _height,
       padding: const EdgeInsets.all(_inset),
       decoration: ShapeDecoration(
-        color: glass
-            ? Colors.transparent
-            : context.raisedSurfaceLevel.colorOf(colorScheme),
+        color: context.raisedSurfaceLevel.colorOf(colorScheme),
         shape: AppShape.full,
       ),
       child: Stack(
@@ -100,7 +100,7 @@ class SegmentedControl<T> extends StatelessWidget {
                                   .of(context, emphasized: option == value)
                                   .copyWith(
                                     color: option == value
-                                        ? selectedColor
+                                        ? selectedForeground
                                         : colorScheme.onSurfaceVariant,
                                   ),
                               child: Column(
@@ -119,7 +119,7 @@ class SegmentedControl<T> extends StatelessWidget {
                                       style: TextStyle(
                                         fontSize: 10,
                                         color: option == value
-                                            ? selectedColor.withValues(
+                                            ? selectedForeground.withValues(
                                                 alpha: 0.75,
                                               )
                                             : colorScheme.onSurfaceVariant
@@ -140,12 +140,7 @@ class SegmentedControl<T> extends StatelessWidget {
         ],
       ),
     );
-    return glass
-        ? LiquidGlass(
-            style: LiquidGlassStyle.regular(colorScheme).copyWith(shadow: 0),
-            child: control,
-          )
-        : control;
+    return control;
   }
 }
 

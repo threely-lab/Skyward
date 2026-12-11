@@ -106,10 +106,9 @@ class _StatusTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final shape = AppShape.all(DashboardCorner.block);
-    final glass = LiquidGlassScope.of(context);
     final tile = Container(
       decoration: ShapeDecoration(
-        color: glass ? Colors.transparent : DashboardColors.of(context).tone,
+        color: DashboardColors.of(context).tone,
         shape: shape,
       ),
       child: Material(
@@ -141,17 +140,7 @@ class _StatusTile extends StatelessWidget {
         ),
       ),
     );
-    return glass
-        ? LiquidGlass(
-            style: LiquidGlassStyle.regular(
-              context.colorScheme,
-            ).copyWith(shadow: 0),
-            borderRadius: shape.borderRadius.resolve(
-              Directionality.of(context),
-            ),
-            child: tile,
-          )
-        : tile;
+    return tile;
   }
 }
 

@@ -156,7 +156,7 @@ void main() {
         tester,
       ) async {
         await pump(tester, const HomePage());
-        expect(find.byType(LiquidGlass), findsWidgets);
+        expect(find.byType(LiquidGlass), findsNothing);
         final dock = find.byType(CapsuleNavigationDock);
         expect(dock, findsOneWidget);
         await capture(tester, 'home-$name-rest');
@@ -198,7 +198,7 @@ void main() {
         await tester.pump(const Duration(seconds: 5));
       });
 
-      testWidgets('Android glass status tiles keep their labels at $name', (
+      testWidgets('Android status tiles stay opaque and keep labels at $name', (
         tester,
       ) async {
         await pump(
@@ -218,15 +218,12 @@ void main() {
         );
         expect(find.text('VPN'), findsOneWidget);
         expect(find.byType(DashboardSwitch), findsNothing);
-        final panes = tester.widgetList<LiquidGlass>(
+        expect(
           find.descendant(
             of: find.byType(NetworkControlCard),
             matching: find.byType(LiquidGlass),
           ),
-        );
-        expect(
-          panes.where((pane) => pane.style.tint == 0).length,
-          greaterThan(1),
+          findsNothing,
         );
         await capture(tester, 'android-controls-$name');
         expect(tester.takeException(), isNull);

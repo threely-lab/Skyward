@@ -90,11 +90,11 @@ double _dialogScale(WidgetTester tester) => tester
     .entry(0, 0);
 
 double _dialogOpacity(WidgetTester tester) => tester
-    .widget<LiquidGlassFade>(
+    .widget<FadeTransition>(
       find
           .ancestor(
             of: find.byType(CommonDialog),
-            matching: find.byType(LiquidGlassFade),
+            matching: find.byType(FadeTransition),
           )
           .first,
     )
@@ -192,7 +192,7 @@ void main() {
     expect(find.byType(CommonDialog), findsNothing);
   });
 
-  testWidgets('on glass a pane lies under the surface and fades with it', (
+  testWidgets('glass mode leaves an alert on its ordinary surface', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -219,19 +219,11 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
     expect(_dialogOpacity(tester), inExclusiveRange(0, 1));
-    expect(LiquidGlassPane.debugLastGlobalRect, isNotNull);
+    expect(find.byType(LiquidGlass), findsNothing);
 
     await tester.pumpAndSettle();
-    final surface = find
-        .descendant(
-          of: find.byType(AlertDialog),
-          matching: find.byType(Material),
-        )
-        .first;
-    expect(
-      LiquidGlassPane.debugLastGlobalRect!.size,
-      tester.getRect(surface).size,
-    );
+    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(find.byType(LiquidGlass), findsNothing);
   });
 
   testWidgets('a tap on the scrim dismisses a dismissible dialog', (

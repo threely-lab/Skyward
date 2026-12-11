@@ -87,12 +87,6 @@ class _CoreStatusButtonState extends ConsumerState<CoreStatusButton> {
     final coreStatus = _holdTimer != null ? CoreStatus.connecting : _status;
     final appLocalizations = context.appLocalizations;
     final colorScheme = context.colorScheme;
-    final glass = TonalButtonTheme.glassOf(context);
-    ButtonStyle? tinted(Color? color) => glass && color != null
-        ? LiquidGlass.buttonStyle(
-            (_) => LiquidGlassStyle.tinted(colorScheme, color),
-          )
-        : null;
     final statusColor = switch (coreStatus) {
       CoreStatus.connecting => null,
       CoreStatus.connected => colorScheme.successContainer,
@@ -104,34 +98,30 @@ class _CoreStatusButtonState extends ConsumerState<CoreStatusButton> {
         alignment: Alignment.centerRight,
         child: coreStatus == CoreStatus.connected
             ? IconButton.filled(
-                style: ElasticPress.buttonStyle
-                    .merge(tinted(statusColor))
-                    .merge(
-                      IconButton.styleFrom(
-                        backgroundColor: context.colorScheme.successContainer,
-                        foregroundColor: context.colorScheme.onSuccessContainer,
-                      ),
-                    ),
+                style: ElasticPress.buttonStyle.merge(
+                  IconButton.styleFrom(
+                    backgroundColor: context.colorScheme.successContainer,
+                    foregroundColor: context.colorScheme.onSuccessContainer,
+                  ),
+                ),
                 onPressed: _handleConnection,
                 icon: const GlyphIcon(AppGlyphs.check, fill: 1),
               )
             : FilledButton.icon(
                 key: ValueKey(coreStatus),
                 onPressed: _handleConnection,
-                style: ElasticPress.buttonStyle
-                    .merge(tinted(statusColor))
-                    .merge(
-                      FilledButton.styleFrom(
-                        backgroundColor: statusColor,
-                        foregroundColor: switch (coreStatus) {
-                          CoreStatus.connecting => null,
-                          CoreStatus.connected =>
-                            context.colorScheme.onSuccessContainer,
-                          CoreStatus.disconnected =>
-                            context.colorScheme.onErrorContainer,
-                        },
-                      ),
-                    ),
+                style: ElasticPress.buttonStyle.merge(
+                  FilledButton.styleFrom(
+                    backgroundColor: statusColor,
+                    foregroundColor: switch (coreStatus) {
+                      CoreStatus.connecting => null,
+                      CoreStatus.connected =>
+                        context.colorScheme.onSuccessContainer,
+                      CoreStatus.disconnected =>
+                        context.colorScheme.onErrorContainer,
+                    },
+                  ),
+                ),
                 icon: SizedBox(
                   height: globalState.measure.textHeight(
                     AppTextStyle.subheadline,

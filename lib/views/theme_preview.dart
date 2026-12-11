@@ -1,5 +1,4 @@
 import 'dart:math' as math;
-import 'dart:ui' show ImageFilter;
 
 import 'package:skyward/enum/enum.dart';
 import 'package:skyward/providers/config.dart';
@@ -257,8 +256,8 @@ class MiniScreen extends StatelessWidget {
   /// Draws the hovering bar as the narrow capsule rather than a full-width dock.
   final bool capsule;
 
-  /// Draws a floating bar as glass; a docked one stays a fill, as the app's
-  /// does.
+  /// Draws the floating bar's selection in the raised-glass style; a docked
+  /// bar keeps its ordinary selection fill.
   final bool liquidGlass;
 
   final int selected;
@@ -405,7 +404,7 @@ class _MiniScreenPainter extends CustomPainter {
   final double progress;
   final TabAnimation tabAnimation;
 
-  bool get _glass => floatingBar && liquidGlass;
+  bool get _glassSelection => floatingBar && liquidGlass;
 
   static _MiniPage _pageOf(int index) =>
       _MiniPage.values[index % _MiniPage.values.length];
@@ -439,8 +438,6 @@ class _MiniScreenPainter extends CustomPainter {
     );
     if (capsule) {
       _fill(canvas, geometry.bar, dock, AppShape.full, shadows: [shadow]);
-    } else if (_glass) {
-      _paintGlassBar(canvas, geometry, shadow);
     } else if (floatingBar) {
       _fill(canvas, geometry.bar, dock, AppShape.full, shadows: [shadow]);
     } else {
@@ -481,61 +478,6 @@ class _MiniScreenPainter extends CustomPainter {
     canvas.restore();
   }
 
-  /// The page frosted under a tint, ringed with light and casting its shadow
-  /// only outside, after what [LiquidGlass] does at full size.
-  void _paintGlassBar(Canvas canvas, _MiniGeometry geometry, BoxShadow shadow) {
-    final bar = geometry.bar;
-    final unit = geometry.unit;
-    final path = AppShape.full.getOuterPath(bar);
-    final style = LiquidGlassStyle.pill(colorScheme);
-    final blur = unit * 0.4;
-    canvas
-      ..save()
-      ..clipPath(
-        Path()
-          ..fillType = PathFillType.evenOdd
-          ..addRect(bar.inflate(unit * 3))
-          ..addPath(path, Offset.zero),
-      );
-    AppShape.full.paintInterior(
-      canvas,
-      bar.shift(shadow.offset),
-      shadow.toPaint(),
-    );
-    canvas
-      ..restore()
-      ..save()
-      ..clipPath(path)
-      ..saveLayer(
-        bar,
-        Paint()..imageFilter = ImageFilter.blur(sigmaX: blur, sigmaY: blur),
-      );
-    _paintPages(canvas, geometry);
-    final rimWidth = unit * 0.15;
-    canvas
-      ..restore()
-      ..drawPath(
-        path,
-        Paint()..color = style.glassColor.withValues(alpha: style.tint),
-      )
-      ..drawPath(
-        AppShape.full.getOuterPath(bar.deflate(rimWidth / 2)),
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = rimWidth
-          ..shader = LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              Colors.white.withValues(alpha: style.rim),
-              Colors.white.withValues(alpha: style.rim * 0.15),
-              Colors.white.withValues(alpha: style.rim * 0.5),
-            ],
-          ).createShader(bar),
-      )
-      ..restore();
-  }
-
   void _paintPage(
     Canvas canvas,
     _MiniGeometry geometry,
@@ -573,7 +515,7 @@ class _MiniScreenPainter extends CustomPainter {
   void _paintDestinations(Canvas canvas, Rect bar, double unit) {
     final cell = bar.width / MiniScreen.destinationCount;
     final dark = colorScheme.brightness == Brightness.dark;
-    final indicator = _glass
+    final indicator = _glassSelection
         ? colorScheme.onSurface.withValues(alpha: dark ? 0.14 : 0.08)
         : SurfaceLevel.floatingOf(colorScheme).next.colorOf(colorScheme);
     for (var i = 0; i < MiniScreen.destinationCount; i++) {

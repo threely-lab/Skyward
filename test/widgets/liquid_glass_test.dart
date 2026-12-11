@@ -422,7 +422,7 @@ void main() {
       return (decoration.shape as OutlinedBorder).side;
     }
 
-    testWidgets('tonal buttons follow the glass setting and local opt-outs', (
+    testWidgets('tonal buttons keep their ordinary fills with glass enabled', (
       tester,
     ) async {
       var enabled = false;
@@ -454,7 +454,6 @@ void main() {
                         ),
                       ),
                       TonalButtonTheme(
-                        glass: false,
                         child: TonalButton(
                           label: 'Solid action',
                           onPressed: () {},
@@ -479,14 +478,7 @@ void main() {
 
       set(() => enabled = true);
       await tester.pumpAndSettle();
-      expect(find.byType(LiquidGlass), findsNWidgets(2));
-      expect(
-        find.descendant(
-          of: find.byType(TonalButtonGroup),
-          matching: find.byType(LiquidGlass),
-        ),
-        findsOneWidget,
-      );
+      expect(find.byType(LiquidGlass), findsNothing);
 
       set(() => enabled = false);
       await tester.pumpAndSettle();
@@ -494,7 +486,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('a tonal glass button stays clear and keeps its action', (
+    testWidgets('a tonal button keeps its action without becoming glass', (
       tester,
     ) async {
       var taps = 0;
@@ -502,15 +494,7 @@ void main() {
         tester,
         TonalButton(label: 'Action', onPressed: () => taps++),
       );
-      expect(find.byType(LiquidGlass), findsOneWidget);
-      expect(
-        tester.widget<LiquidGlass>(find.byType(LiquidGlass)).style.tinted,
-        isNull,
-      );
-      expect(
-        tester.widget<LiquidGlass>(find.byType(LiquidGlass)).style.tint,
-        0,
-      );
+      expect(find.byType(LiquidGlass), findsNothing);
 
       await tester.tap(find.text('Action'));
       await tester.pumpAndSettle();
@@ -518,7 +502,7 @@ void main() {
       expect(tester.binding.hasScheduledFrame, isFalse);
     });
 
-    testWidgets('large page headings draw their actions and menu on glass', (
+    testWidgets('large page headings keep actions and menus opaque', (
       tester,
     ) async {
       await pumpGlass(
@@ -537,11 +521,11 @@ void main() {
           body: const SizedBox.shrink(),
         ),
       );
-      expect(find.byType(LiquidGlass), findsNWidgets(2));
+      expect(find.byType(LiquidGlass), findsNothing);
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('a filled search uses glass and still edits and clears text', (
+    testWidgets('a filled search stays opaque and edits and clears text', (
       tester,
     ) async {
       String? query;
@@ -555,9 +539,10 @@ void main() {
           ),
         ),
       );
+      expect(find.byType(LiquidGlass), findsNothing);
       expect(
-        tester.widget<GooSurface>(find.byType(GooSurface)).glass,
-        isNotNull,
+        tester.widget<GooSurface>(find.byType(GooSurface)).color,
+        Colors.white,
       );
       expect(
         tester.widget<TextField>(find.byType(TextField)).decoration!.filled,
@@ -578,12 +563,11 @@ void main() {
     ) async {
       await pumpGlass(
         tester,
-        SizedBox(
+        const SizedBox(
           width: 300,
           child: GooSurface(
-            glass: LiquidGlassStyle.input(light),
             color: Colors.white,
-            child: const GooPane(child: SearchField(fill: Colors.white)),
+            child: GooPane(child: SearchField(fill: Colors.white)),
           ),
         ),
       );
@@ -1291,7 +1275,9 @@ void main() {
       expect(LiquidGlassPane.debugLastGlobalRect!.center, center);
     });
 
-    testWidgets('a glass checkbox flips on a tap', (tester) async {
+    testWidgets('a checkbox stays ordinary and flips on a tap with glass on', (
+      tester,
+    ) async {
       var value = false;
       await pumpGlass(
         tester,
@@ -1302,8 +1288,9 @@ void main() {
           ),
         ),
       );
-      expect(find.byType(GlassCheckbox), findsOneWidget);
-      await tester.tap(find.byType(GlassCheckbox));
+      expect(find.byType(Checkbox), findsOneWidget);
+      expect(find.byType(LiquidGlass), findsNothing);
+      await tester.tap(find.byType(Checkbox));
       await tester.pumpAndSettle();
       expect(value, isTrue);
     });

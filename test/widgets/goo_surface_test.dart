@@ -38,7 +38,6 @@ void main() {
           child: GooSurface(
             color: Colors.white,
             child: TonalButtonTheme(
-              glass: true,
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [

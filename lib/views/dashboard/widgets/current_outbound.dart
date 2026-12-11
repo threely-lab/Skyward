@@ -14,7 +14,6 @@ import 'package:skyward/views/dashboard/probe_start_hold.dart';
 import 'package:skyward/views/dashboard/style.dart';
 import 'package:skyward/widgets/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:material_new_shapes/material_new_shapes.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'card.dart';
@@ -902,33 +901,8 @@ class _Placeholder extends StatelessWidget {
   }
 }
 
-const _morphDuration = Duration(milliseconds: 450);
-
-/// How deep the scallops of the running cookie-9 are, × the button's size:
-/// MaterialShapes.cookie9Sided's inner radius is 0.8 of its outer, softened
-/// by its rounding.
-const double _cookieDepth = 0.07;
+const _glyphDuration = Duration(milliseconds: 450);
 const _stateDuration = Duration(milliseconds: 150);
-
-/// A circle in both states. It grew into the cookie-9 of a running tunnel
-/// once, the way the M3 Expressive loader morphs between shapes, but at the
-/// 88 dp this card gives it the nine lobes read as a button whose outline came
-/// out wrong rather than as motion. What changes with the tunnel here is the
-/// glyph: play when stopped, pause while running. On glass the shader draws
-/// the cookie-9 itself from a distance field, scalloped inside the circle,
-/// so the outline stays clean at any size.
-final _startMorph = Morph(MaterialShapes.circle, MaterialShapes.circle);
-
-Path _morphPath(double progress) => _startMorph.toPath(
-  progress: progress,
-  rotationPivotX: 0.5,
-  rotationPivotY: 0.5,
-);
-
-/// No turn. An outline that holds its shape has nothing to turn with, and a
-/// turning tinted glass would slide its highlight around the button on every
-/// start and stop.
-double _morphTurn(double progress) => 0;
 
 /// A circle with a play glyph while stopped and a pause glyph while running.
 class _StartToggle extends ConsumerStatefulWidget {
@@ -948,20 +922,8 @@ class _StartToggle extends ConsumerStatefulWidget {
   ConsumerState<_StartToggle> createState() => _StartToggleState();
 }
 
-class _StartToggleState extends ConsumerState<_StartToggle>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller = AnimationController(
-    vsync: this,
-    duration: _morphDuration,
-    value: widget.running ? 1 : 0,
-  );
-  late final Animation<double> _progress = CurvedAnimation(
-    parent: _controller,
-    curve: Curves.easeOutBack,
-    reverseCurve: Curves.easeInCubic,
-  );
+class _StartToggleState extends ConsumerState<_StartToggle> {
   var _hovered = false;
-  var _pressed = false;
   var _focused = false;
 
   /// The M3 state layer, painted inside the shape: the card's decoration
@@ -974,20 +936,6 @@ class _StartToggleState extends ConsumerState<_StartToggle>
       ? 0.08
       : 0;
 
-  @override
-  void didUpdateWidget(_StartToggle oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.running != widget.running) {
-      widget.running ? _controller.forward() : _controller.reverse();
-    }
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
   void _toggle() {
     ref.read(commonActionProvider.notifier).toggleRunning();
   }
@@ -997,7 +945,6 @@ class _StartToggleState extends ConsumerState<_StartToggle>
     final colorScheme = context.colorScheme;
     final colors = DashboardColors.of(context);
     final appLocalizations = context.appLocalizations;
-    final glass = LiquidGlassScope.of(context);
     final size = widget.size;
     final enabled = widget.enabled;
     final up = widget.running || widget.suspended;
@@ -1033,7 +980,6 @@ class _StartToggleState extends ConsumerState<_StartToggle>
         child: InkResponse(
           onTap: enabled ? _toggle : null,
           onHover: (value) => setState(() => _hovered = value),
-          onHighlightChanged: (value) => setState(() => _pressed = value),
           onFocusChange: (value) => setState(() => _focused = value),
           overlayColor: const WidgetStatePropertyAll(Colors.transparent),
           splashFactory: NoSplash.splashFactory,
@@ -1042,52 +988,17 @@ class _StartToggleState extends ConsumerState<_StartToggle>
             child: TweenAnimationBuilder<double>(
               tween: Tween(end: _overlay),
               duration: stateDuration,
-              builder: (_, overlay, child) => AnimatedBuilder(
-                animation: _progress,
-                builder: (_, child) {
-                  final progress = _progress.value;
-                  final color = Color.alphaBlend(
-                    ink.withValues(alpha: overlay),
-                    fill,
-                  );
-                  return CustomPaint(
-                    painter: _MorphPainter(
-                      progress: progress,
-                      color: glass ? null : color,
-                      shadow: enabled
-                          ? (isLight && up ? colors.ok : colorScheme.primary)
-                                .withValues(alpha: up ? 0.3 : 0.16)
-                          : Colors.transparent,
-                      ring: _focused
-                          ? focusRingSide(colorScheme, standsOff: true)
-                          : null,
-                    ),
-                    child: glass
-                        ? ClipPath(
-                            clipper: _MorphClipper(progress),
-                            child: LiquidGlass(
-                              style: enabled
-                                  ? LiquidGlassStyle.tinted(colorScheme, color)
-                                  : LiquidGlassStyle.regular(colorScheme),
-                              pressed: _pressed,
-                              pull: true,
-                              // The glass grows into the cookie-9 of a
-                              // running tunnel, drawn by the shader's own
-                              // outline: scallops cut into the circle, so
-                              // the clip and the shadow stay round.
-                              cookie: LiquidGlassCookie(
-                                lobes: 9,
-                                depth:
-                                    size *
-                                    _cookieDepth *
-                                    (progress < 0 ? 0.0 : progress),
-                              ),
-                              child: child,
-                            ),
-                          )
-                        : child,
-                  );
-                },
+              builder: (_, overlay, child) => CustomPaint(
+                painter: _MorphPainter(
+                  color: Color.alphaBlend(ink.withValues(alpha: overlay), fill),
+                  shadow: enabled
+                      ? (isLight && up ? colors.ok : colorScheme.primary)
+                            .withValues(alpha: up ? 0.3 : 0.16)
+                      : Colors.transparent,
+                  ring: _focused
+                      ? focusRingSide(colorScheme, standsOff: true)
+                      : null,
+                ),
                 child: child,
               ),
               child: Stack(
@@ -1105,7 +1016,7 @@ class _StartToggleState extends ConsumerState<_StartToggle>
                             )
                           : TweenAnimationBuilder<double>(
                               tween: Tween(end: widget.running ? 1 : 0),
-                              duration: _morphDuration,
+                              duration: _glyphDuration,
                               curve: Curves.easeOutBack,
                               builder: (_, progress, _) => GlyphIcon(
                                 AppGlyphs.playPause(progress),
@@ -1126,11 +1037,9 @@ class _StartToggleState extends ConsumerState<_StartToggle>
   }
 }
 
-/// Fills the morph, or with no [color] leaves its inside to glass and casts
-/// [shadow] only outside it, as one under glass would show through.
+/// Paints the toggle's circular fill and casts [shadow] outside it.
 class _MorphPainter extends CustomPainter {
   const _MorphPainter({
-    required this.progress,
     required this.color,
     required this.shadow,
     required this.ring,
@@ -1139,8 +1048,7 @@ class _MorphPainter extends CustomPainter {
   static const _shadowOffset = Offset(0, 6);
   static const _shadowBlur = 14.0;
 
-  final double progress;
-  final Color? color;
+  final Color color;
   final Color shadow;
   final BorderSide? ring;
 
@@ -1150,24 +1058,20 @@ class _MorphPainter extends CustomPainter {
     // and scaling by width and height separately draws one of them as the
     // other's ellipse the moment the two differ.
     final side = size.shortestSide;
-    final path = _morphPath(progress);
-    final color = this.color;
+    final path = AppShape.circle.getOuterPath(const Rect.fromLTWH(0, 0, 1, 1));
     canvas
       ..save()
       ..translate(size.width / 2, size.height / 2)
-      ..rotate(_morphTurn(progress))
       ..scale(side, side)
       ..translate(-0.5, -0.5);
     if (shadow.a > 0) {
       canvas.save();
-      if (color == null) {
-        canvas.clipPath(
-          Path()
-            ..fillType = PathFillType.evenOdd
-            ..addRect(const Rect.fromLTRB(-1, -1, 2, 2))
-            ..addPath(path, Offset.zero),
-        );
-      }
+      canvas.clipPath(
+        Path()
+          ..fillType = PathFillType.evenOdd
+          ..addRect(const Rect.fromLTRB(-1, -1, 2, 2))
+          ..addPath(path, Offset.zero),
+      );
       canvas
         ..translate(_shadowOffset.dx / side, _shadowOffset.dy / side)
         ..drawPath(
@@ -1181,9 +1085,7 @@ class _MorphPainter extends CustomPainter {
         )
         ..restore();
     }
-    if (color != null) {
-      canvas.drawPath(path, Paint()..color = color);
-    }
+    canvas.drawPath(path, Paint()..color = color);
     if (ring case final ring?) {
       strokeUnitShape(canvas, path, side, ring);
     }
@@ -1192,29 +1094,7 @@ class _MorphPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_MorphPainter oldDelegate) =>
-      oldDelegate.progress != progress ||
       oldDelegate.color != color ||
       oldDelegate.shadow != shadow ||
       oldDelegate.ring != ring;
-}
-
-class _MorphClipper extends CustomClipper<Path> {
-  const _MorphClipper(this.progress);
-
-  final double progress;
-
-  @override
-  Path getClip(Size size) {
-    final side = size.shortestSide;
-    final transform =
-        Matrix4.translationValues(size.width / 2, size.height / 2, 0)
-          ..rotateZ(_morphTurn(progress))
-          ..scaleByDouble(side, side, 1, 1)
-          ..translateByDouble(-0.5, -0.5, 0, 1);
-    return _morphPath(progress).transform(transform.storage);
-  }
-
-  @override
-  bool shouldReclip(_MorphClipper oldClipper) =>
-      oldClipper.progress != progress;
 }

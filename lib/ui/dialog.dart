@@ -3,13 +3,11 @@ import 'dart:math' as math;
 import 'package:skyward/ui/color.dart';
 import 'package:skyward/ui/context.dart';
 import 'package:skyward/ui/input.dart';
-import 'package:skyward/ui/liquid_glass/liquid_glass.dart';
 import 'package:skyward/ui/motion.dart';
 import 'package:skyward/ui/navigation_dock.dart';
 import 'package:skyward/ui/shape.dart';
 import 'package:skyward/ui/surface.dart';
 import 'package:skyward/ui/typography.dart';
-import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -194,7 +192,7 @@ class _AlertTransitionState extends State<_AlertTransition> {
 
   @override
   Widget build(BuildContext context) {
-    return LiquidGlassFade(
+    return FadeTransition(
       opacity: widget.animation,
       child: AnimatedBuilder(
         animation: widget.animation,
@@ -202,118 +200,6 @@ class _AlertTransitionState extends State<_AlertTransition> {
         child: widget.child,
       ),
     );
-  }
-}
-
-RenderPhysicalShape? _surfaceIn(RenderObject node) {
-  if (node is RenderPhysicalShape) {
-    return node;
-  }
-  RenderPhysicalShape? surface;
-  node.visitChildren((child) => surface ??= _surfaceIn(child));
-  return surface;
-}
-
-Rect _surfaceRectIn(RenderBox box) {
-  final surface = _surfaceIn(box);
-  if (surface == null) {
-    return Offset.zero & box.size;
-  }
-  return MatrixUtils.transformRect(
-    surface.getTransformTo(box),
-    Offset.zero & surface.size,
-  );
-}
-
-/// An [AlertDialog] takes only a color, so the pane goes where its [Material]
-/// lays out its [PhysicalShape].
-class _AlertGlass extends SingleChildRenderObjectWidget {
-  const _AlertGlass({
-    required this.style,
-    required this.rim,
-    required this.shadows,
-    super.child,
-  });
-
-  final LiquidGlassStyle style;
-  final LiquidGlassRim rim;
-  final List<BoxShadow> shadows;
-
-  @override
-  _RenderAlertGlass createRenderObject(BuildContext context) {
-    return _RenderAlertGlass(style, rim, shadows);
-  }
-
-  @override
-  void updateRenderObject(
-    BuildContext context,
-    _RenderAlertGlass renderObject,
-  ) {
-    renderObject
-      ..style = style
-      ..rim = rim
-      ..shadows = shadows;
-  }
-}
-
-class _RenderAlertGlass extends RenderProxyBox {
-  _RenderAlertGlass(this._style, this._rim, this._shadows);
-
-  late final _pane = LiquidGlassPane(this);
-
-  LiquidGlassStyle _style;
-  set style(LiquidGlassStyle value) {
-    if (value == _style) {
-      return;
-    }
-    _style = value;
-    markNeedsPaint();
-  }
-
-  LiquidGlassRim _rim;
-  set rim(LiquidGlassRim value) {
-    if (value == _rim) {
-      return;
-    }
-    _rim = value;
-    markNeedsPaint();
-  }
-
-  List<BoxShadow> _shadows;
-  set shadows(List<BoxShadow> value) {
-    if (listEquals(value, _shadows)) {
-      return;
-    }
-    _shadows = value;
-    markNeedsPaint();
-  }
-
-  @override
-  bool get alwaysNeedsCompositing => true;
-
-  @override
-  void dispose() {
-    _pane.dispose();
-    super.dispose();
-  }
-
-  @override
-  void paint(PaintingContext context, Offset offset) {
-    if (_surfaceIn(this) == null) {
-      _pane.clear();
-    } else {
-      final rect = _surfaceRectIn(this).shift(offset);
-      _pane.paint(
-        context,
-        rect,
-        origin: offset,
-        shape: LiquidGlassCorners.circular(AppCorner.alert),
-        style: _style,
-        shadows: _shadows,
-        rim: _rim,
-      );
-    }
-    super.paint(context, offset);
   }
 }
 
@@ -349,11 +235,8 @@ class CommonDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final actions = this.actions ?? const <Widget>[];
     final contentInset = hasFields ? _actionInset : _textInset;
-    final glass = LiquidGlassScope.of(context);
     final colorScheme = context.colorScheme;
-    final fill = glass ? glassFillOf(colorScheme) : null;
     final dialog = AlertDialog(
-      backgroundColor: glass ? Colors.transparent : null,
       titleTextStyle: hasFields
           ? AppTextStyle.body.of(context)
           : AppTextStyle.headline.of(context),
@@ -367,13 +250,7 @@ class CommonDialog extends StatelessWidget {
       title: _buildTitle(),
       actions: actions.isEmpty
           ? null
-          : [
-              AlertActions(
-                actions: actions,
-                fill: fill,
-                destructive: destructive,
-              ),
-            ],
+          : [AlertActions(actions: actions, destructive: destructive)],
       actionsPadding: const EdgeInsets.fromLTRB(
         _actionInset,
         0,
@@ -399,7 +276,6 @@ class CommonDialog extends StatelessWidget {
         child: SingleChildScrollView(
           child: hasFields
               ? FilledInputTheme(
-                  fillColor: fill,
                   borderRadius: AppRadius.all(_actionHeight / 2),
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: _textInset - _actionInset - _fieldInputGap,
@@ -415,15 +291,7 @@ class CommonDialog extends StatelessWidget {
       pullPastEdges: true,
       maxGrowth: _pressGrowth,
       maxPull: _pressPull,
-      panelOf: _surfaceRectIn,
-      child: glass
-          ? _AlertGlass(
-              style: LiquidGlassStyle.alert(colorScheme),
-              rim: LiquidGlassRim.alert(colorScheme),
-              shadows: menuShadows(colorScheme),
-              child: dialog,
-            )
-          : dialog,
+      child: dialog,
     );
   }
 
@@ -613,11 +481,8 @@ class _AlertAction extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
-    final glass = LiquidGlassScope.of(context);
     final fill = this.fill ?? context.raisedSurfaceLevel.colorOf(colorScheme);
-    final foreground = isDefault && glass
-        ? colorScheme.primary
-        : isDefault
+    final foreground = isDefault
         ? colorScheme.onPrimary
         : destructive
         ? colorScheme.destructive
@@ -648,20 +513,13 @@ class _AlertAction extends StatelessWidget {
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               splashFactory: NoSplash.splashFactory,
             ).copyWith(
-              backgroundBuilder: glass
-                  ? LiquidGlass.buttonStyle(
-                      (_) => LiquidGlassStyle.regular(colorScheme),
-                    ).backgroundBuilder
-                  : null,
-              backgroundColor: glass
-                  ? const WidgetStatePropertyAll(Colors.transparent)
-                  : WidgetStateProperty<Color?>.fromMap({
-                      WidgetState.disabled: fill,
-                      WidgetState.pressed: background.withValues(
-                        alpha: background.a * pressedShare,
-                      ),
-                      WidgetState.any: background,
-                    }),
+              backgroundColor: WidgetStateProperty<Color?>.fromMap({
+                WidgetState.disabled: fill,
+                WidgetState.pressed: background.withValues(
+                  alpha: background.a * pressedShare,
+                ),
+                WidgetState.any: background,
+              }),
               overlayColor: WidgetStateProperty<Color?>.fromMap({
                 WidgetState.focused: foreground.withValues(alpha: 0.1),
                 WidgetState.pressed: Colors.transparent,
