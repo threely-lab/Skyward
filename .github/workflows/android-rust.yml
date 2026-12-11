@@ -26,13 +26,13 @@ on:
   workflow_dispatch:
     inputs:
       core_run_id:
-        description: 'Use the Android core artifact from this successful skyward-core Actions run'
+        description: 'Use a successful skyward-core Actions run (empty: pinned verified build)'
         required: false
         default: ''
       so_url:
-        description: 'URL of skyward-core-android-arm64.zip (default: rolling Release)'
+        description: 'Optional explicit core ZIP URL override (empty: pinned verified build)'
         required: false
-        default: 'https://github.com/threely-lab/skyward-core/releases/download/rust-core-so/skyward-core-android-arm64.zip'
+        default: ''
       version:
         description: 'Version shown in the app (test channel: base version, -test.<run> is appended)'
         required: false
@@ -65,6 +65,7 @@ concurrency:
 env:
   FLUTTER_VERSION: '3.47.6'
   NDK_VERSION: r28c
+  DEFAULT_CORE_RUN_ID: '48471078741'
 
 jobs:
   build:
@@ -226,9 +227,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           CORE_RUN_ID: ${{ inputs.core_run_id }}
-          SO_URL: ${{ inputs.so_url || 'https://github.com/threely-lab/skyward-core/releases/download/rust-core-so/skyward-core-android-arm64.zip' }}
+          SO_URL: ${{ inputs.so_url }}
         run: |
           set -euo pipefail
+          if [ -z "$CORE_RUN_ID" ] && [ -z "$SO_URL" ]; then
+            CORE_RUN_ID="$DEFAULT_CORE_RUN_ID"
+          fi
           if [ -n "$CORE_RUN_ID" ]; then
             [[ "$CORE_RUN_ID" =~ ^[0-9]+$ ]] || exit 1
             conclusion=$(gh run view "$CORE_RUN_ID" --repo threely-lab/skyward-core --json conclusion --jq .conclusion)
