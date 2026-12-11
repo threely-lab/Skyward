@@ -691,7 +691,10 @@ void main() {
               expect(actual.g, closeTo(expected.g, 1 / 255));
               expect(actual.b, closeTo(expected.b, 1 / 255));
             }
-            expect(colorAt(shadowed.center), Colors.orange);
+            expect(
+              colorAt(shadowed.center).toARGB32(),
+              Colors.orange.toARGB32(),
+            );
             expect(
               colorAt(shadowed.bottomCenter + const Offset(0, 4)).r,
               lessThan(
