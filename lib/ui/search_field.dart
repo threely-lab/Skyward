@@ -77,10 +77,7 @@ class _SearchFieldState extends State<SearchField> {
     final remote = RemoteFocusAdapter.isEnabledOf(context);
     final pill = AppShape.input.copyWith(borderRadius: AppRadius.full);
     final trailing = widget.trailing;
-    final glass =
-        widget.fill != null &&
-        LiquidGlassScope.of(context) &&
-        !GooSurface.of(context);
+    final glass = widget.fill != null && LiquidGlassScope.of(context);
     final field = ListenableBuilder(
       listenable: Listenable.merge([_controller, FocusMovedByKey.instance]),
       builder: (_, _) {
@@ -153,7 +150,7 @@ class _SearchFieldState extends State<SearchField> {
         );
       },
     );
-    return glass
+    return glass && !GooSurface.of(context)
         ? GooSurface(
             glass: LiquidGlassStyle.input(colorScheme),
             color: widget.fill!,

@@ -729,9 +729,6 @@ class CommonScaffoldState extends State<CommonScaffold>
           : null,
       color: context.raisedSurfaceLevel.colorOf(colorScheme),
       // The field's own buttons stay off the bar's button fills and glass.
-      // Unlike the docked field, which stands on an opaque dock of its own,
-      // the bar field carries an explicit fill so it stays visible over glass
-      // and over pages whose background matches the raised surface.
       field: IconButtonTheme(
         data: IconButtonTheme.of(context),
         child: SearchField(

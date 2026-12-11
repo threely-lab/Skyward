@@ -519,9 +519,7 @@ void main() {
               onPressed: () {},
             ),
           ],
-          menuItems: [
-            CommonPopupMenuItem(label: 'Sort', onPressed: () {}),
-          ],
+          menuItems: [CommonPopupMenuItem(label: 'Sort', onPressed: () {})],
           body: const SizedBox.shrink(),
         ),
       );
@@ -577,6 +575,10 @@ void main() {
       );
       expect(find.byType(GooSurface), findsOneWidget);
       expect(find.byType(GooPane), findsOneWidget);
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).decoration!.filled,
+        isFalse,
+      );
       expect(tester.takeException(), isNull);
     });
 
