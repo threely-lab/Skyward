@@ -3,6 +3,7 @@ set -u
 
 APPDEST="${TRIM_APPDEST:?}"
 PKGVAR="${TRIM_PKGVAR:?}"
+APP_USER="${TRIM_USERNAME:-skyward}"
 USER_MSG="${TRIM_TEMP_LOGFILE:-/dev/null}"
 
 CORE="$APPDEST/core/mihomo"
@@ -11,7 +12,12 @@ CORE_PID="$PKGVAR/core.pid"
 CORE_LOG="$PKGVAR/core.log"
 WEB_PID="$PKGVAR/web.pid"
 WEB_LOG="$PKGVAR/web.log"
+CORE_SECRET="$PKGVAR/controller.secret"
 SOCKET="$APPDEST/app.sock"
+
+run_as_app() {
+  runuser -u "$APP_USER" -- "$@"
+}
 
 log_msg() {
   echo "$(date '+%Y-%m-%d %H:%M:%S') - $1" >> "$CORE_LOG"
@@ -50,9 +56,25 @@ start_core() {
     echo "配置文件缺失：$CONFIG" > "$USER_MSG"
     return 1
   fi
+  if ! command -v setpriv >/dev/null 2>&1; then
+    echo "缺少 setpriv，无法限制内核网络权限" > "$USER_MSG"
+    return 1
+  fi
+  local app_gid
+  app_gid="$(id -g "$APP_USER")"
 
   log_msg "Starting SkywardCore..."
-  ( cd "$PKGVAR" && "$CORE" -d "$PKGVAR" -inbound >> "$CORE_LOG" 2>&1 ) &
+  (
+    cd "$PKGVAR" && setpriv \
+      --bounding-set=-all,+net_admin \
+      --inh-caps=+net_admin \
+      --ambient-caps=+net_admin \
+      --no-new-privs \
+      --regid="$app_gid" \
+      --reuid="$APP_USER" \
+      --init-groups \
+      "$CORE" -d "$PKGVAR" -inbound >> "$CORE_LOG" 2>&1
+  ) &
   echo "$!" > "$CORE_PID"
   sleep 2
   if ! core_running; then
@@ -63,14 +85,27 @@ start_core() {
 
 start_web() {
   if web_running; then
-    return 0
+    stop_one "$WEB_PID"
   fi
 
+  local app_gid app_groups web_gid
+  app_gid="$(id -g "$APP_USER")"
+  app_groups="$(id -G "$APP_USER" | tr ' ' ',')"
+  web_gid="$(getent group www-data | cut -d: -f3)"
   log_msg "Starting Web panel..."
-  WWW_DIR="$APPDEST/www" \
-  SOCKET_PATH="$SOCKET" \
-  GATEWAY_PREFIX="/app/skyward" \
-  TRIM_PKGVAR="$PKGVAR" \
+  setpriv \
+    --bounding-set=-all \
+    --groups="$app_groups,$web_gid" \
+    --regid="$app_gid" \
+    --reuid="$APP_USER" \
+    --no-new-privs \
+    env \
+    WWW_DIR="$APPDEST/www" \
+    SOCKET_PATH="$SOCKET" \
+    SOCKET_GROUP="www-data" \
+    CORE_SECRET_FILE="$CORE_SECRET" \
+    GATEWAY_PREFIX="/app/skyward" \
+    TRIM_PKGVAR="$PKGVAR" \
     /usr/bin/python3 "$APPDEST/server.py" >> "$WEB_LOG" 2>&1 &
   echo "$!" > "$WEB_PID"
   sleep 1
@@ -98,21 +133,50 @@ stop_one() {
   rm -f "$pid_file"
 }
 
+prepare_logs() {
+  local app_group log_file
+  app_group="$(id -gn "$APP_USER")"
+  for log_file in "$CORE_LOG" "$WEB_LOG"; do
+    if [ ! -e "$log_file" ] && ! run_as_app touch "$log_file"; then
+      return 1
+    fi
+    chown "$APP_USER:$app_group" "$log_file" && chmod u+rw "$log_file" || return 1
+  done
+}
+
 start_app() {
   if [ ! -d "$PKGVAR" ]; then
     echo "应用数据目录不存在：$PKGVAR" > "$USER_MSG"
     return 1
   fi
+  if [ "$(id -u)" -ne 0 ]; then
+    echo "Skyward 网络隧道初始化需要 root 生命周期权限" > "$USER_MSG"
+    return 1
+  fi
+  if ! prepare_logs; then
+    echo "初始化应用日志失败，请检查数据目录权限" > "$USER_MSG"
+    return 1
+  fi
   if [ ! -f "$CONFIG" ]; then
-    if ! cp "$APPDEST/config.template.yaml" "$CONFIG" 2>> "$CORE_LOG"; then
+    if ! run_as_app cp "$APPDEST/config.template.yaml" "$CONFIG" 2>> "$CORE_LOG"; then
       echo "初始化配置失败，请查看应用日志" > "$USER_MSG"
       return 1
     fi
   elif grep -q 'external-controller: 127.0.0.1:9090' "$CONFIG"; then
-    sed -i 's|external-controller: 127.0.0.1:9090|external-controller: 127.0.0.1:19092|' "$CONFIG"
+    run_as_app sed -i 's|external-controller: 127.0.0.1:9090|external-controller: 127.0.0.1:19092|' "$CONFIG"
   fi
   if ! grep -q '^mixed-port:' "$CONFIG"; then
-    sed -i '1i mixed-port: 7892' "$CONFIG"
+    run_as_app sed -i '1i mixed-port: 7892' "$CONFIG"
+  fi
+  if ! run_as_app env CORE_SECRET_FILE="$CORE_SECRET" \
+    /usr/bin/python3 "$APPDEST/config_utils.py" init-secret "$CORE_SECRET" 2>> "$CORE_LOG"; then
+    echo "初始化控制器认证失败，请查看应用日志" > "$USER_MSG"
+    return 1
+  fi
+  if ! run_as_app env CORE_SECRET_FILE="$CORE_SECRET" \
+    /usr/bin/python3 "$APPDEST/config_utils.py" "$CONFIG" 2>> "$CORE_LOG"; then
+    echo "准备透明代理配置失败，请查看应用日志" > "$USER_MSG"
+    return 1
   fi
   start_core && start_web
 }

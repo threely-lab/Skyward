@@ -2,6 +2,7 @@
 """统一网关 Socket 服务：面板、订阅导入、mihomo API 转发。"""
 
 import base64
+import grp
 import json
 import os
 import sys
@@ -13,6 +14,7 @@ APP_DIR = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(APP_DIR, "lib"))
 
 import yaml
+from config_utils import controller_secret, prepare_config
 from http.server import SimpleHTTPRequestHandler
 from socketserver import ThreadingMixIn, UnixStreamServer
 
@@ -24,6 +26,7 @@ UPSTREAM = "http://127.0.0.1:19092"
 SOURCE_CONFIG = "/home/liyang/.config/mihomo/config.yaml"
 CONFIG_PATH = os.path.join(PKGVAR, "config.yaml")
 SUBSCRIPTION_PATH = os.path.join(PKGVAR, "subscription.url")
+SOCKET_GROUP = os.environ.get("SOCKET_GROUP", "www-data")
 ALLOWED_SEGMENTS = {"proxies", "connections", "rules", "configs", "version"}
 YAML_HEADERS = ("port:", "mixed-port:", "proxies:", "proxy-groups:", "rules:", "dns:", "allow-lan:")
 
@@ -50,7 +53,9 @@ def current_subscription():
 
 def upstream(method, sub_path, body=b"", content_type=""):
     url = UPSTREAM + "/" + sub_path.lstrip("/")
-    headers = {"Content-Type": content_type} if content_type else {}
+    headers = {"Authorization": "Bearer " + controller_secret()}
+    if content_type:
+        headers["Content-Type"] = content_type
     request = urllib.request.Request(
         url, data=body if method != "GET" else None, headers=headers, method=method
     )
@@ -64,35 +69,8 @@ def upstream(method, sub_path, body=b"", content_type=""):
         return 502, message, JSON
 
 
-def prepare_config(config):
-    """把配置收敛到 Skyward 自己的端口与本机边界。"""
-    config["mixed-port"] = 7892
-    config["port"] = 0
-    config["socks-port"] = 0
-    config["redir-port"] = 0
-    config["tproxy-port"] = 0
-    config["allow-lan"] = False
-    config["bind-address"] = "127.0.0.1"
-    config["external-controller"] = "127.0.0.1:19092"
-    config.pop("secret", None)
-
-    mode = config.get("mode")
-    if mode not in ("direct", "rule", "global"):
-        config["mode"] = "rule"
-
-    tun = config.get("tun")
-    if isinstance(tun, dict):
-        tun["enable"] = False
-
-    dns = config.get("dns")
-    if isinstance(dns, dict):
-        dns["enhanced-mode"] = "normal"
-        dns["listen"] = "127.0.0.1:1055"
-
-    return config
-
-
 def save_and_reload(config, subscription=""):
+    config = prepare_config(config, controller_secret())
     text = yaml.safe_dump(
         config, allow_unicode=True, sort_keys=False, default_flow_style=False
     )
@@ -141,7 +119,7 @@ def import_local_config():
         config = yaml.safe_load(handle.read())
     if not isinstance(config, dict):
         raise ValueError("本机 mihomo 配置不是有效的 Clash YAML")
-    return save_and_reload(prepare_config(config))
+    return save_and_reload(config)
 
 
 def read_logs(limit=300):
@@ -157,14 +135,18 @@ def read_logs(limit=300):
 
 def read_config_text():
     with open(CONFIG_PATH, encoding="utf-8") as handle:
-        return handle.read()
+        config = yaml.safe_load(handle)
+    config.pop("secret", None)
+    return yaml.safe_dump(
+        config, allow_unicode=True, sort_keys=False, default_flow_style=False
+    )
 
 
 def save_config_text(text):
     config = yaml.safe_load(text)
     if not isinstance(config, dict):
         raise ValueError("配置不是有效的 Clash YAML")
-    return save_and_reload(prepare_config(config), current_subscription())
+    return save_and_reload(config, current_subscription())
 
 
 def check_ip(use_proxy):
@@ -224,6 +206,10 @@ class Handler(SimpleHTTPRequestHandler):
         status, payload, content_type = upstream(
             method, sub_path, body, self.headers.get("Content-Type", "")
         )
+        if method == "GET" and sub_path.split("?", 1)[0] == "configs" and status == 200:
+            config = json.loads(payload)
+            config.pop("secret", None)
+            payload = json.dumps(config).encode("utf-8")
         return self.send_json(status, payload, content_type)
 
     def do_GET(self):
@@ -279,7 +265,7 @@ class Handler(SimpleHTTPRequestHandler):
                     raw = ""
                 if raw:
                     status, body, content_type = save_and_reload(
-                        prepare_config(load_subscription(raw)), raw
+                        load_subscription(raw), raw
                     )
                 else:
                     status, body, content_type = import_local_config()
@@ -288,21 +274,32 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.send_json(400, message)
             return self.send_json(status, body, content_type)
         if path.startswith(PREFIX + "/mihomo/"):
+            if path == PREFIX + "/mihomo/configs" and not self.is_admin():
+                return self.send_json(403, json.dumps({"error": "admin only"}).encode())
             return self.proxy("POST")
         self.send_json(405, json.dumps({"error": "method not allowed"}).encode())
 
     def do_PUT(self):
-        if urllib.parse.urlsplit(self.path).path.startswith(PREFIX + "/mihomo/"):
+        path = urllib.parse.urlsplit(self.path).path
+        if path == PREFIX + "/mihomo/configs" and not self.is_admin():
+            return self.send_json(403, json.dumps({"error": "admin only"}).encode())
+        if path.startswith(PREFIX + "/mihomo/"):
             return self.proxy("PUT")
         self.send_json(405, json.dumps({"error": "method not allowed"}).encode())
 
     def do_PATCH(self):
-        if urllib.parse.urlsplit(self.path).path == PREFIX + "/mihomo/configs":
+        path = urllib.parse.urlsplit(self.path).path
+        if path == PREFIX + "/mihomo/configs" and not self.is_admin():
+            return self.send_json(403, json.dumps({"error": "admin only"}).encode())
+        if path == PREFIX + "/mihomo/configs":
             return self.proxy("PATCH")
         self.send_json(405, json.dumps({"error": "method not allowed"}).encode())
 
     def do_DELETE(self):
-        if urllib.parse.urlsplit(self.path).path.startswith(PREFIX + "/mihomo/"):
+        path = urllib.parse.urlsplit(self.path).path
+        if path == PREFIX + "/mihomo/configs" and not self.is_admin():
+            return self.send_json(403, json.dumps({"error": "admin only"}).encode())
+        if path.startswith(PREFIX + "/mihomo/"):
             return self.proxy("DELETE")
         self.send_json(405, json.dumps({"error": "method not allowed"}).encode())
 
@@ -315,5 +312,6 @@ if os.path.exists(SOCKET_PATH):
     os.unlink(SOCKET_PATH)
 
 with Server(SOCKET_PATH, Handler) as httpd:
-    os.chmod(SOCKET_PATH, 0o666)
+    os.chown(SOCKET_PATH, os.getuid(), grp.getgrnam(SOCKET_GROUP).gr_gid)
+    os.chmod(SOCKET_PATH, 0o660)
     httpd.serve_forever()
