@@ -558,9 +558,12 @@ class _CardStackState extends State<CardStack> with TickerProviderStateMixin {
                   // The key wraps the card itself in both modes, so the card
                   // keeps its state as the page turns to editing.
                   child: _cast(
-                    RepaintBoundary(
-                      key: widget.cardKeyOf(card),
-                      child: card.card,
+                    LiquidGlassScope(
+                      enabled: false,
+                      child: RepaintBoundary(
+                        key: widget.cardKeyOf(card),
+                        child: card.card,
+                      ),
                     ),
                     visual,
                   ),

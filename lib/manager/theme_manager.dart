@@ -43,7 +43,7 @@ ThemeData watchAppTheme(WidgetRef ref, Brightness brightness) {
   final fontFamily = ref.watch(
     themeSettingProvider.select((state) => state.fontFamily),
   );
-  final colorScheme = ref.watch(genColorSchemeProvider(brightness));
+  final colorScheme = appColorScheme(brightness);
   final locales = [
     ?getLocaleForString(locale),
     ...WidgetsBinding.instance.platformDispatcher.locales,

@@ -431,7 +431,7 @@ class _ClauseSectionState extends State<_ClauseSection> {
           onPressed: () => widget.onChanged(
             _clause.copyWith(ignoreCase: !_clause.ignoreCase),
           ),
-          trailing: Switch(
+          trailing: CommonSwitch(
             value: _clause.ignoreCase,
             onChanged: (value) =>
                 widget.onChanged(_clause.copyWith(ignoreCase: value)),

@@ -1,17 +1,14 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:skyward/common/constant.dart';
 import 'package:skyward/common/system_fonts.dart';
 import 'package:skyward/enum/enum.dart';
 import 'package:skyward/models/models.dart';
 import 'package:skyward/providers/app.dart';
 import 'package:skyward/providers/config.dart';
-import 'package:skyward/providers/database.dart';
 import 'package:skyward/state.dart';
 import 'package:skyward/views/appearance.dart';
 import 'package:skyward/views/font_family.dart';
-import 'package:skyward/views/theme.dart';
 import 'package:skyward/widgets/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -84,187 +81,28 @@ void main() {
     });
   });
 
-  group('primary color', () {
-    Finder swatch(int color) => find.byWidgetPredicate(
-      (widget) =>
-          widget is Semantics && widget.properties.label == Color(color).hex,
-    );
-
-    testWidgets('starts on blue among the system colors', (tester) async {
-      container
-          .read(themeSettingProvider.notifier)
-          .update((_) => defaultThemeProps);
-      await pumpThemeView(tester);
-
-      expect(readTheme().primaryColor, 0xFF007AFF);
-      for (final color in defaultPrimaryColors) {
-        expect(swatch(color), findsOneWidget);
-      }
-      expect(find.byTooltip('Reset'), findsNothing);
-    });
-
-    testWidgets('colors and style share one card', (tester) async {
-      await pumpThemeView(tester);
-
-      final card = find.byKey(const ValueKey('colorsCard'));
-      expect(card, findsOneWidget);
-      expect(
-        find.descendant(of: card, matching: find.text('Color style')),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(of: card, matching: find.byType(DecorationListItem)),
-        findsNothing,
-      );
-    });
-
-    testWidgets('picks a color and the style of its scheme', (tester) async {
-      await pumpThemeView(tester);
-
-      await tester.tap(swatch(0xFFCB30E0));
-      await tester.pumpAndSettle();
-      expect(readTheme().primaryColor, 0xFFCB30E0);
-
-      await tester.tap(
-        find.byWidgetPredicate(
-          (widget) =>
-              widget is Semantics && widget.properties.label == 'Follow system',
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(readTheme().primaryColor, isNull);
-
-      await tester.tap(find.text('Color style'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Soft').last);
-      await tester.pumpAndSettle();
-      expect(readTheme().colorStyle, ColorStyle.soft);
-    });
-
-    testWidgets('deletes a color from its context menu', (tester) async {
-      await pumpThemeView(tester);
-      await tester.tap(swatch(0xFFFF8D28));
-      await tester.pumpAndSettle();
-
-      await tester.longPress(swatch(0xFFFF8D28));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Delete'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Delete'));
-      await tester.pumpAndSettle();
-
-      expect(readTheme().primaryColors, isNot(contains(0xFFFF8D28)));
-      expect(readTheme().primaryColor, defaultPrimaryColor);
-      expect(swatch(0xFFFF8D28), findsNothing);
-    });
-
-    Future<void> editColor(WidgetTester tester, int color, String hex) async {
-      await tester.longPress(swatch(color));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Edit'));
-      await tester.pumpAndSettle();
-      await tester.enterText(
-        find.descendant(
-          of: find.byType(HexColorField),
-          matching: find.byType(TextField),
-        ),
-        hex,
-      );
-      await tester.pump();
-      await tester.tap(find.byTooltip('Confirm'));
-      await tester.pumpAndSettle();
-    }
-
-    testWidgets('edits a color in place from its context menu', (tester) async {
-      await pumpThemeView(tester);
-      await tester.tap(swatch(0xFFFF8D28));
-      await tester.pumpAndSettle();
-      final index = readTheme().primaryColors.indexOf(0xFFFF8D28);
-
-      await editColor(tester, 0xFFFF8D28, '123456');
-
-      expect(readTheme().primaryColors, isNot(contains(0xFFFF8D28)));
-      expect(readTheme().primaryColors[index], 0xFF123456);
-      expect(readTheme().primaryColor, 0xFF123456);
-      expect(swatch(0xFF123456), findsOneWidget);
-    });
-
-    testWidgets('merges a color edited into one already listed', (
+  group('theme palettes', () {
+    testWidgets('hides color settings without erasing saved values', (
       tester,
     ) async {
+      container
+          .read(themeSettingProvider.notifier)
+          .update(
+            (state) => state.copyWith(
+              primaryColor: 0xFFCB30E0,
+              primaryColors: const [0xFFCB30E0],
+              colorStyle: ColorStyle.soft,
+              pureBlack: true,
+            ),
+          );
       await pumpThemeView(tester);
-      await tester.tap(swatch(0xFF007AFF));
-      await tester.pumpAndSettle();
-      final count = readTheme().primaryColors.length;
 
-      await editColor(tester, 0xFFCB30E0, '007AFF');
-
-      expect(readTheme().primaryColors, hasLength(count - 1));
-      expect(readTheme().primaryColors, isNot(contains(0xFFCB30E0)));
-      expect(readTheme().primaryColor, 0xFF007AFF);
-      expect(swatch(0xFF007AFF), findsOneWidget);
-    });
-
-    testWidgets('adds a custom color once and selects it', (tester) async {
-      await pumpThemeView(tester);
-      final count = readTheme().primaryColors.length;
-
-      for (var i = 0; i < 2; i++) {
-        await tester.tap(find.byTooltip('Add'));
-        await tester.pumpAndSettle();
-        await tester.enterText(
-          find.descendant(
-            of: find.byType(HexColorField),
-            matching: find.byType(TextField),
-          ),
-          '123456',
-        );
-        await tester.pump();
-        await tester.tap(find.byTooltip('Confirm'));
-        await tester.pumpAndSettle();
-      }
-
-      expect(readTheme().primaryColors, hasLength(count + 1));
-      expect(readTheme().primaryColors.last, 0xFF123456);
-      expect(readTheme().primaryColor, 0xFF123456);
-      expect(swatch(0xFF123456), findsOneWidget);
-    });
-
-    testWidgets('keeps the custom color palette clear of the edge back '
-        'swipe', (tester) async {
-      const size = Size(400, 860);
-      container.read(viewSizeProvider.notifier).value = size;
-      tester.view.physicalSize = size;
-      tester.view.devicePixelRatio = 1;
-      tester.view.systemGestureInsets = const FakeViewPadding(
-        left: 30,
-        right: 30,
-      );
-      addTearDown(tester.view.reset);
-      await tester.pumpWidget(
-        UncontrolledProviderScope(
-          container: container,
-          child: const TestApp(child: AppearanceView()),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      await tester.scrollUntilVisible(
-        find.byTooltip('Add'),
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.tap(find.byTooltip('Add'));
-      await tester.pumpAndSettle();
-
-      final pad = tester.getRect(
-        find.descendant(
-          of: find.byType(Palette),
-          matching: find.byType(AspectRatio),
-        ),
-      );
-      expect(pad.left, 30);
-      expect(pad.right, size.width - 30);
+      expect(readTheme().primaryColor, 0xFFCB30E0);
+      expect(readTheme().primaryColors, [0xFFCB30E0]);
+      expect(readTheme().colorStyle, ColorStyle.soft);
+      expect(readTheme().pureBlack, isTrue);
+      expect(find.byKey(const ValueKey('colorsCard')), findsNothing);
+      expect(find.text('Pure black mode'), findsNothing);
     });
   });
 
@@ -300,37 +138,6 @@ void main() {
 
       await pick(tester, 'Liquid Glass', 'None');
       expect(readTheme().liquidGlass, LiquidGlassMode.none);
-    });
-  });
-
-  group('pure black', () {
-    testWidgets('switches both ways', (tester) async {
-      await pumpThemeView(tester);
-
-      expect(readTheme().pureBlack, isFalse);
-
-      await tester.tap(find.text('Pure black mode'));
-      await tester.pumpAndSettle();
-      expect(readTheme().pureBlack, isTrue);
-
-      await tester.tap(find.text('Pure black mode'));
-      await tester.pumpAndSettle();
-      expect(readTheme().pureBlack, isFalse);
-    });
-
-    testWidgets('turns a light theme dark, so the switch shows something', (
-      tester,
-    ) async {
-      container.read(systemBrightnessProvider.notifier).value =
-          Brightness.light;
-      await pumpThemeView(tester);
-      expect(readTheme().themeMode, ThemeMode.light);
-
-      await tester.tap(find.text('Pure black mode'));
-      await tester.pumpAndSettle();
-
-      expect(readTheme().pureBlack, isTrue);
-      expect(readTheme().themeMode, ThemeMode.dark);
     });
   });
 

@@ -359,7 +359,7 @@ class _ChainCard extends ConsumerWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
-              trailing: Switch(
+              trailing: CommonSwitch(
                 value: chain.enabled,
                 onChanged: (value) async {
                   final updated = SavedChain(

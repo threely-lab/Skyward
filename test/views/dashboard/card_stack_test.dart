@@ -1,6 +1,7 @@
 import 'package:skyward/enum/enum.dart';
 import 'package:skyward/providers/providers.dart';
 import 'package:skyward/state.dart';
+import 'package:skyward/ui/liquid_glass/liquid_glass.dart';
 import 'package:skyward/views/dashboard/widgets/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -36,8 +37,9 @@ void main() {
 
   Future<void> pumpPile(
     WidgetTester tester,
-    List<DashboardWidget> cards,
-  ) async {
+    List<DashboardWidget> cards, {
+    bool glass = false,
+  }) async {
     tester.view.physicalSize = const Size(412, 1400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -47,10 +49,13 @@ void main() {
       UncontrolledProviderScope(
         container: container,
         child: TestApp(
-          child: Center(
-            child: SizedBox(
-              width: 380,
-              child: CardStack(cards: cards, cardKeyOf: keyOf),
+          child: LiquidGlassScope(
+            enabled: glass,
+            child: Center(
+              child: SizedBox(
+                width: 380,
+                child: CardStack(cards: cards, cardKeyOf: keyOf),
+              ),
             ),
           ),
         ),
@@ -185,6 +190,25 @@ void main() {
       find.byWidgetPredicate((w) => w is Opacity && w.opacity == 0),
       findsWidgets,
     );
+  });
+
+  testWidgets('glass stacks keep cards underneath opaque', (tester) async {
+    await pumpPile(
+      tester,
+      const [DashboardWidget.memoryInfo, DashboardWidget.networkControl],
+      glass: true,
+    );
+    final glassPanes = find.byType(LiquidGlass);
+    expect(glassPanes, findsOneWidget);
+
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.byType(CardStack)),
+    );
+    await settlePile(tester);
+
+    expect(glassPanes, findsOneWidget);
+    await gesture.up();
+    await settlePile(tester);
   });
 
   testWidgets('pressing opens the pile at once, with no long hold', (

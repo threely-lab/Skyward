@@ -8,6 +8,8 @@ import 'package:skyward/widgets/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+bool _themePaletteSettingsEnabled() => false;
+
 /// Everything about how the app looks, on one page: the language, the theme
 /// and the parts of it that used to live a page deeper. Every choice is a row
 /// that opens a menu, so nothing here leads to a third level.
@@ -49,27 +51,28 @@ class AppearanceView extends ConsumerWidget {
           bottom: 24 + context.bottomInset,
         ),
         children: [
-          const _Section(
+          _Section(
             top: 4,
             items: [
-              _LiquidGlassItem(),
-              _LanguageItem(),
-              _ThemeModeItem(),
-              _PureBlackItem(),
+              const _LiquidGlassItem(),
+              const _LanguageItem(),
+              const _ThemeModeItem(),
+              if (_themePaletteSettingsEnabled()) const _PureBlackItem(),
             ],
           ),
-          _Section(
-            title: appLocalizations.colorsSection,
-            actions: [
-              if (!themeColorsAreDefault(theme))
-                IconButtonData(
-                  glyph: AppGlyphs.reset,
-                  tooltip: appLocalizations.reset,
-                  onPressed: () => _resetColors(context, ref),
-                ),
-            ],
-            items: const [ThemeColorItem()],
-          ),
+          if (_themePaletteSettingsEnabled())
+            _Section(
+              title: appLocalizations.colorsSection,
+              actions: [
+                if (!themeColorsAreDefault(theme))
+                  IconButtonData(
+                    glyph: AppGlyphs.reset,
+                    tooltip: appLocalizations.reset,
+                    onPressed: () => _resetColors(context, ref),
+                  ),
+              ],
+              items: const [ThemeColorItem()],
+            ),
           _Section(
             title: appLocalizations.navigationSection,
             items: const [
