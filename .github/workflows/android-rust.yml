@@ -349,14 +349,15 @@ jobs:
       - name: Verify liquid glass rendering and controls with Impeller
         env:
           LIQUID_GLASS_SCREENSHOT_DIR: ${{ runner.temp }}/update-sheet-screenshots/glass
+          LIQUID_GLASS_SCREENSHOT_FONT: /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc
         run: |
           set -euo pipefail
           cp pubspec.yaml "$RUNNER_TEMP/liquid-glass-pubspec.yaml"
           trap 'cp "$RUNNER_TEMP/liquid-glass-pubspec.yaml" pubspec.yaml' EXIT
           yq -i '.hooks.user_defines.setup.build_assets = false | .hooks.user_defines.rust_api.build_assets = true' pubspec.yaml
-          dart format --output=none --set-exit-if-changed lib/manager/theme_manager.dart lib/ui/liquid_glass/control.dart lib/ui/liquid_glass/engine.dart lib/ui/liquid_glass/lens.dart lib/ui/liquid_glass/liquid_glass.dart test/widgets/liquid_glass_test.dart test/widgets/common_dialog_test.dart
-          flutter analyze --no-fatal-infos lib/manager/theme_manager.dart lib/ui/liquid_glass/control.dart lib/ui/liquid_glass/engine.dart lib/ui/liquid_glass/lens.dart lib/ui/liquid_glass/liquid_glass.dart test/widgets/liquid_glass_test.dart test/widgets/common_dialog_test.dart
-          flutter test --enable-impeller test/widgets/liquid_glass_test.dart \
+          dart format --output=none --set-exit-if-changed lib/manager/theme_manager.dart lib/ui/liquid_glass/control.dart lib/ui/liquid_glass/engine.dart lib/ui/liquid_glass/lens.dart lib/ui/liquid_glass/liquid_glass.dart test/widgets/liquid_glass_test.dart test/widgets/common_dialog_test.dart test/pages/home_glass_test.dart
+          flutter analyze --no-fatal-infos lib/manager/theme_manager.dart lib/ui/liquid_glass/control.dart lib/ui/liquid_glass/engine.dart lib/ui/liquid_glass/lens.dart lib/ui/liquid_glass/liquid_glass.dart test/widgets/liquid_glass_test.dart test/widgets/common_dialog_test.dart test/pages/home_glass_test.dart
+          flutter test --enable-impeller test/widgets/liquid_glass_test.dart test/pages/home_glass_test.dart \
             --reporter expanded
           test -s "$LIQUID_GLASS_SCREENSHOT_DIR/overlapping-rest.png"
           test -s "$LIQUID_GLASS_SCREENSHOT_DIR/overlapping-scrolled.png"

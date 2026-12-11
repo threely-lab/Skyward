@@ -87,11 +87,16 @@ class LiquidGlassStyle {
   factory LiquidGlassStyle.alert(ColorScheme colorScheme) =>
       LiquidGlassStyle.menu(colorScheme);
 
-  /// The dock's bar: a surface over the page, as a toast is (glass-toast.tsx).
-  factory LiquidGlassStyle.pill(ColorScheme colorScheme) =>
-      LiquidGlassStyle.menu(
-        colorScheme,
-      ).copyWith(bend: LiquidGlassBend.radial, refraction: 1);
+  /// The dock needs a clearer face than a menu: it stays over moving content.
+  factory LiquidGlassStyle.pill(ColorScheme colorScheme) {
+    final dark = _isDark(colorScheme);
+    return LiquidGlassStyle.menu(colorScheme).copyWith(
+      tint: dark ? 0.38 : 0.28,
+      blur: dark ? 3 : 1.5,
+      bend: LiquidGlassBend.radial,
+      refraction: 1,
+    );
+  }
 
   factory LiquidGlassStyle.input(ColorScheme colorScheme) => LiquidGlassStyle(
     surface: colorScheme.surface,
@@ -111,14 +116,14 @@ class LiquidGlassStyle {
     shadowFlush: true,
   );
 
-  /// glass-card.tsx: frosted, a radial bend, no light of its own.
+  /// Dashboard cards: lightly frosted, with bent edges and no light of their own.
   factory LiquidGlassStyle.card(ColorScheme colorScheme) {
     final dark = _isDark(colorScheme);
     return LiquidGlassStyle(
       surface: colorScheme.surface,
       dark: dark,
-      tint: dark ? 0.62 : 0.85,
-      blur: 3,
+      tint: dark ? 0.4 : 0.3,
+      blur: 1.5,
       tintColor: dark ? const Color(0xFF282828) : null,
       bend: LiquidGlassBend.radial,
       borderColor: dark ? Colors.white : Colors.black,
@@ -126,7 +131,7 @@ class LiquidGlassStyle {
       borderWidth: 0.95,
       outlineAlpha: dark ? 0.17 : 0,
       outlineWidth: 0.1,
-      saturation: 1.5,
+      saturation: 1.65,
       bendDepth: 0.7,
       bendCurve: 12,
       dispersion: 0,

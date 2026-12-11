@@ -328,9 +328,13 @@ void main() {
       expect(LiquidGlassStyle.lerp(a, b, 0.5).blur, closeTo(5.125, 1e-9));
       expect(b.scale(0).tint, 0);
       expect(b.scale(0).blur, 0);
-      expect(LiquidGlassStyle.card(dark).tint, 0.62);
+      expect(LiquidGlassStyle.card(light).tint, 0.3);
+      expect(LiquidGlassStyle.card(light).blur, 1.5);
+      expect(LiquidGlassStyle.card(dark).tint, 0.4);
       expect(LiquidGlassStyle.input(light).blur, 3.5);
       expect(LiquidGlassStyle.pill(light).bend, LiquidGlassBend.radial);
+      expect(LiquidGlassStyle.pill(light).tint, 0.28);
+      expect(LiquidGlassStyle.pill(light).blur, 1.5);
       expect(LiquidGlassStyle.lens(light).tint, 0);
       expect(LiquidGlassRim.menu(dark).scale(0.5).side, closeTo(0.085, 1e-9));
     });
