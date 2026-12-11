@@ -40,6 +40,17 @@ TUN_ROUTE_OVERRIDES = (
     "include-mac-address",
     "exclude-mac-address",
 )
+DISABLED_TOP_LEVEL = (
+    "external-controller-tls",
+    "external-controller-unix",
+    "external-controller-pipe",
+    "iptables",
+    "listeners",
+    "ss-config",
+    "tunnels",
+    "tuic-server",
+    "vmess-config",
+)
 
 
 def controller_secret(path=None):
@@ -79,6 +90,8 @@ def prepare_config(config, secret):
     config["external-controller"] = "127.0.0.1:19092"
     config["secret"] = secret
     config["ipv6"] = True
+    for key in DISABLED_TOP_LEVEL:
+        config.pop(key, None)
 
     mode = config.get("mode")
     if mode not in ("direct", "rule", "global"):
@@ -111,6 +124,10 @@ def prepare_config(config, secret):
     dns["listen"] = "127.0.0.1:1055"
     if not dns.get("nameserver"):
         dns["nameserver"] = ["223.5.5.5", "1.1.1.1"]
+
+    ntp = config.get("ntp")
+    if isinstance(ntp, dict):
+        ntp["write-to-system"] = False
 
     return config
 

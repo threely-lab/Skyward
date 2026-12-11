@@ -160,6 +160,9 @@ class GatewayChecks(unittest.TestCase):
             {
                 "mode": "rule",
                 "external-controller": "0.0.0.0:9090",
+                "iptables": {"enable": True},
+                "listeners": [{"name": "unsafe", "type": "mixed", "port": 1}],
+                "ntp": {"write-to-system": True},
                 "tun": {
                     "enable": False,
                     "route-address": ["10.10.10.0/24"],
@@ -191,6 +194,9 @@ class GatewayChecks(unittest.TestCase):
         self.assertNotIn("iproute2-rule-index", config["tun"])
         self.assertNotIn("include-uid", config["tun"])
         self.assertNotIn("exclude-interface", config["tun"])
+        self.assertNotIn("iptables", config)
+        self.assertNotIn("listeners", config)
+        self.assertFalse(config["ntp"]["write-to-system"])
         self.assertEqual(
             config["tun"]["route-exclude-address"],
             [

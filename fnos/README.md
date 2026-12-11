@@ -118,7 +118,7 @@ curl -x http://127.0.0.1:7892 https://www.google.com -I
 
 ## 权限与回滚
 
-fnOS 以 root 执行应用生命周期脚本；启动时再将 mihomo 降权为包用户，仅保留 `CAP_NET_ADMIN`，bounding set 也只包含该 capability。面板进程移除全部 Linux capabilities 并启用 `no-new-privs`。配置文件编辑、订阅导入和恢复都会重新应用 TUN 与路由保护项。
+fnOS 以 root 执行应用生命周期脚本；启动时再将 mihomo 降权为包用户，仅保留 `CAP_NET_ADMIN`，bounding set 也只包含该 capability。面板进程移除全部 Linux capabilities 并启用 `no-new-privs`。配置文件编辑、订阅导入和恢复都会重新应用 TUN 与路由保护项，并移除额外 listeners、iptables 和系统校时配置。
 
 停止 Skyward 会停止 mihomo 并撤销其 TUN 路由。若启动后宿主机网络异常，可从 fnOS 应用中心停止 Skyward；不要手动清空系统路由或防火墙规则。此版本不接管 Docker 容器转发流量，也不修改 NAS 全局 DNS 设置；域名解析仍使用 fnOS 当前 DNS 配置。
 
