@@ -269,11 +269,63 @@ float coverOf(vec2 p) {
   return cover;
 }
 
+vec2 tapAt(int i, vec2 a, vec2 b, vec2 c) {
+  return i == 0 ? a : (i == 1 ? b : c);
+}
+
+// The shape (or the field) at three points. Under Vulkan the points go
+// through one loop, so the pipeline holds a single inlined copy of the shape
+// rather than one per point: inlined at every tap, an SDF shader grows past
+// what some mobile Vulkan drivers can link (Adreno 830) and the glass draws
+// nothing. The approach is liquid_glass_widgets 1.25.1's (sdf.glsl, #590);
+// see third_party/liquid-glass/NOTICE. Other backends keep the plain calls.
+#ifdef VULKAN
+vec3 shapeTaps(vec2 a, vec2 b, vec2 c, int count) {
+  vec3 d = vec3(0.0);
+  for (int i = 0; i < 3; i++) {
+    if (i >= count) break;
+    float s = shape(tapAt(i, a, b, c));
+    if (i == 0) {
+      d.x = s;
+    } else if (i == 1) {
+      d.y = s;
+    } else {
+      d.z = s;
+    }
+  }
+  return d;
+}
+
+vec3 fieldTaps(vec2 a, vec2 b, vec2 c) {
+  vec3 d = vec3(0.0);
+  for (int i = 0; i < 3; i++) {
+    float s = field(tapAt(i, a, b, c));
+    if (i == 0) {
+      d.x = s;
+    } else if (i == 1) {
+      d.y = s;
+    } else {
+      d.z = s;
+    }
+  }
+  return d;
+}
+#else
+vec3 shapeTaps(vec2 a, vec2 b, vec2 c, int count) {
+  return vec3(shape(a), shape(b), count > 2 ? shape(c) : 0.0);
+}
+
+vec3 fieldTaps(vec2 a, vec2 b, vec2 c) {
+  return vec3(field(a), field(b), field(c));
+}
+#endif
+
 float dim1(float k) { return pow(clamp(k, 0.0, 1.0), 1.0 / 2.2); }
 vec3 dim3(vec3 k) { return pow(clamp(k, 0.0, 1.0), vec3(1.0 / 2.2)); }
 
-float height(vec2 p, float bevel) {
-  float t = pow(clamp(-shape(p) / bevel, 0.0, 1.0), 1.0 / 1.4);
+// The bevel's height where the shape's distance is d.
+float height(float d, float bevel) {
+  float t = pow(clamp(-d / bevel, 0.0, 1.0), 1.0 / 1.4);
   return sqrt(1.0 - (1.0 - t) * (1.0 - t));
 }
 
@@ -314,7 +366,6 @@ void main() {
   vec2 fc = FlutterFragCoord().xy - o;
   vec2 px = fc;
   vec2 local = px / uUnit - uCenter;
-  float dist = shape(local);
 
   float scale = 1.0;
   float bevel = uBevel;
@@ -331,11 +382,14 @@ void main() {
   float lineAlpha = step(1e-4, uBorderWidth) * uBorderAlpha;
   float lineWidth = uBorderWidth;
   vec3 mirrorShape = vec3(uMirror.z, uReach, uSoft);
+  // The shape here and under the two shadows.
+  vec3 taps = shapeTaps(local, local - vec2(0.0, shadowOffset), local - vec2(0.0, shadowOffset * 1.6), 3);
+  float dist = taps.x;
 
   float vFade = smoothstep(-0.1, 0.9, ny) * 0.92 + 0.08;
   float outside = mix(smoothstep(-4.0 * scale, 14.0 * scale, dist), 1.0, uShadowFlush);
-  float near = 1.0 - smoothstep(-6.0 * scale, shadowSoft, shape(local - vec2(0.0, shadowOffset)));
-  float far = 1.0 - smoothstep(-10.0 * scale, shadowSoft * 1.5, shape(local - vec2(0.0, shadowOffset * 1.6)));
+  float near = 1.0 - smoothstep(-6.0 * scale, shadowSoft, taps.y);
+  float far = 1.0 - smoothstep(-10.0 * scale, shadowSoft * 1.5, taps.z);
   float border = min(min(px.x, px.y), min(uCanvasPx.x - px.x, uCanvasPx.y - px.y));
   float sh = clamp((near + far) * shadowAmount * vFade * outside, 0.0, 0.85) * smoothstep(0.0, 14.0, border);
   vec4 outsideCol = vec4(0.0, 0.0, 0.0, 1.0 - dim1(1.0 - sh));
@@ -370,17 +424,27 @@ void main() {
   float edgeBand = uEdgeBand;
 
   float e = 1.25 * scale;
-  float h = height(local, bevel);
-  vec2 grad = vec2(height(local + vec2(e, 0.0), bevel) - h, height(local + vec2(0.0, e), bevel) - h) / e;
+  // The shape a step right and a step down, shared by the bevel's slope and
+  // the edge's direction.
+  vec2 beside = shapeTaps(local + vec2(e, 0.0), local + vec2(0.0, e), local, 2).xy;
+  float h = height(dist, bevel);
+  vec2 grad = vec2(height(beside.x, bevel) - h, height(beside.y, bevel) - h) / e;
   vec3 normal = normalize(vec3(-grad * 42.0 * scale, 1.0));
   float depth = clamp(1.0 - h, 0.0, 1.0);
   float edge = 1.0 - smoothstep(0.0, bevel * edgeBand, -dist);
-  vec2 dir = normalize(vec2(shape(local + vec2(e, 0.0)) - dist, shape(local + vec2(0.0, e)) - dist) + 1e-6);
+  vec2 dir = normalize(beside - dist + 1e-6);
+
+  // The field here, a step right and a step down, for the bezel or the band.
+  bool radial = uRadial.x > 0.0 || uRadial.y > 0.0;
+  vec3 fieldAt = vec3(0.0);
+  if (uTextured > 0.5 && (uBezel.x > 0.0 || (!radial && uBand > 0.0))) {
+    fieldAt = fieldTaps(local, local + vec2(e, 0.0), local + vec2(0.0, e));
+  }
+  vec2 fieldDir = normalize(fieldAt.yz - fieldAt.x + 1e-6);
 
   vec3 glass;
   if (uTextured > 0.5 && uBezel.x > 0.0) {
-    float fd = field(local);
-    vec2 way = normalize(vec2(field(local + vec2(e, 0.0)) - fd, field(local + vec2(0.0, e)) - fd) + 1e-6);
+    vec2 way = fieldDir;
     float x = clamp(-dist / uBezel.x, 0.0, 1.0);
     float pull = uBezel.y * (1.0 - sqrt((2.0 - x) * x));
     vec2 middle = uCenter;
@@ -408,7 +472,7 @@ void main() {
       glass = backdrop(toUv(base), 0.0);
     }
     if (uSaturation != 1.0) glass = vivid(glass, uSaturation);
-  } else if (uTextured > 0.5 && (uRadial.x > 0.0 || uRadial.y > 0.0)) {
+  } else if (uTextured > 0.5 && radial) {
     float ratio = radialRatio(dist);
     float sharpLod = max(uBlurShift, 0.0);
     if (uFrostBlur > 0.0 && dist < 1.0) {
@@ -422,9 +486,8 @@ void main() {
     float bendEdge = edge;
     vec2 bendDir = dir;
     if (uBand > 0.0) {
-      float fd = field(local);
-      bendDir = normalize(vec2(field(local + vec2(e, 0.0)) - fd, field(local + vec2(0.0, e)) - fd) + 1e-6);
-      bendEdge = 1.0 - smoothstep(0.0, uBand, -fd);
+      bendDir = fieldDir;
+      bendEdge = 1.0 - smoothstep(0.0, uBand, -fieldAt.x);
     }
     vec2 magnified = local / (uMag * h + 1.0);
     vec2 bend = -bendDir * refract * pow(bendEdge, bendCurve);

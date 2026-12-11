@@ -38,3 +38,14 @@ Changed for Flutter, constants and expressions otherwise as written:
   glass).
 - Where Impeller's shader filters are missing (Skia, tests), panes draw the
   kit's CSS look: a backdrop blur, the tint and the line.
+
+Adapted from liquid_glass_widgets 1.25.1
+(https://github.com/sdegenaar/liquid_glass_widgets), MIT licensed,
+Copyright (c) 2024-2026 Sebastian Degenaar:
+- The Vulkan path of shaders/liquid_glass/lens.frag takes the shape's
+  distance at several points through one constant-bounded loop with
+  literal-indexed taps, as that release's shaders/sdf.glsl (#590) does for
+  sceneSDF, so the pipeline holds one inlined copy of the shape instead of
+  one per tap. The shape at a step right and a step down is shared by the
+  bevel's slope and the edge's direction. No code was copied; the approach
+  is credited here.
