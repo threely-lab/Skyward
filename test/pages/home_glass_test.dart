@@ -19,6 +19,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../helpers/app_paths.dart';
 import '../helpers/test_app.dart';
 import '../helpers/test_profiles.dart';
 
@@ -26,6 +27,10 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUpAll(() async {
+    final home = Directory.systemTemp.createTempSync('home_glass');
+    addTearDown(() => home.deleteSync(recursive: true));
+    await useAppPaths(home);
+
     final font = Platform.environment['LIQUID_GLASS_SCREENSHOT_FONT'];
     if (font != null) {
       final loader = FontLoader('GlassPreview');
