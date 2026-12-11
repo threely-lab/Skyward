@@ -104,7 +104,7 @@ void main() {
       expect(readTheme().colorStyle, ColorStyle.soft);
       expect(readTheme().pureBlack, isTrue);
       expect(find.byKey(const ValueKey('colorsCard')), findsNothing);
-      expect(find.text('Pure black mode'), findsNothing);
+      expect(find.text('Pure black mode'), findsOneWidget);
     });
   });
 

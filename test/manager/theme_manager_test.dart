@@ -1,5 +1,5 @@
-import 'package:skyward/manager/theme_manager.dart';
 import 'package:skyward/enum/enum.dart';
+import 'package:skyward/manager/theme_manager.dart';
 import 'package:skyward/models/models.dart';
 import 'package:skyward/providers/config.dart';
 import 'package:skyward/ui/color.dart';
@@ -102,7 +102,7 @@ void main() {
 
     expect(themes, hasLength(4));
     expect(themes[1], same(themes[0]));
-    expect(themes[2], same(themes[1]));
-    expect(themes[3], same(themes[2]));
+    expect(themes[2], isNot(same(themes[1])));
+    expect(themes[3], isNot(same(themes[2])));
   });
 }

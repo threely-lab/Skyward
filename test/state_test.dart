@@ -98,40 +98,4 @@ void main() {
       ),
     );
   });
-
-  test('app themes ignore saved palettes and pure black mode', () {
-    final container = ProviderContainer();
-    addTearDown(container.dispose);
-    container
-        .read(themeSettingProvider.notifier)
-        .update(
-          (state) => state.copyWith(
-            primaryColor: 0xFFFF0000,
-            colorStyle: ColorStyle.vivid,
-            pureBlack: true,
-            warmLight: true,
-          ),
-        );
-    container
-        .read(dynamicColorProvider.notifier)
-        .seed(
-          lightSeed: const Color(0xFF00FF00),
-          darkSeed: const Color(0xFF0000FF),
-          accentColor: const Color(0xFFFF0000),
-        );
-
-    expect(
-      appColorScheme(Brightness.light),
-      seededColorScheme(
-        seedColor: const Color(defaultPrimaryColor),
-        brightness: Brightness.light,
-        style: ColorStyle.monochrome,
-        warmLight: false,
-      ),
-    );
-    expect(
-      appColorScheme(Brightness.dark).surface,
-      isNot(Colors.black),
-    );
-  });
 }

@@ -8,7 +8,7 @@ import 'package:skyward/widgets/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-bool _themePaletteSettingsEnabled() => false;
+const _showThemePaletteSettings = false;
 
 /// Everything about how the app looks, on one page: the language, the theme
 /// and the parts of it that used to live a page deeper. Every choice is a row
@@ -57,10 +57,10 @@ class AppearanceView extends ConsumerWidget {
               const _LiquidGlassItem(),
               const _LanguageItem(),
               const _ThemeModeItem(),
-              if (_themePaletteSettingsEnabled()) const _PureBlackItem(),
+              const _PureBlackItem(),
             ],
           ),
-          if (_themePaletteSettingsEnabled())
+          if (_showThemePaletteSettings)
             _Section(
               title: appLocalizations.colorsSection,
               actions: [

@@ -98,14 +98,6 @@ ColorScheme _cachedColorScheme(
   return colorScheme;
 }
 
-ColorScheme appColorScheme(Brightness brightness) => _cachedColorScheme(
-  const Color(defaultPrimaryColor),
-  brightness,
-  ColorStyle.monochrome,
-  false,
-  false,
-);
-
 typedef WindowBlurRequest = ({bool enabled, Brightness brightness, Color tint});
 
 @riverpod
@@ -114,7 +106,7 @@ WindowBlurRequest windowBlurRequest(Ref ref) {
     themeSettingProvider.select((state) => state.sidebarBlur),
   );
   final brightness = ref.watch(currentBrightnessProvider);
-  final colorScheme = appColorScheme(brightness);
+  final colorScheme = ref.watch(genColorSchemeProvider(brightness));
   return (
     enabled: enabled,
     brightness: brightness,
