@@ -1,6 +1,6 @@
 part of 'liquid_glass.dart';
 
-const _controlFloats = 53;
+const _controlFloats = 55;
 
 /// GlassOptics in controls/glass/physics.ts, in design units.
 @immutable
@@ -206,6 +206,7 @@ class GlassControlLens {
     required double unit,
     required double devicePixelRatio,
     required Offset global,
+    Size viewport = Size.zero,
     required Color surface,
     required bool dark,
     double light = 0,
@@ -293,6 +294,8 @@ class GlassControlLens {
       w(d.radius);
       w(math.max(d.softness, 1e-3));
     }
+    w(viewport.width * dpr);
+    w(viewport.height * dpr);
     return v;
   }
 }
@@ -516,6 +519,7 @@ class _RenderGlassControl extends RenderBox {
       unit: unit,
       devicePixelRatio: scope.devicePixelRatio,
       global: global,
+      viewport: scope.viewport,
       surface: _colorScheme.surface,
       dark: _colorScheme.brightness == Brightness.dark,
       light: _painter.light,

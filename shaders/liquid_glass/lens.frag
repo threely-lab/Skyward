@@ -105,14 +105,21 @@ uniform vec4 uDrop3;
 // A cookie in place of the rounded box: lobes, how deep the scallops are and
 // how far it has turned (radians). uCookie.y = 0: the rounded box.
 uniform vec4 uCookie;
+uniform vec2 uViewportPx;
 
 uniform sampler2D uBack;
 
 out vec4 fragColor;
 
 vec2 origin() {
-  vec2 off = abs(uSize - uCanvasPx);
-  return (off.x < 2.0 && off.y < 2.0) ? vec2(0.0) : uGlobal;
+  if (uViewportPx.x <= 0.0 || uViewportPx.y <= 0.0) {
+    vec2 canvasOff = abs(uSize - uCanvasPx);
+    return (canvasOff.x < 2.0 && canvasOff.y < 2.0)
+        ? vec2(0.0)
+        : uGlobal;
+  }
+  vec2 off = abs(uSize - uViewportPx);
+  return (off.x < 2.0 && off.y < 2.0) ? uGlobal : vec2(0.0);
 }
 
 vec2 toUv(vec2 d) {

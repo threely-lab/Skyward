@@ -89,9 +89,10 @@ void main() {
         style: LiquidGlassStyle.regular(light),
         devicePixelRatio: 2,
         global: const Offset(10, 20),
+        viewport: const Size(400, 600),
       );
       final u = frame.uniforms;
-      expect(u, hasLength(156));
+      expect(u, hasLength(158));
       const unit = 60 / glassDesignHeight;
       expect(u[12], closeTo(unit * 2, 1e-6));
       expect(u[8], closeTo(100 / unit, 1e-3));
@@ -99,6 +100,8 @@ void main() {
       expect(u[17], closeTo((30 - 0.5) / unit, 1e-3));
       expect(u[54], 1);
       expect(u[101], 1);
+      expect(u[156], 800);
+      expect(u[157], 1200);
       expect(frame.canvas.contains(Offset.zero), isTrue);
       expect(frame.canvas.bottom, greaterThan(60 + 10));
       expect(u[2], closeTo((10 - (-frame.canvas.left)) * 2, 1e-3));
@@ -206,7 +209,7 @@ void main() {
     });
 
     test('a frame written into a buffer allocates no other', () {
-      final buffer = Float32List(156);
+      final buffer = Float32List(158);
       final frame = GlassLensFrame(
         size: const Size(80, 40),
         corners: null,
@@ -217,6 +220,8 @@ void main() {
       expect(buffer[102], 0);
       expect(buffer[135], 0);
       expect(buffer[153], 0);
+      expect(buffer[156], 0);
+      expect(buffer[157], 0);
     });
 
     test('cohesion is soft by the shorter glass, within its bounds', () {
@@ -366,12 +371,13 @@ void main() {
         unit: 0.4,
         devicePixelRatio: 3,
         global: Offset.zero,
+        viewport: const Size(400, 600),
         surface: Colors.white,
         dark: false,
         light: 1,
       );
-      expect(u, hasLength(53));
-      expect(u.sublist(49), [0, 0, 0, 0]);
+      expect(u, hasLength(55));
+      expect(u.sublist(49), [0, 0, 0, 0, 1200, 1800]);
       expect(u[6], closeTo(1.2, 1e-6));
       expect(u[45], 1);
       expect(u[44], closeTo(GlassLight.strength, 1e-6));
@@ -715,8 +721,12 @@ void main() {
                 }
                 final first = colorAt(red.topLeft + const Offset(24, 24));
                 final overlap = colorAt(red.intersect(blue).center);
+                final blueOnly = colorAt(
+                  Offset(blue.right - 24, blue.center.dy),
+                );
                 expect(first.r, greaterThan(first.b + 0.4));
                 expect(overlap.b, greaterThan(overlap.r + 0.4));
+                expect(blueOnly.b, greaterThan(blueOnly.r + 0.4));
                 final top = colorAt(red.topCenter + const Offset(0, 5));
                 expect(top.r, greaterThan(top.b + 0.4));
               } finally {
@@ -736,6 +746,179 @@ void main() {
         },
         skip: !ui.ImageFilter.isShaderFilterSupported,
       );
+    }
+
+    for (final blur in [0.0, 3.0]) {
+      testWidgets('backdrop sampling follows scroll and scale with blur $blur', (
+        tester,
+      ) async {
+        tester.view.physicalSize = const Size(400, 600);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        final scroll = ScrollController();
+        addTearDown(scroll.dispose);
+        final scale = ValueNotifier(1.0);
+        addTearDown(scale.dispose);
+        const stripes = [
+          Colors.red,
+          Colors.green,
+          Colors.blue,
+          Colors.yellow,
+          Colors.purple,
+          Colors.cyan,
+          Colors.orange,
+          Colors.pink,
+        ];
+        await tester.runAsync(() async {
+          if (!GlassPrograms.ready) {
+            final loaded = Completer<void>();
+            GlassPrograms.request(loaded.complete);
+            await loaded.future;
+          }
+        });
+        await pumpGlass(
+          tester,
+          SizedBox(
+            key: const ValueKey('sampling-viewport'),
+            width: 320,
+            height: 260,
+            child: ColoredBox(
+              color: Colors.white,
+              child: ValueListenableBuilder<double>(
+                valueListenable: scale,
+                builder: (context, value, child) => Transform.scale(
+                  scale: value,
+                  alignment: Alignment.topLeft,
+                  child: child,
+                ),
+                child: SingleChildScrollView(
+                  controller: scroll,
+                  child: SizedBox(
+                    height: 512,
+                    child: Stack(
+                      children: [
+                        Positioned.fill(
+                          child: Column(
+                            children: [
+                              for (final color in stripes)
+                                SizedBox(
+                                  height: 64,
+                                  child: ColoredBox(color: color),
+                                ),
+                            ],
+                          ),
+                        ),
+                        Positioned(
+                          left: 32,
+                          top: 132,
+                          width: 180,
+                          height: 80,
+                          child: RepaintBoundary(
+                            child: LiquidGlass(
+                              key: const ValueKey('sampling-pane'),
+                              style: LiquidGlassStyle(
+                                surface: Colors.white,
+                                dark: false,
+                                tint: 0,
+                                clearBlur: 0,
+                                clearBlurEdge: 0,
+                                refraction: 0,
+                                dispersion: 0,
+                                light: 0,
+                                rim: 0,
+                                fresnel: 0,
+                                inner: 0,
+                                reflection: 0,
+                                caustic: 0,
+                                shadow: 0,
+                                blur: blur,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        Future<void> verify(String state) async {
+          final viewport = tester.getRect(
+            find.byKey(const ValueKey('sampling-viewport')),
+          );
+          final pane = tester.getRect(
+            find.byKey(const ValueKey('sampling-pane')),
+          );
+          final layer =
+              tester.binding.renderViews.first.debugLayer! as OffsetLayer;
+          await tester.runAsync(() async {
+            final image = await layer.toImage(
+              Offset.zero & tester.view.physicalSize,
+            );
+            try {
+              final bytes = (await image.toByteData())!;
+              Color colorAt(Offset point) {
+                final index =
+                    (point.dy.floor() * image.width + point.dx.floor()) * 4;
+                return Color.fromARGB(
+                  bytes.getUint8(index + 3),
+                  bytes.getUint8(index),
+                  bytes.getUint8(index + 1),
+                  bytes.getUint8(index + 2),
+                );
+              }
+
+              Color expectedAt(Offset point) {
+                final contentY =
+                    scroll.position.pixels +
+                    (point.dy - viewport.top) / scale.value;
+                return stripes[(contentY / 64).floor() % stripes.length];
+              }
+
+              void expectColor(Color actual, Color expected, double tolerance) {
+                expect(actual.r, closeTo(expected.r, tolerance));
+                expect(actual.g, closeTo(expected.g, tolerance));
+                expect(actual.b, closeTo(expected.b, tolerance));
+              }
+
+              expectColor(colorAt(pane.center), expectedAt(pane.center), 0.08);
+              for (final outside in [
+                Offset(pane.left - 4, pane.center.dy),
+                Offset(pane.right + 4, pane.center.dy),
+              ]) {
+                expectColor(colorAt(outside), expectedAt(outside), 0.025);
+              }
+
+              final directory =
+                  Platform.environment['LIQUID_GLASS_SCREENSHOT_DIR'];
+              if (directory != null) {
+                await Directory(directory).create(recursive: true);
+                final png = (await image.toByteData(
+                  format: ui.ImageByteFormat.png,
+                ))!;
+                await File(
+                  '$directory/backdrop-${blur == 0 ? '' : 'blurred-'}$state.png',
+                ).writeAsBytes(png.buffer.asUint8List());
+              }
+            } finally {
+              image.dispose();
+            }
+          });
+        }
+
+        await verify('rest');
+        scroll.jumpTo(48);
+        await tester.pumpAndSettle();
+        await verify('scrolled');
+        scale.value = 0.94;
+        await tester.pumpAndSettle();
+        await verify('scaled');
+        expect(tester.takeException(), isNull);
+      }, skip: !ui.ImageFilter.isShaderFilterSupported);
     }
 
     testWidgets('a held switch refracts the background through its lens', (
@@ -786,6 +969,136 @@ void main() {
       });
       await gesture.cancel();
       await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    }, skip: !ui.ImageFilter.isShaderFilterSupported);
+
+    testWidgets('a held switch follows a scrolling and scaled backdrop', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(400, 600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final scroll = ScrollController();
+      addTearDown(scroll.dispose);
+      final scale = ValueNotifier(1.0);
+      addTearDown(scale.dispose);
+      const stripes = [
+        Colors.red,
+        Colors.green,
+        Colors.blue,
+        Colors.yellow,
+        Colors.purple,
+        Colors.cyan,
+        Colors.orange,
+        Colors.pink,
+      ];
+      await tester.runAsync(() async {
+        if (!GlassPrograms.ready) {
+          final loaded = Completer<void>();
+          GlassPrograms.request(loaded.complete);
+          await loaded.future;
+        }
+      });
+      await pumpGlass(
+        tester,
+        SizedBox(
+          key: const ValueKey('control-sampling-viewport'),
+          width: 320,
+          height: 260,
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: ValueListenableBuilder<double>(
+                  valueListenable: scale,
+                  builder: (context, value, child) => Transform.scale(
+                    scale: value,
+                    alignment: Alignment.topLeft,
+                    child: child,
+                  ),
+                  child: SingleChildScrollView(
+                    controller: scroll,
+                    child: Column(
+                      children: [
+                        for (final color in stripes)
+                          SizedBox(
+                            width: 320,
+                            height: 64,
+                            child: ColoredBox(color: color),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 48,
+                top: 120,
+                child: GlassSwitch(
+                  value: false,
+                  color: Colors.blue,
+                  onChanged: (_) {},
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+
+      Future<void> verifyBackdrop() async {
+        final control = find.byType(GlassSwitch);
+        final gesture = await tester.startGesture(tester.getCenter(control));
+        for (var i = 0; i < 30; i++) {
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+        final painter = painterOf(tester, control);
+        final center =
+            tester.getTopLeft(find.byType(GlassControlView)) +
+            (painter.lens().center - painter.origin) * painter.unit;
+        final viewport = tester.getRect(
+          find.byKey(const ValueKey('control-sampling-viewport')),
+        );
+        final sourceY =
+            scroll.position.pixels + (center.dy - viewport.top) / scale.value;
+        final expected = stripes[(sourceY / 64).floor() % stripes.length];
+        final layer =
+            tester.binding.renderViews.first.debugLayer! as OffsetLayer;
+        await tester.runAsync(() async {
+          final image = await layer.toImage(
+            Offset.zero & tester.view.physicalSize,
+          );
+          try {
+            final bytes = (await image.toByteData())!;
+            final index =
+                (center.dy.floor() * image.width + center.dx.floor()) * 4;
+            final actual = Color.fromARGB(
+              bytes.getUint8(index + 3),
+              bytes.getUint8(index),
+              bytes.getUint8(index + 1),
+              bytes.getUint8(index + 2),
+            );
+            if (expected == Colors.blue) {
+              expect(actual.b, greaterThan(actual.r));
+            } else {
+              expect(expected, Colors.yellow);
+              expect(actual.r, greaterThan(actual.b));
+              expect(actual.g, greaterThan(actual.b));
+            }
+          } finally {
+            image.dispose();
+          }
+        });
+        await gesture.cancel();
+        await tester.pumpAndSettle();
+      }
+
+      await verifyBackdrop();
+      scroll.jumpTo(80);
+      await tester.pumpAndSettle();
+      await verifyBackdrop();
+      scale.value = 0.94;
+      await tester.pumpAndSettle();
+      await verifyBackdrop();
       expect(tester.takeException(), isNull);
     }, skip: !ui.ImageFilter.isShaderFilterSupported);
 

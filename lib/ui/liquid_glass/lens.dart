@@ -1,6 +1,6 @@
 part of 'liquid_glass.dart';
 
-const _lensFloats = 156;
+const _lensFloats = 158;
 
 /// One frame of one glass shape: GlassLayer's lens() and the uniforms the
 /// engine sets from it, for shaders/liquid_glass/lens.frag.
@@ -264,7 +264,9 @@ class GlassLensFrame {
       ..[152] = cookie == null ? 0 : cookie.lobes.toDouble()
       ..[153] = scallop
       ..[154] = 0
-      ..[155] = 0;
+      ..[155] = 0
+      ..[156] = viewport.width * dpr
+      ..[157] = viewport.height * dpr;
     return GlassLensFrame._(canvas, v, preBlur);
   }
 

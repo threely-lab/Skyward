@@ -48,14 +48,21 @@ uniform float uShOp;
 // A droplet left behind by the lens: centre from the lens centre, radius and
 // bridge softness, in design units. uDrop.z = 0: none.
 uniform vec4 uDrop;
+uniform vec2 uViewportPx;
 
 uniform sampler2D uBack;
 
 out vec4 fragColor;
 
 vec2 origin() {
-  vec2 off = abs(uSize - uCanvasPx);
-  return (off.x < 2.0 && off.y < 2.0) ? vec2(0.0) : uGlobal;
+  if (uViewportPx.x <= 0.0 || uViewportPx.y <= 0.0) {
+    vec2 canvasOff = abs(uSize - uCanvasPx);
+    return (canvasOff.x < 2.0 && canvasOff.y < 2.0)
+        ? vec2(0.0)
+        : uGlobal;
+  }
+  vec2 off = abs(uSize - uViewportPx);
+  return (off.x < 2.0 && off.y < 2.0) ? uGlobal : vec2(0.0);
 }
 
 vec2 texAt(vec2 at) {
@@ -64,6 +71,11 @@ vec2 texAt(vec2 at) {
   q.y = 1.0 - q.y;
 #endif
   return q;
+}
+
+vec2 clampTexAt(vec2 at) {
+  vec2 o = origin();
+  return clamp(at + o, vec2(0.5), uSize - vec2(0.5)) - o;
 }
 
 vec4 readLod(vec2 st, float lod) {
@@ -115,12 +127,10 @@ void main() {
   float disp = ( uDisp * 0.35 );
   vec2 atR = ( ( ( origin + magnified ) + ( refr * vec2( ( disp + 1.0 ) ) ) ) * vec2( uUnit ) );
   vec2 atB = ( ( ( origin + magnified ) + ( refr * vec2( ( 1.0 - disp ) ) ) ) * vec2( uUnit ) );
-  vec2 lo = vec2( 0.0005 ) * uCanvasPx;
-  vec2 hi = vec2( 0.9995 ) * uCanvasPx;
   float lod = max( ( mix( uBlurC, uBlurE, pow( edge, 1.3 ) ) + uBlurShift ), 0.0 );
-  vec4 texelR = readLod( texAt( clamp( atR, lo, hi ) ), lod );
-  vec4 texelG = readLod( texAt( clamp( atG, lo, hi ) ), lod );
-  vec4 texelB = readLod( texAt( clamp( atB, lo, hi ) ), lod );
+  vec4 texelR = readLod( texAt( clampTexAt( atR ) ), lod );
+  vec4 texelG = readLod( texAt( clampTexAt( atG ) ), lod );
+  vec4 texelB = readLod( texAt( clampTexAt( atB ) ), lod );
   vec3 glass = vec3( ( texelR.xyz + ( vec3( ( 1.0 - texelR.w ) ) * uSurface ) ).x, ( texelG.xyz + ( vec3( ( 1.0 - texelG.w ) ) * uSurface ) ).y, ( texelB.xyz + ( vec3( ( 1.0 - texelB.w ) ) * uSurface ) ).z );
 
   float nx = ( local.x / uHalf.x );
