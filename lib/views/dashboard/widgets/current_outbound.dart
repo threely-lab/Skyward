@@ -1066,10 +1066,9 @@ class _StartToggleState extends ConsumerState<_StartToggle>
                         ? ClipPath(
                             clipper: _MorphClipper(progress),
                             child: LiquidGlass(
-                              style: LiquidGlassStyle.tinted(
-                                colorScheme,
-                                color,
-                              ),
+                              style: enabled
+                                  ? LiquidGlassStyle.tinted(colorScheme, color)
+                                  : LiquidGlassStyle.regular(colorScheme),
                               pressed: _pressed,
                               pull: true,
                               // The glass grows into the cookie-9 of a

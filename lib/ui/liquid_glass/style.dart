@@ -52,6 +52,7 @@ class LiquidGlassStyle {
   factory LiquidGlassStyle.regular(ColorScheme colorScheme) => LiquidGlassStyle(
     surface: colorScheme.surface,
     dark: _isDark(colorScheme),
+    tint: 0,
   );
 
   /// `material="tinted"`: glass painted in [color], with light and shadow.

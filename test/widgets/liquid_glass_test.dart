@@ -484,7 +484,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('a tonal glass button keeps its neutral tint and action', (
+    testWidgets('a tonal glass button stays clear and keeps its action', (
       tester,
     ) async {
       var taps = 0;
@@ -496,6 +496,10 @@ void main() {
       expect(
         tester.widget<LiquidGlass>(find.byType(LiquidGlass)).style.tinted,
         isNull,
+      );
+      expect(
+        tester.widget<LiquidGlass>(find.byType(LiquidGlass)).style.tint,
+        0,
       );
 
       await tester.tap(find.text('Action'));
@@ -582,124 +586,206 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('overlapping panes retain their own tint while scrolling', (
+    for (final blur in [0.0, 3.0]) {
+      testWidgets(
+        'cached panes keep their shape while scrolling with blur $blur',
+        (tester) async {
+          tester.view.physicalSize = const Size(400, 600);
+          tester.view.devicePixelRatio = 1;
+          addTearDown(tester.view.resetPhysicalSize);
+          addTearDown(tester.view.resetDevicePixelRatio);
+          final scroll = ScrollController();
+          addTearDown(scroll.dispose);
+          final scale = ValueNotifier(1.0);
+          addTearDown(scale.dispose);
+          await tester.runAsync(() async {
+            if (!GlassPrograms.ready) {
+              final loaded = Completer<void>();
+              GlassPrograms.request(loaded.complete);
+              await loaded.future;
+            }
+          });
+          expect(GlassPrograms.ready, isTrue);
+          await pumpGlass(
+            tester,
+            SizedBox(
+              key: const ValueKey('glass-viewport'),
+              width: 320,
+              height: 260,
+              child: ColoredBox(
+                color: Colors.white,
+                child: ValueListenableBuilder<double>(
+                  valueListenable: scale,
+                  builder: (context, value, child) => Transform.scale(
+                    scale: value,
+                    alignment: Alignment.topLeft,
+                    child: child,
+                  ),
+                  child: SingleChildScrollView(
+                    controller: scroll,
+                    child: SizedBox(
+                      height: 520,
+                      child: Stack(
+                        children: [
+                          Positioned(
+                            left: 32,
+                            top: 80,
+                            width: 180,
+                            height: 120,
+                            child: RepaintBoundary(
+                              child: LiquidGlass(
+                                key: const ValueKey('red-pane'),
+                                borderRadius: AppRadius.all(AppCorner.lg),
+                                style: LiquidGlassStyle(
+                                  surface: Colors.white,
+                                  dark: false,
+                                  tintColor: Colors.red,
+                                  tint: 1,
+                                  light: 0,
+                                  shadow: 0,
+                                  blur: blur,
+                                ),
+                              ),
+                            ),
+                          ),
+                          Positioned(
+                            left: 80,
+                            top: 148,
+                            width: 180,
+                            height: 120,
+                            child: RepaintBoundary(
+                              child: LiquidGlass(
+                                key: const ValueKey('blue-pane'),
+                                borderRadius: AppRadius.all(AppCorner.lg),
+                                style: LiquidGlassStyle(
+                                  surface: Colors.white,
+                                  dark: false,
+                                  tintColor: Colors.blue,
+                                  tint: 1,
+                                  light: 0,
+                                  shadow: 0,
+                                  blur: blur,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+
+          Future<void> verify(String name) async {
+            final red = tester.getRect(find.byKey(const ValueKey('red-pane')));
+            final blue = tester.getRect(
+              find.byKey(const ValueKey('blue-pane')),
+            );
+            final layer =
+                tester.binding.renderViews.first.debugLayer! as OffsetLayer;
+            await tester.runAsync(() async {
+              final image = await layer.toImage(
+                Offset.zero & tester.view.physicalSize,
+              );
+              try {
+                final bytes = (await image.toByteData())!;
+                Color colorAt(Offset point) {
+                  final index =
+                      (point.dy.floor() * image.width + point.dx.floor()) * 4;
+                  return Color.fromARGB(
+                    bytes.getUint8(index + 3),
+                    bytes.getUint8(index),
+                    bytes.getUint8(index + 1),
+                    bytes.getUint8(index + 2),
+                  );
+                }
+
+                final directory =
+                    Platform.environment['LIQUID_GLASS_SCREENSHOT_DIR'];
+                if (directory != null) {
+                  await Directory(directory).create(recursive: true);
+                  final png = (await image.toByteData(
+                    format: ui.ImageByteFormat.png,
+                  ))!;
+                  await File(
+                    '$directory/overlapping-${blur == 0 ? '' : 'blurred-'}$name.png',
+                  ).writeAsBytes(png.buffer.asUint8List());
+                }
+                final first = colorAt(red.topLeft + const Offset(24, 24));
+                final overlap = colorAt(red.intersect(blue).center);
+                expect(first.r, greaterThan(first.b + 0.4));
+                expect(overlap.b, greaterThan(overlap.r + 0.4));
+                final top = colorAt(red.topCenter + const Offset(0, 5));
+                expect(top.r, greaterThan(top.b + 0.4));
+              } finally {
+                image.dispose();
+              }
+            });
+          }
+
+          await verify('rest');
+          scroll.jumpTo(64);
+          await tester.pumpAndSettle();
+          await verify('scrolled');
+          scale.value = 0.94;
+          await tester.pumpAndSettle();
+          await verify('scaled');
+          expect(tester.takeException(), isNull);
+        },
+        skip: !ui.ImageFilter.isShaderFilterSupported,
+      );
+    }
+
+    testWidgets('a held switch refracts the background through its lens', (
       tester,
     ) async {
       tester.view.physicalSize = const Size(400, 600);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
-      await tester.runAsync(() async {
-        if (!GlassPrograms.ready) {
-          final loaded = Completer<void>();
-          GlassPrograms.request(loaded.complete);
-          await loaded.future;
-        }
-      });
-      expect(GlassPrograms.ready, isTrue);
       await pumpGlass(
         tester,
-        const SizedBox(
-          key: ValueKey('glass-viewport'),
-          width: 320,
-          height: 260,
-          child: ColoredBox(
-            color: Colors.white,
-            child: SingleChildScrollView(
-              child: SizedBox(
-                height: 520,
-                child: Stack(
-                  children: [
-                    Positioned(
-                      left: 32,
-                      top: 80,
-                      width: 180,
-                      height: 120,
-                      child: LiquidGlass(
-                        key: ValueKey('red-pane'),
-                        style: LiquidGlassStyle(
-                          surface: Colors.white,
-                          dark: false,
-                          tinted: Colors.red,
-                          light: 0,
-                          shadow: 0,
-                        ),
-                      ),
-                    ),
-                    Positioned(
-                      left: 80,
-                      top: 148,
-                      width: 180,
-                      height: 120,
-                      child: LiquidGlass(
-                        key: ValueKey('blue-pane'),
-                        style: LiquidGlassStyle(
-                          surface: Colors.white,
-                          dark: false,
-                          tinted: Colors.blue,
-                          light: 0,
-                          shadow: 0,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+        ColoredBox(
+          color: Colors.orange,
+          child: Padding(
+            padding: const EdgeInsets.all(64),
+            child: GlassSwitch(
+              value: false,
+              color: light.primary,
+              onChanged: (_) {},
             ),
           ),
         ),
       );
-
-      Future<void> verify(String name) async {
-        final red = tester.getRect(find.byKey(const ValueKey('red-pane')));
-        final blue = tester.getRect(find.byKey(const ValueKey('blue-pane')));
-        final layer =
-            tester.binding.renderViews.first.debugLayer! as OffsetLayer;
-        await tester.runAsync(() async {
-          final image = await layer.toImage(
-            Offset.zero & tester.view.physicalSize,
-          );
-          try {
-            final bytes = (await image.toByteData())!;
-            Color colorAt(Offset point) {
-              final index =
-                  (point.dy.floor() * image.width + point.dx.floor()) * 4;
-              return Color.fromARGB(
-                bytes.getUint8(index + 3),
-                bytes.getUint8(index),
-                bytes.getUint8(index + 1),
-                bytes.getUint8(index + 2),
-              );
-            }
-
-            final directory =
-                Platform.environment['LIQUID_GLASS_SCREENSHOT_DIR'];
-            if (directory != null) {
-              await Directory(directory).create(recursive: true);
-              final png = (await image.toByteData(
-                format: ui.ImageByteFormat.png,
-              ))!;
-              await File(
-                '$directory/overlapping-$name.png',
-              ).writeAsBytes(png.buffer.asUint8List());
-            }
-            final first = colorAt(red.topLeft + const Offset(24, 24));
-            final overlap = colorAt(red.intersect(blue).center);
-            expect(first.r, greaterThan(first.b + 0.4));
-            expect(overlap.b, greaterThan(overlap.r + 0.4));
-          } finally {
-            image.dispose();
-          }
-        });
+      final control = find.byType(GlassSwitch);
+      final gesture = await tester.startGesture(tester.getCenter(control));
+      for (var i = 0; i < 30; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
       }
-
-      await verify('rest');
-      await tester.drag(
-        find.byType(SingleChildScrollView),
-        const Offset(0, -64),
-      );
+      final painter = painterOf(tester, control);
+      final center =
+          tester.getTopLeft(find.byType(GlassControlView)) +
+          (painter.lens().center - painter.origin) * painter.unit;
+      final layer = tester.binding.renderViews.first.debugLayer! as OffsetLayer;
+      await tester.runAsync(() async {
+        final image = await layer.toImage(
+          Offset.zero & tester.view.physicalSize,
+        );
+        try {
+          final bytes = (await image.toByteData())!;
+          final index =
+              (center.dy.floor() * image.width + center.dx.floor()) * 4;
+          expect(bytes.getUint8(index), greaterThan(180));
+          expect(bytes.getUint8(index + 1), inInclusiveRange(70, 210));
+          expect(bytes.getUint8(index + 2), lessThan(100));
+        } finally {
+          image.dispose();
+        }
+      });
+      await gesture.cancel();
       await tester.pumpAndSettle();
-      await verify('scrolled');
       expect(tester.takeException(), isNull);
     }, skip: !ui.ImageFilter.isShaderFilterSupported);
 

@@ -3,9 +3,9 @@
 // Ported from bilalgursen/liquid-glass@476bd84 (MIT), the FRAGMENT shader of
 // src/components/liquid-glass/controls/glass/runtime.ts, which the kit asks
 // to keep as written: expressions and constants are untouched. For Flutter
-// the control's own layer arrives as the input of an ImageFiltered instead of
-// a texture, mip reads become a four-tap box, fwidth() becomes one device
-// pixel, and the foreground layer is painted by Flutter above the filter.
+// the backdrop arrives through a BackdropFilter instead of a texture, mip
+// reads become a four-tap box, fwidth() becomes one device pixel, and Flutter
+// paints the control's track below the filter and its foreground above it.
 // The rounded box's distance is gathered into boxD() as written, and a
 // droplet (uDrop) melts into it with the kit's smooth union (engine.ts melt).
 

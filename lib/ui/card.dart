@@ -11,6 +11,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import 'fade_box.dart';
+import 'liquid_glass/liquid_glass.dart';
 import 'scaffold.dart';
 import 'text.dart';
 
@@ -164,7 +165,9 @@ class CommonCard extends StatelessWidget {
       return colorScheme.onErrorContainer;
     }
     if (_filled) {
-      return colorScheme.onPrimary;
+      return LiquidGlassScope.of(context)
+          ? colorScheme.primary
+          : colorScheme.onPrimary;
     }
     return colorScheme.onSurfaceVariant;
   }
@@ -175,12 +178,16 @@ class CommonCard extends StatelessWidget {
       return colorScheme.onErrorContainer;
     }
     if (_filled) {
-      return colorScheme.onPrimary;
+      return LiquidGlassScope.of(context)
+          ? colorScheme.primary
+          : colorScheme.onPrimary;
     }
     return colorScheme.primary;
   }
 
   Widget _buildButton(BuildContext context, SurfaceLevel level) {
+    final glass = LiquidGlassScope.of(context) && !isError;
+    final buttonShape = shape ?? AppShape.all(radius ?? AppCorner.md);
     final iconColor = _buildIconColor(context);
     final foregroundColor = _buildForegroundColor(context);
     final remote = RemoteFocusAdapter.isEnabledOf(context);
@@ -192,7 +199,7 @@ class CommonCard extends StatelessWidget {
         style:
             FilledButton.styleFrom(
               padding: padding ?? EdgeInsets.zero,
-              shape: shape ?? AppShape.all(radius ?? AppCorner.md),
+              shape: buttonShape,
               iconSize: commonCardIconSize,
               iconColor: iconColor,
               foregroundColor: foregroundColor,
@@ -201,8 +208,22 @@ class CommonCard extends StatelessWidget {
               elevation: 0,
             ).copyWith(
               backgroundColor: WidgetStatePropertyAll(
-                _buildBackgroundColor(context, level),
+                glass
+                    ? Colors.transparent
+                    : _buildBackgroundColor(context, level),
               ),
+              backgroundBuilder: glass
+                  ? (context, states, child) => LiquidGlass(
+                      style: LiquidGlassStyle.regular(context.colorScheme),
+                      borderRadius: buttonShape is RoundedSuperellipseBorder
+                          ? buttonShape.borderRadius.resolve(
+                              Directionality.of(context),
+                            )
+                          : AppRadius.all(radius ?? AppCorner.md),
+                      pressed: states.contains(WidgetState.pressed),
+                      child: child,
+                    )
+                  : null,
               side: WidgetStateProperty.resolveWith(
                 (states) => _buildBorderSide(
                   context,

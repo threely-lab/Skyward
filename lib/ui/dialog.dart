@@ -613,8 +613,11 @@ class _AlertAction extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
+    final glass = LiquidGlassScope.of(context);
     final fill = this.fill ?? context.raisedSurfaceLevel.colorOf(colorScheme);
-    final foreground = isDefault
+    final foreground = isDefault && glass
+        ? colorScheme.primary
+        : isDefault
         ? colorScheme.onPrimary
         : destructive
         ? colorScheme.destructive
@@ -645,13 +648,20 @@ class _AlertAction extends StatelessWidget {
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               splashFactory: NoSplash.splashFactory,
             ).copyWith(
-              backgroundColor: WidgetStateProperty<Color?>.fromMap({
-                WidgetState.disabled: fill,
-                WidgetState.pressed: background.withValues(
-                  alpha: background.a * pressedShare,
-                ),
-                WidgetState.any: background,
-              }),
+              backgroundBuilder: glass
+                  ? LiquidGlass.buttonStyle(
+                      (_) => LiquidGlassStyle.regular(colorScheme),
+                    ).backgroundBuilder
+                  : null,
+              backgroundColor: glass
+                  ? const WidgetStatePropertyAll(Colors.transparent)
+                  : WidgetStateProperty<Color?>.fromMap({
+                      WidgetState.disabled: fill,
+                      WidgetState.pressed: background.withValues(
+                        alpha: background.a * pressedShare,
+                      ),
+                      WidgetState.any: background,
+                    }),
               overlayColor: WidgetStateProperty<Color?>.fromMap({
                 WidgetState.focused: foreground.withValues(alpha: 0.1),
                 WidgetState.pressed: Colors.transparent,

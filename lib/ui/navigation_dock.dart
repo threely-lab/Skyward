@@ -11,8 +11,6 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
-import 'package:material_color_utilities/material_color_utilities.dart'
-    show Hct;
 import 'package:material_ui/material_ui.dart';
 
 import 'liquid_glass/liquid_glass.dart';
@@ -1568,19 +1566,12 @@ class _Lens extends StatelessWidget {
   final Rect rect;
   final double lift;
 
-  /// On glass the lens rests as a platter of the bar's own neutral, sunk in
-  /// dark mode as iOS's tab bar marks its selection, and clears as it lifts
-  /// into the [_GlassLens]. iOS takes that platter as a color matrix of the
-  /// bar, with no hue of its own, so it keeps none of the theme's.
   final bool glass;
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
     final lifted = lift.clamp(0.0, 1.0);
-    final tone = colorScheme.brightness == Brightness.dark ? 4.0 : 90.0;
-    final hct = Hct.fromInt(colorScheme.onSurface.toARGB32())..tone = tone;
-    final platter = Color(hct.toInt()).withValues(alpha: 0.85);
     return PositionedDirectional(
       start: rect.left,
       top: rect.top,
@@ -1589,7 +1580,7 @@ class _Lens extends StatelessWidget {
       child: DecoratedBox(
         decoration: ShapeDecoration(
           color: glass
-              ? platter.withValues(alpha: platter.a * (1 - lifted))
+              ? colorScheme.onSurface.withValues(alpha: 0.05 * (1 - lifted))
               : Color.alphaBlend(
                   colorScheme.onSurface.withValues(alpha: 0.08 * lifted),
                   SurfaceLevel.floatingOf(

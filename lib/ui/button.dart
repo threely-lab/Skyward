@@ -189,7 +189,7 @@ class TonalButton extends StatelessWidget {
 
 /// Fills every button below and, as iOS does, leaves a press to the swell of
 /// [ElasticPress]; inside a [TonalButtonGroup] the group is filled. With
-/// [glass] the fills are panes of [LiquidGlass], a filled button's tinted;
+/// [glass] the fills are clear panes of [LiquidGlass];
 /// under a [GooSurface] an icon button stands on a pane of it.
 class TonalButtonTheme extends StatelessWidget {
   const TonalButtonTheme({
@@ -224,17 +224,12 @@ class TonalButtonTheme extends StatelessWidget {
         : context.raisedSurfaceLevel.colorOf(colorScheme);
     final foreground = colorScheme.onSurface;
     final disabledForeground = foreground.withValues(alpha: 0.38);
-    ButtonStyle? paneOf(bool Function(Set<WidgetState> states) tinted) {
+    ButtonStyle? paneOf() {
       if (!paned) {
         return null;
       }
-      final regularGlass = LiquidGlassStyle.regular(colorScheme);
-      final tintedGlass = LiquidGlassStyle.tinted(
-        colorScheme,
-        colorScheme.primary,
-      );
       return LiquidGlass.buttonStyle(
-        (states) => tinted(states) ? tintedGlass : regularGlass,
+        (_) => LiquidGlassStyle.regular(colorScheme),
       );
     }
 
@@ -256,12 +251,8 @@ class TonalButtonTheme extends StatelessWidget {
       ).merge(focusRingStyle(colorScheme, standsOff: standsOff));
     }
 
-    final iconPane = goo
-        ? GooSurface.buttonStyle
-        : paneOf((states) => states.contains(WidgetState.selected));
-    final filledPane = paneOf(
-      (states) => !states.contains(WidgetState.disabled),
-    );
+    final iconPane = goo ? GooSurface.buttonStyle : paneOf();
+    final filledPane = paneOf();
     final filledFeedback = feedback(filledPane, standsOff: !grouped);
     final themed = IconButtonTheme(
       data: IconButtonThemeData(
@@ -285,11 +276,7 @@ class TonalButtonTheme extends StatelessWidget {
           style: filledFeedback.merge(
             FilledButton.styleFrom(
               backgroundColor: grouped ? fill : null,
-              foregroundColor: grouped
-                  ? foreground
-                  : paned
-                  ? colorScheme.onPrimary
-                  : null,
+              foregroundColor: grouped || paned ? foreground : null,
               disabledBackgroundColor: grouped ? fill : null,
               disabledForegroundColor: grouped ? disabledForeground : null,
               minimumSize: Size.square(size.button),

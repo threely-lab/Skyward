@@ -309,14 +309,14 @@ class GlassControlTokens {
 
   static const light = GlassControlTokens._(
     surface: Color(0xFFDEDFE2),
-    track: Color(0xFFC6C5C9),
+    track: Color(0x10000000),
     accent: Color(0xFF3291FF),
     well: Color(0x0E000000),
   );
 
   static const dark = GlassControlTokens._(
     surface: Color(0xFF17181C),
-    track: Color(0xFF34353B),
+    track: Color(0x18FFFFFF),
     accent: Color(0xFF3291FF),
     well: Color(0x0FFFFFFF),
   );
@@ -357,8 +357,7 @@ abstract class GlassControlPainter extends ChangeNotifier {
   void wake() => notifyListeners();
 }
 
-/// Draws a [GlassControlPainter] through the control shader, and the lens as
-/// a plain frosted pill where the shader cannot run.
+/// Draws a [GlassControlPainter] under a refracting lens.
 class GlassControlView extends LeafRenderObjectWidget {
   const GlassControlView({
     super.key,
@@ -425,7 +424,7 @@ class _RenderGlassControl extends RenderBox {
   }
 
   bool still;
-  final _filter = LayerHandle<ImageFilterLayer>();
+  final _filter = LayerHandle<_GlassBackdropLayer>();
   final _clip = LayerHandle<ClipRectLayer>();
   GlassShaderSlot? _shader;
 
@@ -500,10 +499,6 @@ class _RenderGlassControl extends RenderBox {
         ..save()
         ..translate(canvasRect.left, canvasRect.top)
         ..scale(unit);
-      canvas.drawRect(
-        Offset.zero & _painter.canvas,
-        Paint()..color = _colorScheme.surface.withValues(alpha: 1 / 255),
-      );
       _painter.paintBack(canvas, tokens);
       canvas.restore();
     }
@@ -516,7 +511,7 @@ class _RenderGlassControl extends RenderBox {
     }
     final scope = _PaintScope.of(this);
     final global = localToGlobal(canvasRect.topLeft - offset);
-    final values = lens.uniforms(
+    lens.uniforms(
       canvas: _painter.canvas,
       unit: unit,
       devicePixelRatio: scope.devicePixelRatio,
@@ -530,17 +525,16 @@ class _RenderGlassControl extends RenderBox {
       into: (_shader ??= GlassShaderSlot(_controlFloats)).scratch,
     );
     final shader = _shader!;
+    paintBack(context.canvas);
     final clip = _clip.layer ??= ClipRectLayer();
     clip.clipRect = canvasRect;
-    final filter = _filter.layer ??= ImageFilterLayer();
-    filter.imageFilter = shader.filter(program, values);
+    final filter = _filter.layer ??= _GlassBackdropLayer(this, shader, program);
+    filter
+      ..origin = canvasRect.topLeft - offset
+      ..devicePixelRatio = scope.devicePixelRatio;
     context.pushLayer(
       clip,
-      (context, _) => context.pushLayer(
-        filter,
-        (context, _) => paintBack(context.canvas),
-        Offset.zero,
-      ),
+      (context, _) => context.addLayer(filter),
       Offset.zero,
     );
   }

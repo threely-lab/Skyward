@@ -263,7 +263,7 @@ void _paintTrack(
     round.toRSuperellipse(
       Rect.fromLTRB(track.left, track.top, end, track.bottom),
     ),
-    Paint()..color = accent.withValues(alpha: accent.a * fillOpacity),
+    Paint()..color = accent.withValues(alpha: accent.a * fillOpacity * 0.32),
   );
 }
 

@@ -395,10 +395,7 @@ class _RenderRaisedRow extends RenderFlex {
 
 /// Connected buttons: the ends round off the group, the inner corners stay
 /// tight, and the selected one turns into a full pill. Each one swells under
-/// a press. Clash-style selection is a light gray fill with blue text, not a
-/// solid blue fill: blue is reserved for the selection itself, so the button
-/// reads as chosen without painting the whole row blue. Dark mode keeps a
-/// container fill, which a gray fill cannot carry there.
+/// a press.
 class DashboardConnectedButton extends StatelessWidget {
   const DashboardConnectedButton({
     super.key,
@@ -429,6 +426,7 @@ class DashboardConnectedButton extends StatelessWidget {
     final startRest = first ? outer : inner;
     final endRest = last ? outer : inner;
     final colorScheme = context.colorScheme;
+    final glass = LiquidGlassScope.of(context);
     return Semantics(
       button: true,
       selected: selected,
@@ -453,13 +451,15 @@ class DashboardConnectedButton extends StatelessWidget {
             final selectedBackground = isLight
                 ? const Color(0xFFE5E5EA)
                 : colorScheme.primaryContainer;
-            return FocusRing(
+            final button = FocusRing(
               shape: shape,
               standsOff: selected,
               child: Container(
                 clipBehavior: Clip.antiAlias,
                 decoration: ShapeDecoration(
-                  color: Color.lerp(background, selectedBackground, amount),
+                  color: glass
+                      ? Colors.transparent
+                      : Color.lerp(background, selectedBackground, amount),
                   shape: shape,
                 ),
                 child: Material(
@@ -474,10 +474,21 @@ class DashboardConnectedButton extends StatelessWidget {
                 ),
               ),
             );
+            return glass
+                ? LiquidGlass(
+                    style: LiquidGlassStyle.lens(
+                      colorScheme,
+                    ).copyWith(light: 0.35 + 0.65 * amount),
+                    borderRadius: shape.borderRadius.resolve(
+                      Directionality.of(context),
+                    ),
+                    child: button,
+                  )
+                : button;
           },
           child: builder(
             selected
-                ? (colorScheme.brightness == Brightness.light
+                ? (glass || colorScheme.brightness == Brightness.light
                       ? colorScheme.primary
                       : colorScheme.onPrimaryContainer)
                 : colorScheme.onSurfaceVariant,

@@ -305,7 +305,7 @@ class _PaintScope {
 
 class _Slot {
   final clip = LayerHandle<ClipRectLayer>();
-  final backdrop = LayerHandle<BackdropFilterLayer>();
+  final backdrop = LayerHandle<_GlassBackdropLayer>();
   GlassShaderSlot? shader;
 
   void dispose() {
@@ -313,6 +313,35 @@ class _Slot {
     backdrop.layer = null;
     shader?.dispose();
     shader = null;
+  }
+}
+
+class _GlassBackdropLayer extends ContainerLayer {
+  _GlassBackdropLayer(this.renderObject, this.shader, this.program);
+
+  final RenderBox renderObject;
+  final GlassShaderSlot shader;
+  final ui.FragmentProgram program;
+  Offset origin = Offset.zero;
+  double devicePixelRatio = 1;
+  double preBlur = 0;
+
+  @override
+  bool get alwaysNeedsAddToScene => true;
+
+  @override
+  void addToScene(ui.SceneBuilder builder) {
+    // A retained repaint boundary can move without painting its glass again.
+    final global = renderObject.localToGlobal(origin) * devicePixelRatio;
+    shader.scratch
+      ..[2] = global.dx
+      ..[3] = global.dy;
+    engineLayer = builder.pushBackdropFilter(
+      shader.filter(program, shader.scratch, preBlur: preBlur)!,
+      oldLayer: engineLayer as ui.BackdropFilterEngineLayer?,
+    );
+    addChildrenToScene(builder);
+    builder.pop();
   }
 }
 
@@ -512,19 +541,17 @@ class LiquidGlassPane {
       lightMix: lightMix,
       into: shader.scratch,
     );
-    final filter = shader.filter(
-      program,
-      frame.uniforms,
-      preBlur: frame.preBlur,
-    );
     final clip = slot.clip.layer ??= ClipRectLayer();
     clip.clipRect = frame.canvas.shift(rect.topLeft);
-    final backdrop = slot.backdrop.layer ??= BackdropFilterLayer();
-    // Each lens has a distinct shader, and its padded canvas can overlap nearby
-    // panes, so these backdrop filters cannot share a key.
+    final backdrop = slot.backdrop.layer ??= _GlassBackdropLayer(
+      owner,
+      shader,
+      program,
+    );
     backdrop
-      ..filter = filter
-      ..backdropKey = null;
+      ..origin = rect.topLeft - origin + frame.canvas.topLeft
+      ..devicePixelRatio = scope.devicePixelRatio
+      ..preBlur = frame.preBlur;
     context.pushLayer(
       clip,
       (context, offset) => context.addLayer(backdrop),
