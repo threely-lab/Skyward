@@ -596,6 +596,127 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    for (final brightness in Brightness.values) {
+      testWidgets('pane shadows stay outside $brightness glass', (
+        tester,
+      ) async {
+        tester.view.physicalSize = const Size(400, 600);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        await tester.runAsync(() async {
+          if (ui.ImageFilter.isShaderFilterSupported && !GlassPrograms.ready) {
+            final loaded = Completer<void>();
+            GlassPrograms.request(loaded.complete);
+            await loaded.future;
+          }
+        });
+        final isDark = brightness == Brightness.dark;
+        final background = isDark ? const Color(0xFF404040) : Colors.white;
+        final style = LiquidGlassStyle.card(
+          isDark ? dark : light,
+        ).copyWith(refraction: 0);
+        await pumpGlass(
+          tester,
+          SizedBox(
+            width: 320,
+            height: 260,
+            child: ColoredBox(
+              color: background,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                spacing: 32,
+                children: [
+                  for (final shadowed in [false, true])
+                    SizedBox(
+                      width: 128,
+                      height: 120,
+                      child: RepaintBoundary(
+                        child: LiquidGlass(
+                          key: ValueKey(shadowed),
+                          borderRadius: AppRadius.lg,
+                          style: style,
+                          shadows: shadowed
+                              ? const [
+                                  BoxShadow(
+                                    color: Color(0x99000000),
+                                    blurRadius: 16,
+                                    offset: Offset(0, 8),
+                                  ),
+                                ]
+                              : const [],
+                          child: const Center(
+                            child: SizedBox.square(
+                              dimension: 12,
+                              child: ColoredBox(color: Colors.orange),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        );
+        final clear = tester.getRect(find.byKey(const ValueKey(false)));
+        final shadowed = tester.getRect(find.byKey(const ValueKey(true)));
+        final layer =
+            tester.binding.renderViews.first.debugLayer! as OffsetLayer;
+        await tester.runAsync(() async {
+          final image = await layer.toImage(
+            Offset.zero & tester.view.physicalSize,
+          );
+          try {
+            final bytes = (await image.toByteData())!;
+            Color colorAt(Offset point) {
+              final index =
+                  (point.dy.floor() * image.width + point.dx.floor()) * 4;
+              return Color.fromARGB(
+                bytes.getUint8(index + 3),
+                bytes.getUint8(index),
+                bytes.getUint8(index + 1),
+                bytes.getUint8(index + 2),
+              );
+            }
+
+            for (final point in [
+              const Offset(32, 32),
+              const Offset(80, 60),
+              const Offset(96, 90),
+            ]) {
+              final expected = colorAt(clear.topLeft + point);
+              final actual = colorAt(shadowed.topLeft + point);
+              expect(actual.r, closeTo(expected.r, 1 / 255));
+              expect(actual.g, closeTo(expected.g, 1 / 255));
+              expect(actual.b, closeTo(expected.b, 1 / 255));
+            }
+            expect(colorAt(shadowed.center), Colors.orange);
+            expect(
+              colorAt(shadowed.bottomCenter + const Offset(0, 4)).r,
+              lessThan(
+                colorAt(clear.bottomCenter + const Offset(0, 4)).r - 0.02,
+              ),
+            );
+            final directory =
+                Platform.environment['LIQUID_GLASS_SCREENSHOT_DIR'];
+            if (directory != null) {
+              await Directory(directory).create(recursive: true);
+              final png = (await image.toByteData(
+                format: ui.ImageByteFormat.png,
+              ))!;
+              await File(
+                '$directory/shadows-${brightness.name}.png',
+              ).writeAsBytes(png.buffer.asUint8List());
+            }
+          } finally {
+            image.dispose();
+          }
+        });
+        expect(tester.takeException(), isNull);
+      });
+    }
+
     for (final blur in [0.0, 3.0]) {
       testWidgets(
         'cached panes keep their shape while scrolling with blur $blur',

@@ -639,6 +639,26 @@ class LiquidGlassPane {
     BorderRadius corners,
     List<BoxShadow> shadows,
   ) {
+    if (shadows.isEmpty) {
+      return;
+    }
+    final reach = shadows.fold(
+      1.0,
+      (reach, shadow) => math.max(
+        reach,
+        shadow.blurSigma * 3 +
+            shadow.offset.distance +
+            shadow.spreadRadius.abs(),
+      ),
+    );
+    canvas
+      ..save()
+      ..clipPath(
+        Path()
+          ..fillType = PathFillType.evenOdd
+          ..addRect(rect.inflate(reach))
+          ..addRSuperellipse(corners.toRSuperellipse(rect)),
+      );
     for (final shadow in shadows) {
       canvas.drawRSuperellipse(
         corners
@@ -647,6 +667,7 @@ class LiquidGlassPane {
         shadow.toPaint(),
       );
     }
+    canvas.restore();
   }
 
   /// The kit's CSS look where its shader cannot draw: a tint over a frost.

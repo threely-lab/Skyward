@@ -359,6 +359,8 @@ jobs:
           flutter analyze --no-fatal-infos lib/manager/theme_manager.dart lib/ui/liquid_glass/control.dart lib/ui/liquid_glass/engine.dart lib/ui/liquid_glass/lens.dart lib/ui/liquid_glass/liquid_glass.dart lib/ui/liquid_glass/style.dart test/widgets/liquid_glass_test.dart test/widgets/common_dialog_test.dart test/pages/home_glass_test.dart
           flutter test --enable-impeller test/widgets/liquid_glass_test.dart test/pages/home_glass_test.dart \
             --reporter expanded
+          test -s "$LIQUID_GLASS_SCREENSHOT_DIR/shadows-light.png"
+          test -s "$LIQUID_GLASS_SCREENSHOT_DIR/shadows-dark.png"
           test -s "$LIQUID_GLASS_SCREENSHOT_DIR/overlapping-rest.png"
           test -s "$LIQUID_GLASS_SCREENSHOT_DIR/overlapping-scrolled.png"
           test -s "$LIQUID_GLASS_SCREENSHOT_DIR/overlapping-scaled.png"
