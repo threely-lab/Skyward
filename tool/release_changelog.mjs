@@ -1,12 +1,6 @@
-// Structured changelog for the release body.
+// Release notes and the in-app update log share the commit range and translations.
 //
-// `publish-release.yaml` writes its own Chinese release notes, but the app's
-// in-app update log needs the same entries as machine readable JSON so it can
-// show Chinese to a Chinese UI and English to everyone else. This script emits
-// that JSON block — the same schema `tool/changelog.dart` renders — without
-// needing the Dart toolchain in the release job.
-//
-// Usage: node tool/release_changelog.mjs <from-ref> <to-ref> <version> [channel]
+// Usage: node tool/release_changelog.mjs <from-ref> <to-ref> <version> [channel] [json|bullets]
 //
 // Commit collection strategy:
 //   1. In CI (GITHUB_REPOSITORY set and `gh` available) we pull the commit
@@ -19,10 +13,10 @@
 
 import { execFileSync } from 'node:child_process';
 
-const [from, to, version, channel = 'stable'] = process.argv.slice(2);
+const [from, to, version, channel = 'stable', format = 'json'] = process.argv.slice(2);
 if (!from || !to || !version) {
   console.error(
-    'usage: release_changelog.mjs <from-ref> <to-ref> <version> [channel]',
+    'usage: release_changelog.mjs <from-ref> <to-ref> <version> [channel] [json|bullets]',
   );
   process.exit(64);
 }
@@ -65,9 +59,7 @@ function ghCompareRaw(fromRef, toRef) {
   if (!repo) {
     throw new Error('GITHUB_REPOSITORY is not set');
   }
-  const head = toRef === 'HEAD'
-    ? (process.env.GITHUB_SHA || gitRevParseHead())
-    : toRef;
+  const head = toRef === 'HEAD' ? gitRevParseHead() : toRef;
   const out = execFileSync(
     'gh',
     [
@@ -178,6 +170,22 @@ function resolveType(type, trailers) {
   return trailers.has('Changelog') ? 'feat' : null;
 }
 
+if (format === 'bullets') {
+  const entries = [];
+  for (const record of raw.split(RECORD)) {
+    const [hash, subject, ...rest] = record.trim().split(FIELD);
+    if (!hash || !subject) continue;
+    const trailers = readTrailers(rest.join(FIELD));
+    const changelog = trailers.get('Changelog');
+    if (changelog?.toLowerCase() === 'skip') continue;
+    const zh = zhText(trailers);
+    if (!zh && !changelog && /^(ci|chore|docs|test|style)(\(|:)/.test(subject)) continue;
+    entries.push(zh || changelog || subject);
+  }
+  process.stdout.write([...new Set(entries.reverse())].slice(0, 40).map((entry) => `- ${entry}`).join('\n') + '\n');
+  process.exit(0);
+}
+
 function collect() {
   const byGroup = new Map(groups.map((group) => [group, []]));
   for (const record of raw.split(RECORD)) {
@@ -187,7 +195,7 @@ function collect() {
     }
     const [hash, subject, ...rest] = trimmed.split(FIELD);
     const body = rest.join(FIELD);
-    const match = subject.trim().match(subjectPattern);
+    const match = subject.trim().replace(/^(?:fixup|squash)!\s+/, '').match(subjectPattern);
     if (!match) {
       continue;
     }
