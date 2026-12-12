@@ -240,6 +240,7 @@ void main() {
   ) async {
     await open(tester, topInset: 44);
     final card = tester.getRect(find.byType(UpdateSheet));
+    expect(card.center.dy, closeTo((844 + 44 - 24) / 2, 1));
     for (final tooltip in ['Close', 'Settings']) {
       final button = tester.getRect(find.byTooltip(tooltip));
       expect(button.top, closeTo(card.top, 1));

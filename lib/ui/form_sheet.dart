@@ -112,14 +112,16 @@ class _FormSheet extends StatelessWidget {
                       SurfaceLevel.page.colorOf(theme.colorScheme),
                   shape: theme.dialogTheme.shape ?? AppShape.xxl,
                   clipBehavior: Clip.antiAlias,
-                  child: MediaQuery.removeViewInsets(
-                    context: context,
-                    removeBottom: true,
-                    child: SheetProvider(
-                      type: SheetType.formSheet,
-                      child: SheetDismissScope(
-                        handler: dismissHandler,
-                        child: Builder(builder: builder),
+                  child: Builder(
+                    builder: (context) => MediaQuery.removeViewInsets(
+                      context: context,
+                      removeBottom: true,
+                      child: SheetProvider(
+                        type: SheetType.formSheet,
+                        child: SheetDismissScope(
+                          handler: dismissHandler,
+                          child: Builder(builder: builder),
+                        ),
                       ),
                     ),
                   ),
