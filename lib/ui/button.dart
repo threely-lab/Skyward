@@ -181,10 +181,13 @@ class TonalButtonTheme extends StatelessWidget {
     }
 
     final iconPane = goo ? GooSurface.buttonStyle : null;
+    // A lone filled button is primary and would hide a ring on its edge; an
+    // icon button's raised fill does not, so its ring stays inside, as it did
+    // before the icon buttons lost their glass.
     final filledFeedback = feedback(null, standsOff: !grouped);
     final themed = IconButtonTheme(
       data: IconButtonThemeData(
-        style: feedback(iconPane, standsOff: !grouped).merge(
+        style: feedback(iconPane, standsOff: false).merge(
           IconButton.styleFrom(
             backgroundColor: fill,
             foregroundColor: foreground,
