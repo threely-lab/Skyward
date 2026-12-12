@@ -244,6 +244,8 @@ void main() {
     for (final tooltip in ['Close', 'Settings']) {
       final button = tester.getRect(find.byTooltip(tooltip));
       expect(button.top, closeTo(card.top, 1));
+      expect(button.left, greaterThanOrEqualTo(card.left + 16));
+      expect(button.right, lessThanOrEqualTo(card.right - 16));
       expect(button.size.shortestSide, greaterThanOrEqualTo(48));
     }
     expect(tester.takeException(), isNull);
@@ -560,8 +562,8 @@ void main() {
       check: () async => _release,
       seedColor: const Color(0xffd62cca),
     );
-    const accent = Color(0xff3687ed);
-    const foreground = Color(0xff071a2c);
+    const black = Color(0xff000000);
+    const foreground = Color(0xffffffff);
     final primary = tester.widget<FilledButton>(find.byType(FilledButton));
     final later = tester.widget<TextButton>(
       find.widgetWithText(TextButton, 'Not now'),
@@ -569,10 +571,10 @@ void main() {
     final version = tester.widget<Text>(
       find.byKey(const ValueKey('update-version')),
     );
-    expect(primary.style?.backgroundColor?.resolve({}), accent);
+    expect(primary.style?.backgroundColor?.resolve({}), black);
     expect(primary.style?.foregroundColor?.resolve({}), foreground);
-    expect(later.style?.foregroundColor?.resolve({}), accent);
-    expect(version.style?.color, accent);
+    expect(later.style?.foregroundColor?.resolve({}), const Color(0xff3687ed));
+    expect(version.style?.color, black);
     expect(tester.getSize(find.byType(FilledButton)).height, 48);
   });
 

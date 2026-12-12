@@ -22,7 +22,8 @@ enum _UpdatePhase {
 }
 
 const _updateAccent = Color(0xff3687ed);
-const _updateAccentForeground = Color(0xff071a2c);
+const _updateBlack = Color(0xff000000);
+const _updatePrimaryForeground = Color(0xffffffff);
 const _updateText = Color(0xff1c1b1f);
 const _updateSecondaryText = Color(0xff5f636b);
 const _updateSurface = Color(0xfff4f5f8);
@@ -173,7 +174,7 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
   Widget _header(BuildContext context) {
     final l = context.appLocalizations;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Row(
         children: [
           _UpdateHeaderButton(
@@ -343,7 +344,7 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
                               key: const ValueKey('update-version'),
                               style: AppTextStyle.title1
                                   .of(context, emphasized: true)
-                                  .copyWith(color: _updateAccent),
+                                  .copyWith(color: _updateBlack),
                             ),
                             const SizedBox(height: 6),
                             Semantics(
@@ -622,8 +623,8 @@ class _UpdatePrimaryButton extends StatelessWidget {
       child: FilledButton(
         onPressed: onPressed,
         style: FilledButton.styleFrom(
-          backgroundColor: _updateAccent,
-          foregroundColor: _updateAccentForeground,
+          backgroundColor: _updateBlack,
+          foregroundColor: _updatePrimaryForeground,
           minimumSize: const Size(0, 48),
           padding: const EdgeInsets.all(12),
           shape: AppShape.md,
@@ -631,7 +632,7 @@ class _UpdatePrimaryButton extends StatelessWidget {
         child: busy
             ? CommonCircleLoading(
                 size: 22,
-                color: _updateAccentForeground,
+                color: _updatePrimaryForeground,
                 semanticLabel: label,
               )
             : Text(
@@ -639,7 +640,7 @@ class _UpdatePrimaryButton extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: AppTextStyle.headline
                     .of(context)
-                    .copyWith(color: _updateAccentForeground),
+                    .copyWith(color: _updatePrimaryForeground),
               ),
       ),
     );
