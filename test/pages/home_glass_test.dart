@@ -156,7 +156,14 @@ void main() {
         tester,
       ) async {
         await pump(tester, const HomePage());
-        expect(find.byType(LiquidGlass), findsNothing);
+        final segments = find.bySubtype<SegmentedControl>();
+        final selectionLenses = find.descendant(
+          of: segments,
+          matching: find.byType(LiquidGlass),
+        );
+        expect(segments, findsNWidgets(2));
+        expect(find.byType(LiquidGlass), findsNWidgets(2));
+        expect(selectionLenses, findsNWidgets(2));
         final dock = find.byType(CapsuleNavigationDock);
         expect(dock, findsOneWidget);
         await capture(tester, 'home-$name-rest');
@@ -218,12 +225,21 @@ void main() {
         );
         expect(find.text('VPN'), findsOneWidget);
         expect(find.byType(DashboardSwitch), findsNothing);
+        final segments = find.descendant(
+          of: find.byType(NetworkControlCard),
+          matching: find.bySubtype<SegmentedControl>(),
+        );
+        expect(segments, findsOneWidget);
         expect(
           find.descendant(
             of: find.byType(NetworkControlCard),
             matching: find.byType(LiquidGlass),
           ),
-          findsNothing,
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: segments, matching: find.byType(LiquidGlass)),
+          findsOneWidget,
         );
         await capture(tester, 'android-controls-$name');
         expect(tester.takeException(), isNull);
