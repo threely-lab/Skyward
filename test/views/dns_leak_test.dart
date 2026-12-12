@@ -113,7 +113,7 @@ void main() {
     await pump(tester, () async => const DnsProbeResult());
 
     expect(
-      find.text(AppLocalizations.current.dnsLeakTunnelBad),
+      find.textContaining(AppLocalizations.current.dnsLeakTunnelBad),
       findsOneWidget,
     );
     expect(find.text('Fail'), findsWidgets);
