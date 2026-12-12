@@ -83,9 +83,11 @@ before recording, the Android Core awaits it before its first `syncState`, and t
 while new routes compute rather than handing the service an empty list. `SetupAction` owns every start and stop: it
 sets the record on a start and clears it on a stop, on-demand SSID suspension included.
 
-`VpnManager` shows the notifier whenever a change leaves `VpnOptions.effective` different from the recorded options.
-Repeated changes refresh the same notifier instead of stacking new ones. Changing a setting back to the running value
-asks for nothing. The tap runs `SetupAction.restartVpn`: a stop, then a start, and only while a run is up.
+`VpnManager` shows the notifier whenever a change leaves `VpnOptions.effective` different from the recorded options,
+unless the Network page's pending-restart banner is already visible. That banner replaces the floating notifier there
+and its action applies the profile before restarting the VPN. Repeated changes refresh the same notifier instead of
+stacking new ones. Changing a setting back to the running value asks for nothing. The notifier tap runs
+`SetupAction.restartVpn`: a stop, then a start, and only while a run is up.
 
 | `VpnOptions` field     | Taken from                                                    | The service reads it                   |
 |------------------------|---------------------------------------------------------------|----------------------------------------|

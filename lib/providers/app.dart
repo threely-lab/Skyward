@@ -220,6 +220,24 @@ class RunningVpnOptions extends _$RunningVpnOptions
   }
 }
 
+final networkRestartBannerCountProvider =
+    NotifierProvider<NetworkRestartBannerCount, int>(
+      NetworkRestartBannerCount.new,
+    );
+
+class NetworkRestartBannerCount extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void register() {
+    state = state + 1;
+  }
+
+  void unregister() {
+    if (state > 0) state = state - 1;
+  }
+}
+
 /// False while the window is hidden or the Android activity is in the
 /// background; work that only feeds the UI waits for it to come back.
 @Riverpod(keepAlive: true)

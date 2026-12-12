@@ -7,6 +7,7 @@ import 'package:skyward/features/form/form.dart';
 import 'package:skyward/l10n/l10n.dart';
 import 'package:skyward/models/models.dart';
 import 'package:skyward/providers/action.dart';
+import 'package:skyward/providers/app.dart';
 import 'package:skyward/providers/config.dart';
 import 'package:skyward/views/access.dart';
 import 'package:skyward/views/config/override.dart';
@@ -815,6 +816,7 @@ class _NetworkListViewState extends ConsumerState<NetworkListView> {
   PatchClashConfig? _baselineConfig;
   bool? _baselineDnsHijacking;
   var _restartKeys = <String>{};
+  var _restartBannerRegistered = false;
 
   @override
   void initState() {
@@ -844,8 +846,20 @@ class _NetworkListViewState extends ConsumerState<NetworkListView> {
       if (dns != null && dns != ref.read(vpnSettingProvider).dnsHijacking)
         'dnsHijacking',
     };
+    _setRestartBannerRegistered(keys.isNotEmpty);
     if (!mounted) return;
     setState(() => _restartKeys = keys);
+  }
+
+  void _setRestartBannerRegistered(bool registered) {
+    if (_restartBannerRegistered == registered) return;
+    _restartBannerRegistered = registered;
+    final banners = ref.read(networkRestartBannerCountProvider.notifier);
+    if (registered) {
+      banners.register();
+    } else {
+      banners.unregister();
+    }
   }
 
   Future<void> _applyAndRestart() async {
@@ -853,11 +867,18 @@ class _NetworkListViewState extends ConsumerState<NetworkListView> {
     await setup.applyProfile(force: true);
     await setup.restartVpn();
     if (!mounted) return;
+    _setRestartBannerRegistered(false);
     setState(() {
       _restartKeys = {};
       _baselineConfig = null;
       _baselineDnsHijacking = null;
     });
+  }
+
+  @override
+  void dispose() {
+    _setRestartBannerRegistered(false);
+    super.dispose();
   }
 
   @override

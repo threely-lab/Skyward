@@ -9,9 +9,12 @@ import 'package:skyward/providers/app.dart';
 import 'package:skyward/providers/config.dart';
 import 'package:skyward/providers/state.dart';
 import 'package:skyward/state.dart';
+import 'package:skyward/views/config/network.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../helpers/test_app.dart';
 
 class _RestartRecordingSetupAction extends SetupAction {
   int restarts = 0;
@@ -43,7 +46,10 @@ void main() {
 
   tearDown(() => container.dispose());
 
-  Future<void> pumpVpnManager(WidgetTester tester) async {
+  Future<void> pumpVpnManager(
+    WidgetTester tester, {
+    Widget child = const SizedBox(),
+  }) async {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
@@ -55,10 +61,13 @@ void main() {
             ...GlobalMaterialLocalizations.delegates,
           ],
           supportedLocales: AppLocalizations.delegate.supportedLocales,
-          builder: (_, child) {
-            return StatusManager(child: VpnManager(child: child!));
+          builder: (context, child) {
+            return wrapAppScopes(
+              context,
+              StatusManager(child: VpnManager(child: child!)),
+            );
           },
-          home: const SizedBox(),
+          home: child,
         ),
       ),
     );
@@ -106,6 +115,25 @@ void main() {
     await tester.tap(find.text(currentAppLocalizations.restart));
     await tester.pump();
     expect(setupAction.restarts, 1);
+    await drainTimers(tester);
+  });
+
+  testWidgets('the network banner replaces the floating restart notice', (
+    tester,
+  ) async {
+    await pumpVpnManager(tester, child: const NetworkListView());
+    startService();
+
+    container
+        .read(patchClashConfigProvider.notifier)
+        .update((state) => state.copyWith.tun(mtu: state.tun.mtu + 1));
+    await settle(tester);
+
+    expect(
+      find.text(currentAppLocalizations.restartPendingCount(1)),
+      findsOneWidget,
+    );
+    expect(tip(), findsNothing);
     await drainTimers(tester);
   });
 

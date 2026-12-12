@@ -28,7 +28,9 @@ class _VpnContainerState extends ConsumerState<VpnManager> {
             prev != next &&
             running != null &&
             running != next) {
-          _showRestartTip();
+          if (ref.read(networkRestartBannerCountProvider) == 0) {
+            _showRestartTip();
+          }
         }
       },
     );
