@@ -89,9 +89,7 @@ class CoreController {
     }
   }
 
-  static const initialGeoFileNames = buildChannel == 'rust'
-      ? [MMDB, ASN]
-      : [MMDB, GEOIP, GEOSITE, ASN];
+  static const initialGeoFileNames = [MMDB, GEOIP, GEOSITE, ASN];
 
   Future<bool> init(int version) async {
     await ensureHomeDir();

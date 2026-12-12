@@ -54,6 +54,11 @@ on:
         type: boolean
         required: false
         default: true
+      publish_release:
+        description: 'Create or update the GitHub release for this APK'
+        type: boolean
+        required: false
+        default: true
 
 permissions:
   contents: write
@@ -305,11 +310,11 @@ jobs:
       - name: Get Flutter dependencies
         run: flutter pub get
 
-      - name: Bundle MMDB and ASN for VPN-off lookups
+      - name: Bundle geo databases for first-run routing and lookups
         run: |
           set -euo pipefail
           yq -i '.flutter.assets |= map(select(. != "assets/data/"))' pubspec.yaml
-          yq -i '.flutter.assets += ["assets/data/GEOIP.metadb", "assets/data/ASN.mmdb"]' pubspec.yaml
+          yq -i '.flutter.assets += ["assets/data/GEOIP.metadb", "assets/data/GEOIP.dat", "assets/data/GEOSITE.dat", "assets/data/ASN.mmdb"]' pubspec.yaml
 
       - name: Verify Rust geo initialization and assets
         run: |
@@ -447,7 +452,9 @@ jobs:
               geo_assets = sorted(path for path in names if path.startswith('assets/flutter_assets/assets/data/'))
               assert geo_assets == [
                   'assets/flutter_assets/assets/data/ASN.mmdb',
+                  'assets/flutter_assets/assets/data/GEOIP.dat',
                   'assets/flutter_assets/assets/data/GEOIP.metadb',
+                  'assets/flutter_assets/assets/data/GEOSITE.dat',
               ], geo_assets
               assert all(package.getinfo(path).file_size > 0 for path in geo_assets)
               report = {
@@ -486,6 +493,7 @@ jobs:
           sha256sum dist/skyward-rust-core-arm64.apk /tmp/apk-core.so
 
       - name: Publish GitHub release
+        if: inputs.publish_release
         env:
           GH_TOKEN: ${{ github.token }}
           CHANNEL: ${{ inputs.channel }}

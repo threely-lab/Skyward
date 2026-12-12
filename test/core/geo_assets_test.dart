@@ -12,14 +12,13 @@ import '../helpers/app_paths.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('initial geo files match the selected core', () {
-    const rustCore = String.fromEnvironment('APP_CHANNEL') == 'rust';
-    expect(
-      CoreController.initialGeoFileNames,
-      rustCore
-          ? ['GEOIP.metadb', 'ASN.mmdb']
-          : ['GEOIP.metadb', 'GEOIP.dat', 'GEOSITE.dat', 'ASN.mmdb'],
-    );
+  test('initial geo files include every runtime database', () {
+    expect(CoreController.initialGeoFileNames, [
+      'GEOIP.metadb',
+      'GEOIP.dat',
+      'GEOSITE.dat',
+      'ASN.mmdb',
+    ]);
     expect(supportedGeoResources, GeoResource.values);
   });
 
@@ -61,13 +60,18 @@ void main() {
   );
 
   test(
-    'Rust bundles MMDB and ASN for use before the first VPN connection',
+    'Rust bundles all geo databases before the first VPN connection',
     () async {
       if (const String.fromEnvironment('APP_CHANNEL') != 'rust') return;
       final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);
       expect(
         manifest.listAssets().where((name) => name.startsWith('assets/data/')),
-        unorderedEquals(['assets/data/GEOIP.metadb', 'assets/data/ASN.mmdb']),
+        unorderedEquals([
+          'assets/data/GEOIP.metadb',
+          'assets/data/GEOIP.dat',
+          'assets/data/GEOSITE.dat',
+          'assets/data/ASN.mmdb',
+        ]),
       );
     },
   );
