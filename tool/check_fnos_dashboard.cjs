@@ -1,0 +1,175 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs/promises');
+const path = require('node:path');
+const { chromium } = require('playwright');
+
+const root = path.resolve(__dirname, '..');
+const base = 'http://skyward.test/app/skyward';
+const names = ['香港 01', '新加坡 02', '日本 03', '未连通节点', '香港 05', '新加坡 06', '日本 07', '美国 08'];
+const delayValues = [121, 65, 202, -1, 158, 74, 220, 282];
+
+async function main() {
+  await fs.mkdir(path.join(root, 'test-results'), { recursive: true });
+  const html = await fs.readFile(path.join(root, 'fnos/app/www/index.html'), 'utf8');
+  const browser = await chromium.launch();
+  try {
+    for (const width of [390, 320, 1280]) {
+      const page = await browser.newPage({ viewport: { width, height: 900 } });
+      const errors = [], modeRequests = [];
+      let selected = names[0], mode = 'rule', failedEndpoint = '', rejectMode = false;
+      let active = 0, maximumActive = 0, delayStarted = 0, delayFinished = 0, delayWait = 30;
+      let holdSelection, selectionRequested, heldRefresh;
+      page.on('pageerror', error => errors.push(error.message));
+      await page.route('http://skyward.test/**', async route => {
+        const request = route.request();
+        const url = new URL(request.url());
+        const endpoint = decodeURIComponent(url.pathname.replace('/app/skyward', ''));
+        const respond = (body, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
+        if (url.pathname === '/favicon.ico') return route.fulfill({ status: 204 });
+        if (endpoint === '/' || endpoint === '') return route.fulfill({ contentType: 'text/html', body: html });
+        if (endpoint === failedEndpoint) return respond({ message: '模拟接口不可用' }, 502);
+        if (heldRefresh && endpoint.startsWith('/mihomo/') && request.method() === 'GET') {
+          const hold = heldRefresh;
+          hold.started++;
+          await hold.release;
+          if (endpoint === '/mihomo/configs') return respond({ mode: hold.mode });
+          if (endpoint === '/mihomo/proxies') return respond({ proxies: {
+            PROXY: { name: 'PROXY', type: 'Selector', now: hold.selected, all: names }
+          } });
+        }
+        if (endpoint === '/api/status') return respond({ core: true, subscription: 'https://example.com/subscription?' + 'token=preview'.repeat(30) });
+        if (endpoint === '/mihomo/proxies') {
+          const proxies = { PROXY: { name: 'PROXY', type: 'Selector', now: selected, all: names } };
+          names.forEach(name => { proxies[name] = { name, type: 'Shadowsocks', history: [] }; });
+          return respond({ proxies });
+        }
+        if (endpoint === '/mihomo/proxies/PROXY' && request.method() === 'PUT') {
+          if (selectionRequested) selectionRequested();
+          if (holdSelection) await holdSelection;
+          selected = request.postDataJSON().name;
+          return route.fulfill({ status: 204 });
+        }
+        if (endpoint.endsWith('/delay')) {
+          delayStarted++;
+          active++;
+          maximumActive = Math.max(maximumActive, active);
+          await new Promise(resolve => setTimeout(resolve, delayWait));
+          const name = endpoint.split('/')[3];
+          const delay = delayValues[names.indexOf(name)];
+          try {
+            await respond(delay < 0 ? { message: 'request timeout' } : { delay }, delay < 0 ? 504 : 200);
+          } finally { active--; delayFinished++; }
+          return;
+        }
+        if (endpoint === '/mihomo/configs' && request.method() !== 'GET') {
+          modeRequests.push({ method: request.method(), body: request.postDataJSON() });
+          if (rejectMode) return respond({ message: '模式切换被拒绝' }, 400);
+          mode = request.postDataJSON().mode;
+          return route.fulfill({ status: 204 });
+        }
+        if (endpoint === '/mihomo/configs') return respond({ mode });
+        if (endpoint === '/mihomo/version') return respond({ version: 'mihomo-preview' });
+        if (endpoint === '/mihomo/connections') return respond({ connections: [{ id: 'sample', metadata: { host: 'very-long-destination.example.com' }, chains: ['PROXY', names[0]], rule: 'MATCH', download: 18764212, upload: 117802 }] });
+        if (endpoint === '/mihomo/rules') return respond({ rules: [{ type: 'MATCH', payload: '', proxy: 'PROXY' }] });
+        if (endpoint === '/api/config') return respond({ error: 'admin only' }, 403);
+        if (endpoint === '/api/logs') return route.fulfill({ contentType: 'text/plain', body: 'preview core ready' });
+        throw new Error('Unexpected dashboard request: ' + request.method() + ' ' + endpoint);
+      });
+
+      await page.goto(base + '/');
+      await page.waitForFunction(() => document.querySelectorAll('.node').length === 8);
+      await page.waitForFunction(() => !document.getElementById('refresh').disabled);
+      assert.equal(await page.locator('#status').textContent(), '内核运行中');
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'Page overflows at ' + width);
+      await page.screenshot({ path: path.join(root, 'test-results', `fnos-${width}.png`), fullPage: true });
+
+      await page.locator('#modes [data-mode="global"]').click();
+      await page.waitForFunction(() => document.querySelector('[data-mode="global"]').getAttribute('aria-pressed') === 'true');
+      assert.deepEqual(modeRequests[0], { method: 'PATCH', body: { mode: 'global' } });
+      await page.waitForFunction(() => !document.getElementById('refresh').disabled);
+      rejectMode = true;
+      await page.locator('#modes [data-mode="direct"]').click();
+      await page.waitForFunction(() => document.getElementById('noticeText').textContent.includes('模式切换被拒绝'));
+      assert.equal(await page.locator('[data-mode="global"]').getAttribute('aria-pressed'), 'true');
+      assert.equal(await page.locator('[data-mode="direct"]').isEnabled(), true);
+      rejectMode = false;
+      await page.locator('#noticeClose').click();
+
+      let releaseRefresh;
+      const stale = { mode, selected, started: 0, release: new Promise(resolve => { releaseRefresh = resolve; }) };
+      heldRefresh = stale;
+      await page.locator('#refresh').click();
+      const staleDeadline = Date.now() + 3000;
+      while (stale.started < 5 && Date.now() < staleDeadline) await new Promise(resolve => setTimeout(resolve, 20));
+      assert.equal(stale.started, 5);
+      await page.locator('#modes [data-mode="direct"]').click();
+      await page.waitForFunction(() => document.querySelector('[data-mode="direct"]').getAttribute('aria-pressed') === 'true');
+      heldRefresh = null;
+      releaseRefresh();
+      await page.waitForFunction(() => !document.getElementById('refresh').disabled);
+      assert.equal(await page.locator('[data-mode="direct"]').getAttribute('aria-pressed'), 'true', 'A stale refresh must not undo a mode change');
+
+      const selectionSeen = new Promise(resolve => { selectionRequested = resolve; });
+      let releaseSelection;
+      holdSelection = new Promise(resolve => { releaseSelection = resolve; });
+      await page.locator('[data-act="select"]').nth(1).click();
+      await selectionSeen;
+      assert.equal(await page.locator('#modes button:enabled').count(), 0);
+      await page.locator('#nodeSearch').fill('新加坡');
+      assert.equal(await page.locator('[data-act="select"]:enabled').count(), 0);
+      releaseSelection();
+      holdSelection = null;
+      await page.waitForFunction(() => document.getElementById('groupNow').textContent.includes('新加坡 02'));
+      assert.equal(await page.locator('.node.cur .name').textContent(), '新加坡 02');
+      await page.locator('#nodeSearch').fill('不存在的节点');
+      assert.match(await page.locator('#nodes').textContent(), /没有匹配的节点/);
+      assert.equal(await page.locator('#testAll').isDisabled(), true);
+      await page.locator('#nodeSearch').fill('shadowsocks');
+      assert.equal(await page.locator('.node').count(), 8);
+      await page.locator('#nodeSearch').fill('');
+
+      await page.locator('#noticeClose').click();
+      await page.locator('#testAll').click();
+      await page.waitForFunction(() => document.getElementById('noticeText').textContent.includes('测速完成'));
+      assert.equal(maximumActive <= 4 && maximumActive > 1, true, 'Delay concurrency must be bounded');
+      assert.equal(delayStarted, 8);
+      assert.match(await page.locator('#nodes').textContent(), /未连通/);
+      await page.locator('#nodeSort').selectOption('delay');
+      assert.equal(await page.locator('.node .name').first().textContent(), '新加坡 02');
+
+      await page.locator('#noticeClose').click();
+      const previousFinished = delayFinished;
+      delayWait = 300;
+      await page.locator('#testAll').click();
+      await page.waitForFunction(() => document.getElementById('testAll').textContent === '停止测速');
+      await page.locator('#testAll').click();
+      await page.waitForFunction(() => document.getElementById('noticeText').textContent.includes('已停止测速'));
+      assert.equal(await page.locator('#noticeText').textContent().then(text => text.startsWith('测速中断')), false);
+      await page.waitForFunction(() => !document.querySelector('[data-act="test"]:disabled'));
+      await assert.doesNotReject(async () => {
+        const deadline = Date.now() + 3000;
+        while (delayFinished < previousFinished + 4 && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 20));
+        assert.equal(active, 0);
+      });
+
+      failedEndpoint = '/mihomo/rules';
+      await page.locator('#refresh').click();
+      await page.waitForFunction(() => document.getElementById('error').textContent.includes('部分数据未更新'));
+      assert.equal(await page.locator('#status').textContent(), '内核运行中');
+      assert.equal(await page.locator('.node').count(), 8);
+      assert.match(await page.locator('#noticeText').textContent(), /已停止测速/);
+
+      await page.locator('.maintenance > summary').click();
+      await page.locator('#configEdit').click();
+      await page.waitForFunction(() => document.getElementById('noticeText').textContent.includes('管理员账号'));
+      assert.equal(await page.locator('#configSave').isDisabled(), true);
+      assert.equal(await page.locator('#configEdit').isEnabled(), true);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'Expanded maintenance overflows at ' + width);
+      assert.deepEqual(errors, []);
+      await page.close();
+      console.log(`Dashboard interactions passed at ${width}px`);
+    }
+  } finally { await browser.close(); }
+}
+
+main().catch(error => { console.error(error); process.exitCode = 1; });

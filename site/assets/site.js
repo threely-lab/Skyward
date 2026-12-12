@@ -501,21 +501,22 @@ function detectDevice() {
 function renderRust(meta) {
   const card = $('rust-card');
   if (!card) return;
-  if (!meta || !meta.tag || !meta.assets?.length) {
+  const channels = meta && !meta.tag ? ['android', 'windows'].map((k) => meta[k]).filter(Boolean) : (meta ? [meta] : []);
+  if (!channels.length || !channels.some((r) => r.assets?.length)) {
     card.hidden = true;
     return;
   }
-  $('rust-version').textContent = `${meta.tag} · ${(meta.publishedAt || '').slice(0, 10)}`;
+  $('rust-version').textContent = channels.map((r) => r.tag).join(' · ');
   const all = $('rust-all');
-  if (all && meta.url) all.href = meta.url;
+  if (all && channels[0]?.url) all.href = channels[0].url;
   const list = $('rust-assets');
   list.replaceChildren(
-    ...meta.assets.map((a) =>
+    ...channels.flatMap((r) => (r.assets || []).map((a) =>
       el('a', { class: 'asset', href: a.url, rel: 'noopener' },
         el('span', { class: 'n', text: a.name }),
         el('span', { class: 's', text: formatSize(a.size) }),
       ),
-    ),
+    )),
   );
   card.hidden = false;
   if (typeof revealDynamic === 'function') revealDynamic();
