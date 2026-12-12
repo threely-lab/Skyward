@@ -174,7 +174,7 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
   Widget _header(BuildContext context) {
     final l = context.appLocalizations;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 24),
       child: Row(
         children: [
           _UpdateHeaderButton(
@@ -443,7 +443,7 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+              padding: const EdgeInsets.fromLTRB(32, 12, 32, 12),
               child: Builder(
                 builder: (context) {
                   final secondary =
@@ -599,7 +599,7 @@ class _UpdateHeaderButton extends StatelessWidget {
           foregroundColor: _updateText,
           backgroundColor: _updateText.withValues(alpha: 0.06),
         ).merge(ElasticPress.buttonStyle),
-        icon: GlyphIcon(glyph, size: 22),
+        icon: GlyphIcon(glyph, size: 20),
       ),
     );
   }
