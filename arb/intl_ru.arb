@@ -343,6 +343,8 @@
   "fakeipFilterMode": "Режим фильтра Fake-IP",
   "fakeipFilterModeDesc": "В режиме фильтра Fake-IP blacklist исключает совпадения, whitelist применяется только к ним, rule — по правилам.",
   "fakeipTtl": "TTL Fake-IP",
+  "fakeipDisableMapping": "Отключить сопоставление Fake-IP",
+  "fakeipDisableMappingDesc": "Не сохранять соответствия реальных IP-адресов и доменов в режиме Fake-IP.",
   "reset": "Сброс",
   "actionView": "Показать/Скрыть",
   "actionStart": "Старт/Стоп",

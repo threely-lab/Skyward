@@ -109,6 +109,30 @@ void main() {
     test('is empty without keys', () {
       expect(const Dns().overrideJson({}), isEmpty);
     });
+
+    test('mapping stays opt-in and round-trips through YAML overrides', () {
+      const dns = Dns();
+      expect(dns.fakeIpDisableMapping, isFalse);
+      expect(dns.overrideJson({}), isEmpty);
+
+      final overridden = dns.applyOverrideYaml('fake-ip-disable-mapping: true');
+      expect(overridden.dns.fakeIpDisableMapping, isTrue);
+      expect(overridden.keys, {DnsOverrideKey.fakeIpDisableMapping});
+      expect(overridden.dns.overrideJson(overridden.keys), {
+        'fake-ip-disable-mapping': true,
+      });
+      expect(
+        overridden.dns.overDns(dns, overridden.keys).fakeIpDisableMapping,
+        isFalse,
+      );
+      expect(
+        _decode({
+          'dns': overridden.dns.toJson(),
+          'dns-override-keys': ['fake-ip-disable-mapping'],
+        }).dns.fakeIpDisableMapping,
+        isTrue,
+      );
+    });
   });
 
   group('mergeDnsOverride', () {

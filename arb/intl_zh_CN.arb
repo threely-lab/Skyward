@@ -343,6 +343,8 @@
   "fakeipFilterMode": "Fake-IP过滤模式",
   "fakeipFilterModeDesc": "Fake-IP 过滤模式中，blacklist 排除匹配项，whitelist 仅用于匹配项，rule 按规则匹配。",
   "fakeipTtl": "Fake-IP TTL",
+  "fakeipDisableMapping": "禁用 Fake-IP 映射",
+  "fakeipDisableMappingDesc": "在 Fake-IP 模式下不保存真实 IP 与域名的映射。",
   "reset": "重置",
   "actionView": "显示/隐藏",
   "actionStart": "启动/停止",
