@@ -1,7 +1,6 @@
 package core
 
 import (
-	"core/tun"
 	"github.com/metacubex/mihomo/component/process"
 	"github.com/metacubex/mihomo/component/resolver"
 	"github.com/metacubex/mihomo/constant"
@@ -41,22 +40,8 @@ func handleResetTraffic() {
 	statistic.DefaultManager.ResetStatistic()
 }
 
-type connectionSnapshot struct {
-	Connections []*requestSnapshot `json:"connections"`
-}
-
-func handleGetConnections() *connectionSnapshot {
-	// The live-connections page used to get the raw tracker snapshot, which
-	// never carries the app name -- only the RequestMessage event did. Give
-	// every connection the same process-attributed snapshot, in the shape the
-	// host expects (`{"connections": [...]}`), so the list and the request
-	// history show the same logo.
-	connections := make([]*requestSnapshot, 0)
-	statistic.DefaultManager.Range(func(track statistic.Tracker) bool {
-		connections = append(connections, snapshotRequest(track.Info(), tun.FindPackageName))
-		return true
-	})
-	return &connectionSnapshot{Connections: connections}
+func handleGetConnections() *statistic.Snapshot {
+	return statistic.DefaultManager.Snapshot()
 }
 
 func handleGetConnectionCount() int {

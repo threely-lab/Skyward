@@ -2,7 +2,7 @@ import 'dart:typed_data';
 
 import 'package:skyward/ui/color.dart';
 import 'package:skyward/ui/icons/icons.dart';
-import 'package:skyward/ui/liquid_glass/liquid_glass.dart';
+import 'package:skyward/ui/liquid_glass.dart';
 import 'package:skyward/ui/navigation_dock.dart';
 import 'package:skyward/ui/popup.dart';
 import 'package:skyward/ui/surface.dart';
@@ -2107,7 +2107,7 @@ void main() {
     expect(scrollable.position.pixels, 100);
   });
 
-  testWidgets('the moving popup surface gives way to its opaque card', (
+  testWidgets('on glass a card stands bare while the platter carries it', (
     tester,
   ) async {
     late PopupOpen open;
@@ -2129,19 +2129,19 @@ void main() {
         ),
       ),
     );
-    bool covered() => cardOf(tester, surfaces).surfaceCovered;
+    bool bare() => cardOf(tester, surfaces).bare;
 
     open();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
-    expect(covered(), isTrue);
+    expect(bare(), isTrue);
 
     await tester.pumpAndSettle();
-    expect(covered(), isFalse);
+    expect(bare(), isFalse);
 
     await tester.tapAt(Offset.zero);
     await tester.pump();
-    expect(covered(), isTrue);
+    expect(bare(), isTrue);
   });
 
   testWidgets('a menu returns its open sub menu alone into the button', (

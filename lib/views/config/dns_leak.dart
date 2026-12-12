@@ -405,11 +405,7 @@ class _CheckRowState extends State<_CheckRow> {
       _Level.unknown => l.dnsLeakUnknown,
     };
     final detail = finding.detail ?? '';
-    final expandable =
-        detail.contains(', ') &&
-        detail.split(', ').every(
-          (value) => InternetAddress.tryParse(value) != null,
-        );
+    final expandable = detail.contains(', ');
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 12),
       child: Row(
@@ -439,14 +435,11 @@ class _CheckRowState extends State<_CheckRow> {
                 ),
                 if (detail.isNotEmpty)
                   Text(
-                    detail,
+                    _expanded || !expandable ? detail : '$detail …',
                     style: AppTextStyle.caption1
                         .of(context)
                         .copyWith(color: colorScheme.onSurfaceVariant),
                     maxLines: expandable && !_expanded ? 1 : null,
-                    overflow: expandable && !_expanded
-                        ? TextOverflow.ellipsis
-                        : null,
                   ),
               ],
             ),

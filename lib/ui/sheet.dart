@@ -38,7 +38,6 @@ enum SheetType {
 }
 
 const stackedSheetPeek = 14.0;
-const _formSheetMaxHeight = 720.0;
 
 /// Flutter's Cupertino sheet measured this on iOS 18.
 const stackedSheetScale = 1 - 0.0835;
@@ -58,17 +57,14 @@ Future<T?> showSheet<T>({
   );
 }
 
-/// Opens a centered card, using a bottom sheet on mobile unless [forceCenter]
-/// is set.
+/// Opens a form: a bottom sheet in the mobile layout, and elsewhere a card
+/// centered over the navigator, as iPad and macOS present a form sheet.
 Future<T?> showFormSheet<T>({
   required BuildContext context,
   required WidgetBuilder builder,
   SheetProps props = const SheetProps(),
-  bool forceCenter = false,
-  double? maxHeight,
-  double? preferredAspectRatio,
 }) {
-  if (context.isMobileView && !forceCenter) {
+  if (context.isMobileView) {
     return _showBottomSheet<T>(context, builder: builder, props: props);
   }
   final navigator = sheetNavigatorOf(context);
@@ -76,8 +72,6 @@ Future<T?> showFormSheet<T>({
     FormSheetRoute<T>(
       builder: builder,
       backgroundColor: props.backgroundColor,
-      maxHeight: maxHeight ?? _formSheetMaxHeight,
-      preferredAspectRatio: preferredAspectRatio,
       barrierColor: context.colorScheme.modalScrim,
       barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
     ),
@@ -94,7 +88,6 @@ Future<T?> _showBottomSheet<T>(
     SnapSheetRoute<T>(
       builder: (sheetContext, _) => builder(sheetContext),
       detents: props.detents,
-      backgroundColor: props.backgroundColor,
       fitsContent: true,
       sheetBarrierColor: context.colorScheme.modalScrim,
       barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,

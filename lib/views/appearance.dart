@@ -8,8 +8,6 @@ import 'package:skyward/widgets/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-const _showThemePaletteSettings = false;
-
 /// Everything about how the app looks, on one page: the language, the theme
 /// and the parts of it that used to live a page deeper. Every choice is a row
 /// that opens a menu, so nothing here leads to a third level.
@@ -51,28 +49,27 @@ class AppearanceView extends ConsumerWidget {
           bottom: 24 + context.bottomInset,
         ),
         children: [
-          _Section(
+          const _Section(
             top: 4,
             items: [
-              const _LiquidGlassItem(),
-              const _LanguageItem(),
-              const _ThemeModeItem(),
-              const _PureBlackItem(),
+              _LiquidGlassItem(),
+              _LanguageItem(),
+              _ThemeModeItem(),
+              _PureBlackItem(),
             ],
           ),
-          if (_showThemePaletteSettings)
-            _Section(
-              title: appLocalizations.colorsSection,
-              actions: [
-                if (!themeColorsAreDefault(theme))
-                  IconButtonData(
-                    glyph: AppGlyphs.reset,
-                    tooltip: appLocalizations.reset,
-                    onPressed: () => _resetColors(context, ref),
-                  ),
-              ],
-              items: const [ThemeColorItem()],
-            ),
+          _Section(
+            title: appLocalizations.colorsSection,
+            actions: [
+              if (!themeColorsAreDefault(theme))
+                IconButtonData(
+                  glyph: AppGlyphs.reset,
+                  tooltip: appLocalizations.reset,
+                  onPressed: () => _resetColors(context, ref),
+                ),
+            ],
+            items: const [ThemeColorItem()],
+          ),
           _Section(
             title: appLocalizations.navigationSection,
             items: const [
@@ -308,16 +305,19 @@ class _DockScaleItemState extends ConsumerState<_DockScaleItem> {
           ),
           SizedBox(
             width: 120,
-            child: CommonSlider(
-              key: const ValueKey('dockScaleSlider'),
-              min: _DockScaleItem._minScale,
-              max: _DockScaleItem._maxScale,
-              divisions: divisions,
-              value: scale,
-              label: percent,
-              semanticLabel: context.appLocalizations.dockScale,
-              onChanged: (value) => setState(() => _draft = value),
-              onChangeEnd: _update,
+            child: SliderTheme(
+              data: SliderDefaultsM3(context),
+              child: Slider(
+                key: const ValueKey('dockScaleSlider'),
+                padding: EdgeInsets.zero,
+                min: _DockScaleItem._minScale,
+                max: _DockScaleItem._maxScale,
+                divisions: divisions,
+                value: scale,
+                label: percent,
+                onChanged: (value) => setState(() => _draft = value),
+                onChangeEnd: _update,
+              ),
             ),
           ),
         ],

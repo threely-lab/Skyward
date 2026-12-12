@@ -187,7 +187,10 @@ class _LiquidGlassSetting extends ConsumerWidget {
       quality: mode == LiquidGlassMode.ultra
           ? LiquidGlassQuality.ultra
           : LiquidGlassQuality.standard,
-      child: LiquidGlassHost(child: child),
+      child: LiquidGlassHost(
+        enabled: mode != LiquidGlassMode.none,
+        child: child,
+      ),
     );
   }
 }

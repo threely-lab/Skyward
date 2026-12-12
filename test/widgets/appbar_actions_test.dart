@@ -176,7 +176,7 @@ void main() {
     expect(bar.right - tester.getRect(group).right, appBarActionInset(false));
   });
 
-  testWidgets('glass mode leaves app bar actions on ordinary surfaces', (
+  testWidgets('on glass a group is one pane, and a lone button its own', (
     tester,
   ) async {
     await _pumpBar(
@@ -196,7 +196,15 @@ void main() {
       ),
     );
 
-    expect(find.byType(LiquidGlass), findsNothing);
+    for (final button in [
+      find.byType(TonalButtonGroup),
+      find.byType(BackButton),
+    ]) {
+      expect(
+        find.descendant(of: button, matching: find.byType(LiquidGlass)),
+        findsOneWidget,
+      );
+    }
 
     final gesture = await tester.startGesture(
       tester.getCenter(find.byType(BackButton)),

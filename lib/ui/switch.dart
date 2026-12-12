@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:skyward/ui/context.dart';
-import 'package:skyward/ui/liquid_glass/liquid_glass.dart';
+import 'package:skyward/ui/liquid_glass.dart';
 import 'package:skyward/ui/shape.dart';
 import 'package:skyward/ui/surface.dart';
 import 'package:material_ui/material_ui.dart';
@@ -268,14 +268,6 @@ class _CommonSwitchState extends State<CommonSwitch>
 
   @override
   Widget build(BuildContext context) {
-    if (LiquidGlassScope.of(context)) {
-      return GlassSwitch(
-        value: widget.value,
-        onChanged: widget.onChanged,
-        color: context.colorScheme.primary,
-        semanticLabel: widget.semanticLabel,
-      );
-    }
     final enabled = widget.onChanged != null;
     final size = Size(CommonSwitch.trackWidth + _inset * 2, switch (Theme.of(
       context,

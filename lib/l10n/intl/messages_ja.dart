@@ -372,17 +372,15 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m164(transport) => "${transport} リクエストヘッダー";
 
-  static String m165(version) => "インストール済み：${version}";
+  static String m165(label) => "${label}はURLである必要があります";
 
-  static String m166(label) => "${label}はURLである必要があります";
+  static String m166(week, year) => "${year}年 第${week}週";
 
-  static String m167(week, year) => "${year}年 第${week}週";
+  static String m167(month, day) => "${month}/${day} の週";
 
-  static String m168(month, day) => "${month}/${day} の週";
+  static String m168(count) => "${count} 年前";
 
   static String m169(count) => "${count} 年前";
-
-  static String m170(count) => "${count} 年前";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -2606,69 +2604,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "unnamed": MessageLookupByLibrary.simpleMessage("名称未設定"),
     "unpinWindow": MessageLookupByLibrary.simpleMessage("固定を解除"),
     "update": MessageLookupByLibrary.simpleMessage("更新"),
-    "updateAndroidInstallDescription": MessageLookupByLibrary.simpleMessage(
-      "Android のインストーラーで続行してください。求められた場合は Skyward にアプリのインストールを許可してください。",
-    ),
-    "updateAutoInstallDesktop": MessageLookupByLibrary.simpleMessage(
-      "自動インストール（デスクトップ）",
-    ),
-    "updateAutomaticInstallAllow": MessageLookupByLibrary.simpleMessage(
-      "自動インストールを許可",
-    ),
-    "updateAutomaticInstallDescription": MessageLookupByLibrary.simpleMessage(
-      "確認済みの安定版更新を毎回確認せずにインストールできます。VPN が切断されることはありません。Android では確認が必要な場合があります。",
-    ),
-    "updateAutomaticInstallManual": MessageLookupByLibrary.simpleMessage(
-      "手動のままにする",
-    ),
-    "updateAutomaticInstallTitle": MessageLookupByLibrary.simpleMessage(
-      "自動インストールを許可しますか？",
-    ),
-    "updateChannel": MessageLookupByLibrary.simpleMessage("更新チャンネル"),
-    "updateCheckAgain": MessageLookupByLibrary.simpleMessage("再確認"),
-    "updateCheckFailedDescription": MessageLookupByLibrary.simpleMessage(
-      "更新を確認できません。ネットワーク接続を確認して再試行してください。",
-    ),
-    "updateCheckingDescription": MessageLookupByLibrary.simpleMessage(
-      "更新サービスに接続しています…",
-    ),
-    "updateDownloadComplete": MessageLookupByLibrary.simpleMessage("ダウンロード完了"),
-    "updateDownloadFailed": MessageLookupByLibrary.simpleMessage("ダウンロード失敗"),
-    "updateDownloadFailedDescription": MessageLookupByLibrary.simpleMessage(
-      "更新をダウンロードできませんでした。ネットワーク接続を確認して再試行してください。",
-    ),
-    "updateDownloadInBackground": MessageLookupByLibrary.simpleMessage(
-      "バックグラウンドで続行",
-    ),
-    "updateDownloadWifiOnly": MessageLookupByLibrary.simpleMessage(
-      "Wi-Fi 接続時のみダウンロード",
-    ),
-    "updateDownloadingDescription": MessageLookupByLibrary.simpleMessage(
-      "このパネルを閉じてもダウンロードは続行されます。",
-    ),
-    "updateGotIt": MessageLookupByLibrary.simpleMessage("閉じる"),
-    "updateInstall": MessageLookupByLibrary.simpleMessage("インストール"),
-    "updateInstallAndRestart": MessageLookupByLibrary.simpleMessage(
-      "インストールして再起動",
-    ),
-    "updateInstalledVersion": m165,
-    "updateLater": MessageLookupByLibrary.simpleMessage("後で"),
-    "updateLatestDescription": MessageLookupByLibrary.simpleMessage(
-      "最新バージョンです。更新は不要です。",
-    ),
-    "updateNotifyOnUpdate": MessageLookupByLibrary.simpleMessage("新しいバージョンを通知"),
-    "updatePreferencesTitle": MessageLookupByLibrary.simpleMessage("更新設定"),
-    "updatePrereleaseChannel": MessageLookupByLibrary.simpleMessage("プレリリース版"),
-    "updateReadyDescription": MessageLookupByLibrary.simpleMessage(
-      "更新の準備ができました。都合のよいときにインストールして Skyward を再起動してください。",
-    ),
-    "updateReleaseNotes": MessageLookupByLibrary.simpleMessage("更新内容"),
-    "updateStableChannel": MessageLookupByLibrary.simpleMessage("安定版"),
     "upload": MessageLookupByLibrary.simpleMessage("アップロード"),
     "uploadBackup": MessageLookupByLibrary.simpleMessage("バックアップをアップロード"),
     "uploadBandwidth": MessageLookupByLibrary.simpleMessage("アップロード帯域幅"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
-    "urlTip": m166,
+    "urlTip": m165,
     "usageDetails": MessageLookupByLibrary.simpleMessage("使用の詳細"),
     "usageStats": MessageLookupByLibrary.simpleMessage("使用状況"),
     "useHosts": MessageLookupByLibrary.simpleMessage("Hostsを使用"),
@@ -2762,15 +2702,15 @@ class MessageLookup extends MessageLookupByLibrary {
       "Needs UDP-capable node",
     ),
     "week": MessageLookupByLibrary.simpleMessage("週"),
-    "weekOfYear": m167,
-    "weeklyRange": m168,
+    "weekOfYear": m166,
+    "weeklyRange": m167,
     "whitelistMode": MessageLookupByLibrary.simpleMessage("ホワイトリストモード"),
     "writeToSystem": MessageLookupByLibrary.simpleMessage("システムに書き込む"),
     "writeToSystemDesc": MessageLookupByLibrary.simpleMessage(
       "システムに書き込むを有効にするとシステムクロックも設定します。Android では無視されます。",
     ),
-    "yearsAgo": m169,
-    "yearsAgoShort": m170,
+    "yearsAgo": m168,
+    "yearsAgoShort": m169,
     "yes": MessageLookupByLibrary.simpleMessage("はい"),
     "zhCN": MessageLookupByLibrary.simpleMessage("簡体字中国語"),
   };

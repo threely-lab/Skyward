@@ -38,9 +38,8 @@ const _turnAt = 0.24;
 const _flick = 620.0;
 
 /// How long a finger has to rest on a pile before the press is read as
-/// "switch a card" instead of "scroll past". The pile opens only then: opened
-/// on contact, every scroll that began on a pile flashed the faded, blurred
-/// cards behind it under the moving card, a ghost of it on every swipe.
+/// "switch a card" instead of "scroll past". Contact alone already opens the
+/// pile; this short hold is the decision, and it is what locks the board.
 const _holdConfirm = Duration(milliseconds: 120);
 
 /// How long a switched pile holds its new card open before folding back.
@@ -55,9 +54,9 @@ const _scrollIntent = 10.0;
 /// One place on the dashboard holding one or more cards.
 ///
 /// At rest a stack is a single card with nothing peeking out behind it -- the
-/// way a HyperOS widget stack shows one widget on the desktop. Resting a
-/// finger on it for a fraction of a second confirms "switch a card" and opens
-/// the pile (with a haptic tick and a dot rail), and from then
+/// way a HyperOS widget stack shows one widget on the desktop. Touching it
+/// opens the pile at once; resting the finger there for a fraction of a second
+/// confirms "switch a card" (with a haptic tick and a dot rail), and from then
 /// on sliding up or down turns the pile with no end in either direction while
 /// the board is held perfectly still. Lifting the finger folds everything back
 /// to the one card in well under a second.
@@ -155,8 +154,9 @@ class _CardStackState extends State<CardStack> with TickerProviderStateMixin {
     _armTimer = null;
   }
 
-  /// Contact. This is the first of the three signals. It opens nothing yet:
-  /// most fingers that land on a pile are scrolling the board past it.
+  /// Contact. This is the first of the three signals and it is enough on its
+  /// own for the visual: the pile opens the instant a finger lands, so the
+  /// place reads as switchable without waiting for a drag or a long press.
   void _press(PointerDownEvent event) {
     if (_count < 2) {
       return;
@@ -182,6 +182,7 @@ class _CardStackState extends State<CardStack> with TickerProviderStateMixin {
     if (position != null && position.hasPixels) {
       position.jumpTo(position.pixels);
     }
+    _open.forward();
     _armTimer = Timer(_holdConfirm, _arm);
   }
 
@@ -193,7 +194,6 @@ class _CardStackState extends State<CardStack> with TickerProviderStateMixin {
       return;
     }
     _armed = true;
-    _open.forward();
     // A phone without a vibrator, or a test binding with no platform channel,
     // simply has nothing to answer; the visual dot rail is the real cue.
     HapticFeedback.selectionClick().ignore();
@@ -558,12 +558,9 @@ class _CardStackState extends State<CardStack> with TickerProviderStateMixin {
                   // The key wraps the card itself in both modes, so the card
                   // keeps its state as the page turns to editing.
                   child: _cast(
-                    LiquidGlassScope(
-                      enabled: false,
-                      child: RepaintBoundary(
-                        key: widget.cardKeyOf(card),
-                        child: card.card,
-                      ),
+                    RepaintBoundary(
+                      key: widget.cardKeyOf(card),
+                      child: card.card,
                     ),
                     visual,
                   ),

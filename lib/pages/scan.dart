@@ -250,6 +250,7 @@ class _ScanPageState extends ConsumerState<ScanPage>
   Widget build(BuildContext context) {
     final theme = watchAppTheme(ref, Brightness.dark);
     final appLocalizations = context.appLocalizations;
+    final glass = LiquidGlassScope.of(context);
     return Theme(
       data: theme,
       // `Theme` inserts no `IconTheme`, so the app's light one would color
@@ -326,6 +327,7 @@ class _ScanPageState extends ConsumerState<ScanPage>
                         left: 0,
                         right: 0,
                         child: TonalButtonTheme(
+                          glass: glass,
                           child: AppBarInsetScope(
                             child: AppBar(
                               backgroundColor: Colors.transparent,
@@ -360,6 +362,7 @@ class _ScanPageState extends ConsumerState<ScanPage>
                       Positioned.fromRect(
                         rect: layout.torch,
                         child: TonalButtonTheme(
+                          glass: glass,
                           child: _TorchButton(controller: _controller),
                         ),
                       ),
@@ -656,6 +659,7 @@ class _TorchButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
+    final glass = TonalButtonTheme.glassOf(context);
     return ValueListenableBuilder<MobileScannerState>(
       valueListenable: controller,
       builder: (context, state, _) {
@@ -675,9 +679,9 @@ class _TorchButton extends StatelessWidget {
                 style: IconButton.styleFrom(
                   fixedSize: const Size.square(_torchSize),
                   iconSize: _torchIconSize,
-                  backgroundColor: lit ? colorScheme.primary : null,
+                  backgroundColor: lit && !glass ? colorScheme.primary : null,
                   foregroundColor: lit ? colorScheme.onPrimary : null,
-                ).merge(focusRingStyle(colorScheme, standsOff: lit)),
+                ).merge(focusRingStyle(colorScheme, standsOff: lit && !glass)),
                 onPressed: controller.toggleTorch,
                 icon: const GlyphIcon(AppGlyphs.torchOff),
                 selectedIcon: GlyphIcon(

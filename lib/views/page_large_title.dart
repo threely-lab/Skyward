@@ -80,23 +80,29 @@ class PageLargeTitle extends StatelessWidget {
                     ),
                   ),
                   if (actions.isNotEmpty || menuItems.isNotEmpty)
-                    TonalButtonTheme(
-                      child: IconTheme(
-                        data: IconTheme.of(context).copyWith(
-                          color: colorScheme.primary,
-                          size: 24,
-                          fill: 1,
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          spacing: 8,
-                          children: [
-                            for (final data in actions)
-                              AppBarActionButton(data: data),
-                            if (menuItems.isNotEmpty)
-                              CommonPopupBox(
+                    IconTheme(
+                      data: IconTheme.of(context).copyWith(
+                        color: colorScheme.primary,
+                        size: 24,
+                        fill: 1,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        // Pull the heading actions together instead of letting
+                        // IconButton's default padding spread them apart.
+                        children: [
+                          for (final data in actions)
+                            Transform.translate(
+                              offset: const Offset(6, 0),
+                              child: AppBarActionButton(data: data),
+                            ),
+                          if (menuItems.isNotEmpty)
+                            Transform.translate(
+                              offset: const Offset(-6, 0),
+                              child: CommonPopupBox(
                                 targetBuilder: (open) => IconButton(
-                                  tooltip: UiLocalizations.of(context).more,
+                                  tooltip:
+                                      UiLocalizations.of(context).more,
                                   onPressed: open,
                                   icon: const GlyphIcon(
                                     AppGlyphs.moreLarge,
@@ -106,8 +112,8 @@ class PageLargeTitle extends StatelessWidget {
                                 popupBuilder: (_) =>
                                     CommonPopupMenu(items: menuItems),
                               ),
-                          ],
-                        ),
+                            ),
+                        ],
                       ),
                     ),
                 ],

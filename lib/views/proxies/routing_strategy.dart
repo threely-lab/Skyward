@@ -444,7 +444,7 @@ class _StrategyEditorState extends ConsumerState<ScriptedGroupEditor> {
                   items: [
                     DecorationListItem(
                       title: Text(l.rcxStrategyAllServers),
-                      trailing: CommonSwitch(
+                      trailing: Switch(
                         value: _includeAll,
                         onChanged: _pending
                             ? null

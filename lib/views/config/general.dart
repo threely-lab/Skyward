@@ -1,7 +1,6 @@
 import 'package:skyward/common/common.dart';
 import 'package:skyward/enum/enum.dart';
 import 'package:skyward/features/form/form.dart';
-import 'package:skyward/ui/icons/icons.dart';
 import 'package:skyward/l10n/l10n.dart';
 import 'package:skyward/models/models.dart';
 import 'package:skyward/providers/providers.dart';
@@ -315,7 +314,8 @@ class GeneralView extends ConsumerWidget {
           title: (l) => l.hideNotification,
           subtitle: (l) => l.hideNotificationTip,
           select: (state) => state.hideNotification,
-          update: (state, value) => state.copyWith(hideNotification: value),
+          update: (state, value) =>
+              state.copyWith(hideNotification: value),
         ),
         _appSettingToggle(
           title: (l) => l.showNotificationStopAction,

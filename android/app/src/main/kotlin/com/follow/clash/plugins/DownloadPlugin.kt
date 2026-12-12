@@ -93,19 +93,12 @@ class DownloadPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
                 val downloadId = call.argument<Number>("downloadId")?.toLong()
                 if (downloadId == null) {
                     result.error("bad_arguments", "downloadId is required", null)
-                } else if (installerOpenedForDownloadId == downloadId &&
-                    call.argument<Boolean>("reopen") != true
-                ) {
+                } else if (installerOpenedForDownloadId == downloadId) {
                     // The complete receiver already opened the installer (or
                     // the unknown-sources settings) for this download.
                     result.success(false)
                 } else {
-                    result.success(
-                        handleDownloadComplete(
-                            downloadId,
-                            reopen = call.argument<Boolean>("reopen") == true,
-                        ),
-                    )
+                    result.success(handleDownloadComplete(downloadId))
                 }
             }
             else -> result.notImplemented()
@@ -232,7 +225,7 @@ class DownloadPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
     /// itself is always the last step; if the app is gone by the time the
     /// download finishes, the download manager's own notification still
     /// opens the same installer when tapped.
-    private fun handleDownloadComplete(downloadId: Long, reopen: Boolean = false): Boolean {
+    private fun handleDownloadComplete(downloadId: Long): Boolean {
         val manager = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
         val cursor = manager.query(DownloadManager.Query().setFilterById(downloadId))
             ?: return false
@@ -267,7 +260,7 @@ class DownloadPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
                 ).apply {
                     flags = Intent.FLAG_ACTIVITY_NEW_TASK
                 }
-                if (reopen || settingsOpenedForDownloadId != downloadId) {
+                if (settingsOpenedForDownloadId != downloadId) {
                     context.startActivity(settings)
                     settingsOpenedForDownloadId = downloadId
                 }

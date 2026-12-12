@@ -58,9 +58,7 @@ void main() {
     );
   });
 
-  testWidgets('the field sits on the app\'s opaque search pill', (
-    tester,
-  ) async {
+  testWidgets('the field wears the app\'s search pill', (tester) async {
     await pumpSearch(tester);
     final theme = InputDecorationTheme.of(
       tester.element(find.byType(TextField).first),
@@ -69,14 +67,16 @@ void main() {
     expect(theme.filled, isTrue);
     expect(theme.border?.borderSide, BorderSide.none);
 
+    // The theme alone cannot dress the field: SearchField pins `filled` in
+    // its own decoration, so the pill only shows when the field carries the
+    // fill itself.
     final colorScheme = Theme.of(
       tester.element(find.byType(TextField).first),
     ).colorScheme;
     final field = tester.widget<TextField>(find.byType(TextField).first);
-    expect(field.decoration!.filled, isFalse);
-    expect(field.decoration!.fillColor, isNull);
+    expect(field.decoration!.filled, isTrue);
     expect(
-      tester.widget<GooSurface>(find.byType(GooSurface)).color,
+      field.decoration!.fillColor,
       SurfaceLevel.floatingOf(colorScheme).colorOf(colorScheme),
     );
   });

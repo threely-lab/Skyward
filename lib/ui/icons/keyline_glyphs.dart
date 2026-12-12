@@ -1602,12 +1602,23 @@ abstract final class _KeylineGlyphs {
     ],
   );
 
-  static const search = Glyph([
-    GlyphPath(
-      'M17 10C17 13.866 13.866 17 10 17C6.13401 17 3 13.866 3 10C3 6.13401 6.13401 3 10 3C13.866 3 17 6.13401 17 10ZM15 15L21 21',
-      role: GlyphRole.line,
-    ),
-  ]);
+  static const search = Glyph(
+    [
+      GlyphPath(
+        'M17 10C17 13.866 13.866 17 10 17C6.13401 17 3 13.866 3 10C3 6.13401 6.13401 3 10 3C13.866 3 17 6.13401 17 10ZM15 15L21 21',
+        role: GlyphRole.line,
+      ),
+    ],
+    weight: 2,
+    filledShapes: [
+      GlyphPath(
+        'M10 2C14.4184 2 18 5.5816 18 10C18 14.4184 14.4184 18 10 18C5.5816 18 2 14.4184 2 10C2 5.5816 5.5816 2 10 2Z',
+        role: GlyphRole.line,
+        solid: true,
+      ),
+      GlyphPath('M15 15L21 21', role: GlyphRole.line),
+    ],
+  );
 
   static const send = Glyph(
     [

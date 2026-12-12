@@ -62,13 +62,13 @@ void main() {
         .update((state) => state.copyWith(type: ProxiesType.list));
     await tester.pump();
 
-    final listTop = tester.getRect(find.byType(CustomScrollView)).top;
-    expect(tester.getRect(find.byType(ListHeader)).top, listTop + 8);
+    final barBottom = tester.getRect(find.byType(AppBar)).bottom;
+    expect(tester.getRect(find.byType(ListHeader)).top, barBottom + 8);
 
     await tester.drag(find.byType(ProxyCard).first, const Offset(0, -300));
     await tester.pump();
 
-    expect(tester.getRect(find.byType(ListHeader)).top, listTop + 8);
+    expect(tester.getRect(find.byType(ListHeader)).top, barBottom + 8);
     expect(
       find
           .byType(ProxyCard)
@@ -76,8 +76,8 @@ void main() {
           .map((element) => tester.getRect(find.byWidget(element.widget))),
       contains(
         predicate<Rect>(
-          (rect) => rect.top < listTop && rect.bottom > 0,
-          'a card scrolled above the list viewport',
+          (rect) => rect.top < barBottom && rect.bottom > 0,
+          'a card under the bar',
         ),
       ),
     );
@@ -143,12 +143,12 @@ void main() {
     position.jumpTo(position.maxScrollExtent - 1000);
     await tester.pump();
 
-    final listTop = tester.getRect(find.byType(CustomScrollView)).top;
+    final barBottom = tester.getRect(find.byType(AppBar)).bottom;
     final far = find.ancestor(
       of: find.text('Far'),
       matching: find.byType(ListHeader),
     );
-    expect(tester.getRect(far).top, listTop + 8);
+    expect(tester.getRect(far).top, barBottom + 8);
     expect(find.text('G0', skipOffstage: false), findsNothing);
     expect(tester.takeException(), isNull);
   });

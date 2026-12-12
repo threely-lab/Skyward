@@ -414,18 +414,16 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m164(transport) => "${transport} Headers";
 
-  static String m165(version) => "Installed: ${version}";
+  static String m165(label) => "${label} must be a URL";
 
-  static String m166(label) => "${label} must be a URL";
+  static String m166(week, year) => "Week ${week} of ${year}";
 
-  static String m167(week, year) => "Week ${week} of ${year}";
+  static String m167(month, day) => "Week of ${month}/${day}";
 
-  static String m168(month, day) => "Week of ${month}/${day}";
-
-  static String m169(count) =>
+  static String m168(count) =>
       "${Intl.plural(count, one: '1 year ago', other: '${count} years ago')}";
 
-  static String m170(count) => "${Intl.plural(count, other: '${count}y ago')}";
+  static String m169(count) => "${Intl.plural(count, other: '${count}y ago')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -1333,10 +1331,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "inputRuleContent": MessageLookupByLibrary.simpleMessage(
       "Enter the rule content",
     ),
-    "installedAppsPermissionDeniedMessage":
-        MessageLookupByLibrary.simpleMessage(
-          "The app list permission was denied, so installed apps cannot be listed. Please grant it manually in system settings.",
-        ),
+    "installedAppsPermissionDeniedMessage": MessageLookupByLibrary.simpleMessage(
+      "The app list permission was denied, so installed apps cannot be listed. Please grant it manually in system settings.",
+    ),
     "installedAppsPermissionDesc": MessageLookupByLibrary.simpleMessage(
       "This system hides the installed app list until the permission is granted. Authorize it to configure the per-app proxy.",
     ),
@@ -3023,81 +3020,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "unnamed": MessageLookupByLibrary.simpleMessage("Unnamed"),
     "unpinWindow": MessageLookupByLibrary.simpleMessage("Unpin window"),
     "update": MessageLookupByLibrary.simpleMessage("Update"),
-    "updateAndroidInstallDescription": MessageLookupByLibrary.simpleMessage(
-      "Continue in the Android installer. If prompted, allow Skyward to install apps.",
-    ),
-    "updateAutoInstallDesktop": MessageLookupByLibrary.simpleMessage(
-      "Auto install (desktop)",
-    ),
-    "updateAutomaticInstallAllow": MessageLookupByLibrary.simpleMessage(
-      "Allow automatic",
-    ),
-    "updateAutomaticInstallDescription": MessageLookupByLibrary.simpleMessage(
-      "Skyward may install verified, eligible stable updates without asking each time. It will never disconnect your VPN. Android may still ask you to confirm an installation.",
-    ),
-    "updateAutomaticInstallManual": MessageLookupByLibrary.simpleMessage(
-      "Keep manual",
-    ),
-    "updateAutomaticInstallTitle": MessageLookupByLibrary.simpleMessage(
-      "Allow automatic installation?",
-    ),
-    "updateChannel": MessageLookupByLibrary.simpleMessage("Update channel"),
-    "updateCheckAgain": MessageLookupByLibrary.simpleMessage("Check again"),
-    "updateCheckFailedDescription": MessageLookupByLibrary.simpleMessage(
-      "Unable to check for updates. Check your connection and try again.",
-    ),
-    "updateCheckingDescription": MessageLookupByLibrary.simpleMessage(
-      "Connecting to the update service…",
-    ),
-    "updateDownloadComplete": MessageLookupByLibrary.simpleMessage(
-      "Download complete",
-    ),
-    "updateDownloadFailed": MessageLookupByLibrary.simpleMessage(
-      "Download failed",
-    ),
-    "updateDownloadFailedDescription": MessageLookupByLibrary.simpleMessage(
-      "The update could not be downloaded. Check your connection and retry.",
-    ),
-    "updateDownloadInBackground": MessageLookupByLibrary.simpleMessage(
-      "Continue in background",
-    ),
-    "updateDownloadWifiOnly": MessageLookupByLibrary.simpleMessage(
-      "Download over Wi-Fi only",
-    ),
-    "updateDownloadingDescription": MessageLookupByLibrary.simpleMessage(
-      "You can close this panel while the download continues.",
-    ),
-    "updateGotIt": MessageLookupByLibrary.simpleMessage("Got it"),
-    "updateInstall": MessageLookupByLibrary.simpleMessage("Install"),
-    "updateInstallAndRestart": MessageLookupByLibrary.simpleMessage(
-      "Install and restart",
-    ),
-    "updateInstalledVersion": m165,
-    "updateLater": MessageLookupByLibrary.simpleMessage("Not now"),
-    "updateLatestDescription": MessageLookupByLibrary.simpleMessage(
-      "You\'re running the latest version. No update needed.",
-    ),
-    "updateNotifyOnUpdate": MessageLookupByLibrary.simpleMessage(
-      "Pop up on new version",
-    ),
-    "updatePreferencesTitle": MessageLookupByLibrary.simpleMessage(
-      "Update preferences",
-    ),
-    "updatePrereleaseChannel": MessageLookupByLibrary.simpleMessage(
-      "Pre-release",
-    ),
-    "updateReadyDescription": MessageLookupByLibrary.simpleMessage(
-      "Your update is ready. Install it and restart Skyward when convenient.",
-    ),
-    "updateReleaseNotes": MessageLookupByLibrary.simpleMessage("What\'s new"),
-    "updateStableChannel": MessageLookupByLibrary.simpleMessage(
-      "Stable release",
-    ),
     "upload": MessageLookupByLibrary.simpleMessage("Upload"),
     "uploadBackup": MessageLookupByLibrary.simpleMessage("Upload backup"),
     "uploadBandwidth": MessageLookupByLibrary.simpleMessage("Upload bandwidth"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
-    "urlTip": m166,
+    "urlTip": m165,
     "usageDetails": MessageLookupByLibrary.simpleMessage("Usage details"),
     "usageStats": MessageLookupByLibrary.simpleMessage("Usage stats"),
     "useHosts": MessageLookupByLibrary.simpleMessage("Use hosts"),
@@ -3199,15 +3126,15 @@ class MessageLookup extends MessageLookupByLibrary {
       "Needs UDP-capable node",
     ),
     "week": MessageLookupByLibrary.simpleMessage("Week"),
-    "weekOfYear": m167,
-    "weeklyRange": m168,
+    "weekOfYear": m166,
+    "weeklyRange": m167,
     "whitelistMode": MessageLookupByLibrary.simpleMessage("Whitelist mode"),
     "writeToSystem": MessageLookupByLibrary.simpleMessage("Write to system"),
     "writeToSystemDesc": MessageLookupByLibrary.simpleMessage(
       "Write to system also sets the system clock; Android ignores it.",
     ),
-    "yearsAgo": m169,
-    "yearsAgoShort": m170,
+    "yearsAgo": m168,
+    "yearsAgoShort": m169,
     "yes": MessageLookupByLibrary.simpleMessage("Yes"),
     "zhCN": MessageLookupByLibrary.simpleMessage("Simplified Chinese"),
   };

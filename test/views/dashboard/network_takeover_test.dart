@@ -7,6 +7,7 @@ import 'package:skyward/views/dashboard/layout.dart';
 import 'package:skyward/views/dashboard/widgets/card.dart';
 import 'package:skyward/views/dashboard/widgets/network_takeover.dart';
 import 'package:skyward/widgets/widgets.dart';
+import 'package:flutter/gestures.dart' show kPressTimeout;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -126,7 +127,7 @@ void main() {
     });
   }
 
-  testWidgets('on glass each switch is the kit\'s glass switch', (
+  testWidgets('on glass a held switch turns its thumb into a lens', (
     tester,
   ) async {
     await pumpCard(
@@ -134,15 +135,21 @@ void main() {
       const LiquidGlassScope(enabled: true, child: TakeoverSwitchRows()),
     );
     final tun = switchOf(_rowCases[1]);
-    expect(
-      find.descendant(of: tun, matching: find.byType(GlassSwitch)),
-      findsOneWidget,
-    );
+    Finder lensOf(Finder toggle) =>
+        find.descendant(of: toggle, matching: find.byType(LiquidGlass));
 
-    await tester.tap(tun);
+    expect(find.byType(LiquidGlass), findsNothing);
+
+    final gesture = await tester.startGesture(tester.getCenter(tun));
+    await tester.pump(kPressTimeout);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(lensOf(tun), findsOneWidget);
+    expect(lensOf(switchOf(_rowCases[0])), findsNothing);
+    await gesture.up();
     await tester.pumpAndSettle();
 
     expect(container.read(patchClashConfigProvider).tun.enable, isTrue);
+    expect(find.byType(LiquidGlass), findsNothing);
   });
 
   testWidgets('a row says what it is set to', (tester) async {

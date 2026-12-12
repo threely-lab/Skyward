@@ -1,12 +1,10 @@
 import 'package:skyward/common/input_limits.dart';
 import 'package:skyward/ui/button.dart';
 import 'package:skyward/ui/focus.dart';
-import 'package:skyward/ui/goo.dart';
 import 'package:skyward/ui/icons/icons.dart';
 import 'package:skyward/ui/inherited.dart';
 import 'package:skyward/ui/l10n.dart';
 import 'package:skyward/ui/measure.dart';
-import 'package:skyward/ui/navigation_dock.dart';
 import 'package:skyward/ui/shape.dart';
 import 'package:skyward/ui/surface.dart';
 import 'package:skyward/ui/typography.dart';
@@ -76,9 +74,7 @@ class _SearchFieldState extends State<SearchField> {
     final remote = RemoteFocusAdapter.isEnabledOf(context);
     final pill = AppShape.input.copyWith(borderRadius: AppRadius.full);
     final trailing = widget.trailing;
-    final fill = widget.fill;
-    final sharedSurface = fill != null && GooSurface.of(context);
-    final field = ListenableBuilder(
+    return ListenableBuilder(
       listenable: Listenable.merge([_controller, FocusMovedByKey.instance]),
       builder: (_, _) {
         final empty = _controller.text.isEmpty;
@@ -99,8 +95,8 @@ class _SearchFieldState extends State<SearchField> {
               height: widget.height ?? TonalButtonSize.bar.button,
             ),
             floatingLabelBehavior: FloatingLabelBehavior.never,
-            filled: false,
-            fillColor: null,
+            filled: widget.fill != null,
+            fillColor: widget.fill,
             hintText: widget.hintText ?? localizations.search,
             border: pill.copyWith(borderSide: BorderSide.none),
             enabledBorder: pill.copyWith(borderSide: BorderSide.none),
@@ -150,19 +146,14 @@ class _SearchFieldState extends State<SearchField> {
         );
       },
     );
-    return fill != null && !sharedSurface
-        ? GooSurface(
-            color: fill,
-            child: ElasticPress(child: GooPane(child: field)),
-          )
-        : field;
   }
 }
 
 /// The shape every search field in the app wears: a filled pill as tall as the
 /// dock's, so a page's search and the dock's read as the same control.
 ///
-/// [filled] is false where another shared surface provides the field's fill.
+/// [filled] is false where the field sits on liquid glass, which brings its own
+/// surface.
 InputDecorationThemeData searchPillTheme(
   BuildContext context, {
   bool filled = true,

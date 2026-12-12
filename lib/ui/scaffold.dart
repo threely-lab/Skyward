@@ -25,6 +25,7 @@ import 'chip.dart';
 import 'dialog.dart';
 import 'goo.dart';
 import 'inherited.dart';
+import 'liquid_glass.dart';
 import 'loading.dart';
 import 'motion.dart';
 import 'navigation_dock.dart';
@@ -405,6 +406,7 @@ class CommonScaffoldState extends State<CommonScaffold>
 
   Widget _buildDockedSearch(AppBarSearchState searchState) {
     final colorScheme = context.colorScheme;
+    final glass = LiquidGlassScope.of(context);
     const height = BottomInsetScope.dockedSearchHeight;
     final rtl = Directionality.of(context) == TextDirection.rtl;
     final field = ElasticPress(
@@ -441,8 +443,11 @@ class CommonScaffoldState extends State<CommonScaffold>
         top: false,
         right: false,
         child: GooSurface(
+          glass: glass ? LiquidGlassStyle.pill(colorScheme) : null,
           color: SurfaceLevel.floatingOf(colorScheme).colorOf(colorScheme),
-          shadows: dockShadows(colorScheme),
+          shadows: glass
+              ? dockGlassShadows(colorScheme)
+              : dockShadows(colorScheme),
           child: ListenableBuilder(
             listenable: Listenable.merge([_searchFocusNode, _textController]),
             builder: (context, _) {
@@ -719,8 +724,14 @@ class CommonScaffoldState extends State<CommonScaffold>
               ),
             )
           : null,
+      glass: LiquidGlassScope.of(context)
+          ? LiquidGlassStyle.regular(colorScheme)
+          : null,
       color: context.raisedSurfaceLevel.colorOf(colorScheme),
-      // The field's own buttons stay off the bar's button fills.
+      // The field's own buttons stay off the bar's button fills and glass.
+      // Unlike the docked field, which stands on an opaque dock of its own,
+      // the bar field carries an explicit fill so it stays visible over glass
+      // and over pages whose background matches the raised surface.
       field: IconButtonTheme(
         data: IconButtonTheme.of(context),
         child: SearchField(
@@ -756,6 +767,7 @@ class CommonScaffoldState extends State<CommonScaffold>
 
   Widget _buildAppBarWrap(Widget appBar, {required bool barSearch}) {
     return TonalButtonTheme(
+      glass: LiquidGlassScope.of(context),
       child: Stack(
         key: _barKey,
         fit: StackFit.passthrough,
@@ -1135,6 +1147,7 @@ class _BarSearch extends StatelessWidget {
     required this.actions,
     required this.actionsWidth,
     required this.cancel,
+    required this.glass,
     required this.color,
     required this.field,
   });
@@ -1146,6 +1159,7 @@ class _BarSearch extends StatelessWidget {
   final List<Widget> actions;
   final double actionsWidth;
   final Widget? cancel;
+  final LiquidGlassStyle? glass;
   final Color color;
   final Widget field;
 
@@ -1265,9 +1279,13 @@ class _BarSearch extends StatelessWidget {
                 );
               },
             );
-            return FadeTransition(
+            return LiquidGlassFade(
               opacity: opacity,
-              child: GooSurface(color: color, child: search),
+              child: GooSurface(
+                glass: glass,
+                color: color,
+                child: TonalButtonTheme(glass: glass != null, child: search),
+              ),
             );
           },
         ),
@@ -1542,13 +1560,16 @@ class AppBarActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = context.colorScheme;
     return IconButton(
       tooltip: data.tooltip,
       isSelected: data.isSelected,
       style: data.isSelected == true
           ? IconButton.styleFrom(
-              backgroundColor: context.colorScheme.primary,
-              foregroundColor: context.colorScheme.onPrimary,
+              backgroundColor: TonalButtonTheme.glassOf(context)
+                  ? null
+                  : colorScheme.primary,
+              foregroundColor: colorScheme.onPrimary,
             )
           : null,
       onPressed: data.isLoading ? null : data.onPressed,
@@ -1583,8 +1604,8 @@ class _SheetForm {
     final isModal = provider != null && provider.type != SheetType.page;
     final isCompact = provider?.type.isCompact ?? false;
     // iOS 27 docks the search of a phone page with no tab bar under it at its
-    // foot, the filled field in sight at rest. A page that keeps a bar of its
-    // own at the foot opts out, so search stays a button in the bar.
+    // foot, a glass field in sight at rest. A page that keeps a bar of its own
+    // at the foot opts out, so search stays a button in the bar.
     final docksSearch =
         isCompact ||
         (!searchInBar &&

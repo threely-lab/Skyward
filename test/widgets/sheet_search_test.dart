@@ -256,6 +256,7 @@ void main() {
     final colorScheme = Theme.of(field).colorScheme;
     final dock = dockOf(tester);
 
+    expect(dock.glass, isNull);
     expect(
       dock.color,
       SurfaceLevel.floatingOf(colorScheme).colorOf(colorScheme),
@@ -278,20 +279,12 @@ void main() {
     expect(material.type, MaterialType.transparency);
   });
 
-  testWidgets('glass mode keeps a docked field on an opaque fill', (
+  testWidgets('a docked field stands on glass in place of its fill', (
     tester,
   ) async {
     await openModalSheet(tester, glass: true);
 
-    final dock = dockOf(tester);
-    final colorScheme = Theme.of(
-      tester.element(find.byType(TextField)),
-    ).colorScheme;
-    expect(
-      dock.color,
-      SurfaceLevel.floatingOf(colorScheme).colorOf(colorScheme),
-    );
-    expect(find.byType(LiquidGlass), findsNothing);
+    expect(dockOf(tester).glass, isNotNull);
   });
 
   Future<void> openSnapSheet(WidgetTester tester) async {

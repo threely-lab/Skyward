@@ -425,18 +425,16 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m164(transport) => "Encabezados ${transport}";
 
-  static String m165(version) => "Versión instalada: ${version}";
+  static String m165(label) => "${label} debe ser una URL";
 
-  static String m166(label) => "${label} debe ser una URL";
+  static String m166(week, year) => "Semana ${week} de ${year}";
 
-  static String m167(week, year) => "Semana ${week} de ${year}";
+  static String m167(month, day) => "Semana del ${month}/${day}";
 
-  static String m168(month, day) => "Semana del ${month}/${day}";
-
-  static String m169(count) =>
+  static String m168(count) =>
       "${Intl.plural(count, one: 'hace 1 año', other: 'hace ${count} años')}";
 
-  static String m170(count) =>
+  static String m169(count) =>
       "${Intl.plural(count, other: 'hace ${count} a')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
@@ -1423,10 +1421,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "inputRuleContent": MessageLookupByLibrary.simpleMessage(
       "Introduce el contenido de la regla",
     ),
-    "installedAppsPermissionDeniedMessage":
-        MessageLookupByLibrary.simpleMessage(
-          "Se denegó el permiso de lista de apps, por lo que no se pueden mostrar las apps instaladas. Concédelo manualmente en los ajustes del sistema.",
-        ),
+    "installedAppsPermissionDeniedMessage": MessageLookupByLibrary.simpleMessage(
+      "Se denegó el permiso de lista de apps, por lo que no se pueden mostrar las apps instaladas. Concédelo manualmente en los ajustes del sistema.",
+    ),
     "installedAppsPermissionDesc": MessageLookupByLibrary.simpleMessage(
       "Este sistema oculta la lista de apps instaladas hasta que se concede el permiso. Autorízalo para configurar el proxy por app.",
     ),
@@ -3273,87 +3270,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "unnamed": MessageLookupByLibrary.simpleMessage("Sin nombre"),
     "unpinWindow": MessageLookupByLibrary.simpleMessage("Desfijar ventana"),
     "update": MessageLookupByLibrary.simpleMessage("Actualizar"),
-    "updateAndroidInstallDescription": MessageLookupByLibrary.simpleMessage(
-      "Continúa en el instalador de Android. Si se solicita, permite que Skyward instale aplicaciones.",
-    ),
-    "updateAutoInstallDesktop": MessageLookupByLibrary.simpleMessage(
-      "Instalación automática (escritorio)",
-    ),
-    "updateAutomaticInstallAllow": MessageLookupByLibrary.simpleMessage(
-      "Permitir automáticamente",
-    ),
-    "updateAutomaticInstallDescription": MessageLookupByLibrary.simpleMessage(
-      "Skyward puede instalar actualizaciones estables verificadas sin preguntar cada vez. Nunca desconectará tu VPN. Android aún puede pedirte que confirmes la instalación.",
-    ),
-    "updateAutomaticInstallManual": MessageLookupByLibrary.simpleMessage(
-      "Mantener instalación manual",
-    ),
-    "updateAutomaticInstallTitle": MessageLookupByLibrary.simpleMessage(
-      "¿Permitir la instalación automática?",
-    ),
-    "updateChannel": MessageLookupByLibrary.simpleMessage(
-      "Canal de actualización",
-    ),
-    "updateCheckAgain": MessageLookupByLibrary.simpleMessage(
-      "Volver a comprobar",
-    ),
-    "updateCheckFailedDescription": MessageLookupByLibrary.simpleMessage(
-      "No se pudieron buscar actualizaciones. Comprueba la conexión y vuelve a intentarlo.",
-    ),
-    "updateCheckingDescription": MessageLookupByLibrary.simpleMessage(
-      "Conectando con el servicio de actualizaciones…",
-    ),
-    "updateDownloadComplete": MessageLookupByLibrary.simpleMessage(
-      "Descarga completada",
-    ),
-    "updateDownloadFailed": MessageLookupByLibrary.simpleMessage(
-      "Error de descarga",
-    ),
-    "updateDownloadFailedDescription": MessageLookupByLibrary.simpleMessage(
-      "No se pudo descargar la actualización. Comprueba la conexión y vuelve a intentarlo.",
-    ),
-    "updateDownloadInBackground": MessageLookupByLibrary.simpleMessage(
-      "Continuar en segundo plano",
-    ),
-    "updateDownloadWifiOnly": MessageLookupByLibrary.simpleMessage(
-      "Descargar solo con Wi-Fi",
-    ),
-    "updateDownloadingDescription": MessageLookupByLibrary.simpleMessage(
-      "Puedes cerrar este panel; la descarga continuará.",
-    ),
-    "updateGotIt": MessageLookupByLibrary.simpleMessage("Entendido"),
-    "updateInstall": MessageLookupByLibrary.simpleMessage("Instalar"),
-    "updateInstallAndRestart": MessageLookupByLibrary.simpleMessage(
-      "Instalar y reiniciar",
-    ),
-    "updateInstalledVersion": m165,
-    "updateLater": MessageLookupByLibrary.simpleMessage("Ahora no"),
-    "updateLatestDescription": MessageLookupByLibrary.simpleMessage(
-      "Ya tienes la última versión. No es necesario actualizar.",
-    ),
-    "updateNotifyOnUpdate": MessageLookupByLibrary.simpleMessage(
-      "Mostrar nuevas versiones",
-    ),
-    "updatePreferencesTitle": MessageLookupByLibrary.simpleMessage(
-      "Preferencias de actualización",
-    ),
-    "updatePrereleaseChannel": MessageLookupByLibrary.simpleMessage(
-      "Versión preliminar",
-    ),
-    "updateReadyDescription": MessageLookupByLibrary.simpleMessage(
-      "La actualización está lista. Instálala y reinicia Skyward cuando te convenga.",
-    ),
-    "updateReleaseNotes": MessageLookupByLibrary.simpleMessage("Novedades"),
-    "updateStableChannel": MessageLookupByLibrary.simpleMessage(
-      "Versión estable",
-    ),
     "upload": MessageLookupByLibrary.simpleMessage("Subida"),
     "uploadBackup": MessageLookupByLibrary.simpleMessage("Subir copia"),
     "uploadBandwidth": MessageLookupByLibrary.simpleMessage(
       "Ancho de banda de subida",
     ),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
-    "urlTip": m166,
+    "urlTip": m165,
     "usageDetails": MessageLookupByLibrary.simpleMessage("Detalles de uso"),
     "usageStats": MessageLookupByLibrary.simpleMessage("Estadísticas de uso"),
     "useHosts": MessageLookupByLibrary.simpleMessage("Usar hosts"),
@@ -3467,8 +3390,8 @@ class MessageLookup extends MessageLookupByLibrary {
       "Needs UDP-capable node",
     ),
     "week": MessageLookupByLibrary.simpleMessage("Semana"),
-    "weekOfYear": m167,
-    "weeklyRange": m168,
+    "weekOfYear": m166,
+    "weeklyRange": m167,
     "whitelistMode": MessageLookupByLibrary.simpleMessage("Modo lista blanca"),
     "writeToSystem": MessageLookupByLibrary.simpleMessage(
       "Escribir en el sistema",
@@ -3476,8 +3399,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "writeToSystemDesc": MessageLookupByLibrary.simpleMessage(
       "Escribir en el sistema también ajusta el reloj del sistema; Android lo ignora.",
     ),
-    "yearsAgo": m169,
-    "yearsAgoShort": m170,
+    "yearsAgo": m168,
+    "yearsAgoShort": m169,
     "yes": MessageLookupByLibrary.simpleMessage("Sí"),
     "zhCN": MessageLookupByLibrary.simpleMessage("Chino simplificado"),
   };

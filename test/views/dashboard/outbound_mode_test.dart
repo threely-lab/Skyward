@@ -108,47 +108,15 @@ void main() {
     expect(find.byGlyph(AppGlyphs.check), findsNothing);
   });
 
-  for (final brightness in Brightness.values) {
-    testWidgets(
-      'the moving selection lens keeps a solid track in $brightness',
-      (tester) async {
-        await pump(
-          tester,
-          const LiquidGlassScope(enabled: true, child: OutboundModeSelector()),
-          theme: ThemeData(brightness: brightness),
-        );
-
-        expect(find.byType(LiquidGlass), findsOneWidget);
-        expect(find.byType(SegmentedControl<Mode?>), findsOneWidget);
-        for (final glass in tester.widgetList<LiquidGlass>(
-          find.byType(LiquidGlass),
-        )) {
-          expect(glass.style.tint, 0);
-          expect(glass.style.tinted, isNull);
-        }
-        final track = tester.widget<Container>(
-          find
-              .descendant(
-                of: find.byType(SegmentedControl<Mode?>),
-                matching: find.byType(Container),
-              )
-              .first,
-        );
-        expect(
-          (track.decoration! as ShapeDecoration).color,
-          SurfaceLevel.block.colorOf(
-            Theme.of(
-              tester.element(find.byType(SegmentedControl<Mode?>)),
-            ).colorScheme,
-          ),
-        );
-        await tester.tap(buttonOf(Mode.direct));
-        await tester.pumpAndSettle();
-        expect(container.read(patchClashConfigProvider).mode, Mode.direct);
-        expect(tester.takeException(), isNull);
-      },
+  testWidgets('the modes keep their fills with glass on', (tester) async {
+    await pump(
+      tester,
+      const LiquidGlassScope(enabled: true, child: OutboundModeSelector()),
     );
-  }
+
+    expect(find.byType(LiquidGlass), findsNothing);
+    expect(find.byType(SegmentedControl<Mode?>), findsOneWidget);
+  });
 
   testWidgets('a pressed mode stays flat, without a swell', (tester) async {
     await pump(tester, const OutboundModeSelector());

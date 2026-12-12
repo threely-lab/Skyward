@@ -181,7 +181,6 @@ class CommonCard extends StatelessWidget {
   }
 
   Widget _buildButton(BuildContext context, SurfaceLevel level) {
-    final buttonShape = shape ?? AppShape.all(radius ?? AppCorner.md);
     final iconColor = _buildIconColor(context);
     final foregroundColor = _buildForegroundColor(context);
     final remote = RemoteFocusAdapter.isEnabledOf(context);
@@ -193,7 +192,7 @@ class CommonCard extends StatelessWidget {
         style:
             FilledButton.styleFrom(
               padding: padding ?? EdgeInsets.zero,
-              shape: buttonShape,
+              shape: shape ?? AppShape.all(radius ?? AppCorner.md),
               iconSize: commonCardIconSize,
               iconColor: iconColor,
               foregroundColor: foregroundColor,

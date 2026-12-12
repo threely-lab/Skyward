@@ -96,12 +96,10 @@ class SystemDownloader {
 
   /// Opens the system installer for a finished download. This is a no-op
   /// when the download-complete receiver already opened it, so polling code
-  /// can call it as a backup without opening the installer twice. Set
-  /// [reopen] for an explicit retry after the installer was dismissed.
-  Future<bool?> install(int downloadId, {bool reopen = false}) {
+  /// can call it as a backup without opening the installer twice.
+  Future<bool?> install(int downloadId) {
     return _methodChannel.invokeMethod<bool>('install', {
       'downloadId': downloadId,
-      'reopen': reopen,
     });
   }
 }

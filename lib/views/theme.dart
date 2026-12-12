@@ -813,19 +813,23 @@ class _TextScaleCardState extends ConsumerState<TextScaleCard> {
                         ),
                       ),
                       Expanded(
-                        child: CommonSlider(
-                          key: const ValueKey('textScaleSlider'),
-                          min: minTextScale,
-                          max: maxTextScale,
-                          divisions: divisions,
-                          value: scale,
-                          label: percent,
-                          semanticLabel: appLocalizations.textScale,
-                          onChanged: textScale.enable
-                              ? (value) => setState(() => _draft = value)
-                              : null,
-                          onChangeEnd: (value) =>
-                              _update((state) => state.copyWith(scale: value)),
+                        child: SliderTheme(
+                          data: SliderDefaultsM3(context),
+                          child: Slider(
+                            key: const ValueKey('textScaleSlider'),
+                            padding: EdgeInsets.zero,
+                            min: minTextScale,
+                            max: maxTextScale,
+                            divisions: divisions,
+                            value: scale,
+                            label: percent,
+                            onChanged: textScale.enable
+                                ? (value) => setState(() => _draft = value)
+                                : null,
+                            onChangeEnd: (value) => _update(
+                              (state) => state.copyWith(scale: value),
+                            ),
+                          ),
                         ),
                       ),
                       ExcludeSemantics(

@@ -939,7 +939,7 @@ class _RoutingStepEditorState extends ConsumerState<RoutingStepEditor> {
                   title: l.rcxLadderExceptCountries,
                   onPressed: () =>
                       _update((q) => q.notCountries = !q.notCountries),
-                  trailing: CommonSwitch(
+                  trailing: Switch(
                     value: q.notCountries,
                     onChanged: (value) =>
                         _update((q) => q.notCountries = value),
@@ -1011,7 +1011,7 @@ class _RoutingStepEditorState extends ConsumerState<RoutingStepEditor> {
             FormRow(
               title: l.rcxLastResort,
               onPressed: () => setState(() => _lastResort = !_lastResort),
-              trailing: CommonSwitch(
+              trailing: Switch(
                 value: _lastResort,
                 onChanged: (value) => setState(() => _lastResort = value),
               ),

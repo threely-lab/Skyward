@@ -490,7 +490,7 @@ func TestMaterializeChainsWithoutChainsLeavesTheDocumentAlone(t *testing.T) {
 	}
 	before, _ := yaml.Marshal(&document)
 
-	reports, _ := materializeChainsWith(document.Content[0], nil, "", servedChainLeaves())
+	reports := materializeChains(document.Content[0], nil, "")
 
 	after, _ := yaml.Marshal(&document)
 	if len(reports) != 0 || string(before) != string(after) {

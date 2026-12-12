@@ -40,8 +40,9 @@ class _SettingsSearchViewState extends State<SettingsSearchView> {
               child: SearchField(
                 onChanged: (value) =>
                     setState(() => _query = SearchQuery(value)),
-                // SearchField leaves the input unfilled; the shared surface
-                // carries this pill's explicit fill.
+                // The pill theme cannot dress the field: SearchField pins
+                // `filled` in its own decoration, so the pill carries an
+                // explicit fill, as the bar's search field does.
                 fill: SurfaceLevel.floatingOf(colorScheme).colorOf(colorScheme),
               ),
             ),

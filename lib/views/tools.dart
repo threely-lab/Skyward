@@ -1,6 +1,7 @@
 import 'package:skyward/common/common.dart';
 import 'package:skyward/enum/enum.dart';
 import 'package:skyward/features/features.dart';
+import 'package:skyward/l10n/l10n.dart';
 import 'package:skyward/models/models.dart';
 import 'package:skyward/providers/providers.dart';
 import 'package:skyward/state.dart';
@@ -154,12 +155,14 @@ class _VersionItem extends ConsumerWidget {
               : '${appLocalizations.versionUpdateDownloading} ${(progress * 100).round()}%')
         : version;
     Future<void> checkUpdate() async {
+      if (ref.read(commonActionProvider.notifier).isDownloadingUpdate) {
+        return;
+      }
       final prefs = await loadUpdatePreferences();
       final channel = effectiveUpdateChannel(
         configured: prefs.channel,
         isPreBuild: globalState.isPre,
       );
-      if (!context.mounted) return;
       await showUpdateSheet(
         context,
         check: () => request.checkForUpdate(channel),

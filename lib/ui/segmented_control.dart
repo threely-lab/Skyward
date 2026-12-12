@@ -1,7 +1,4 @@
-import 'dart:math' as math;
-
 import 'package:skyward/ui/context.dart';
-import 'package:skyward/ui/liquid_glass/liquid_glass.dart';
 import 'package:skyward/ui/shape.dart';
 import 'package:skyward/ui/surface.dart';
 import 'package:skyward/ui/typography.dart';
@@ -30,13 +27,9 @@ class SegmentedControl<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
-    final glass = LiquidGlassScope.of(context);
-    final selectedForeground = glass
-        ? colorScheme.primary
-        : colorScheme.onPrimary;
     final count = segments.length;
     final index = segments.indexWhere((segment) => segment.$1 == value);
-    final control = Container(
+    return Container(
       height: _height,
       padding: const EdgeInsets.all(_inset),
       decoration: ShapeDecoration(
@@ -46,27 +39,24 @@ class SegmentedControl<T> extends StatelessWidget {
       child: Stack(
         children: [
           if (index >= 0)
-            if (glass)
-              _GlassSelection(index: index, count: count)
-            else
-              AnimatedAlign(
-                duration: const Duration(milliseconds: 250),
-                curve: Curves.easeOutCubic,
-                alignment: AlignmentDirectional(
-                  count == 1 ? 0 : index * 2 / (count - 1) - 1,
-                  0,
-                ),
-                child: FractionallySizedBox(
-                  widthFactor: 1 / count,
-                  heightFactor: 1,
-                  child: DecoratedBox(
-                    decoration: ShapeDecoration(
-                      color: colorScheme.primary,
-                      shape: AppShape.full,
-                    ),
+            AnimatedAlign(
+              duration: const Duration(milliseconds: 250),
+              curve: Curves.easeOutCubic,
+              alignment: AlignmentDirectional(
+                count == 1 ? 0 : index * 2 / (count - 1) - 1,
+                0,
+              ),
+              child: FractionallySizedBox(
+                widthFactor: 1 / count,
+                heightFactor: 1,
+                child: DecoratedBox(
+                  decoration: ShapeDecoration(
+                    color: colorScheme.primary,
+                    shape: AppShape.full,
                   ),
                 ),
               ),
+            ),
           Row(
             children: [
               for (final (option, label) in segments)
@@ -100,7 +90,7 @@ class SegmentedControl<T> extends StatelessWidget {
                                   .of(context, emphasized: option == value)
                                   .copyWith(
                                     color: option == value
-                                        ? selectedForeground
+                                        ? colorScheme.onPrimary
                                         : colorScheme.onSurfaceVariant,
                                   ),
                               child: Column(
@@ -119,9 +109,8 @@ class SegmentedControl<T> extends StatelessWidget {
                                       style: TextStyle(
                                         fontSize: 10,
                                         color: option == value
-                                            ? selectedForeground.withValues(
-                                                alpha: 0.75,
-                                              )
+                                            ? colorScheme.onPrimary
+                                                  .withValues(alpha: 0.75)
                                             : colorScheme.onSurfaceVariant
                                                   .withValues(alpha: 0.8),
                                       ),
@@ -139,57 +128,6 @@ class SegmentedControl<T> extends StatelessWidget {
           ),
         ],
       ),
-    );
-    return control;
-  }
-}
-
-class _GlassSelection extends StatelessWidget {
-  const _GlassSelection({required this.index, required this.count});
-
-  final int index;
-  final int count;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = context.colorScheme;
-    return TweenAnimationBuilder<double>(
-      tween: Tween(end: index.toDouble()),
-      duration: context.motionDuration(const Duration(milliseconds: 250)),
-      curve: Curves.easeOutCubic,
-      builder: (context, position, _) {
-        final distance = (position - index).abs();
-        final progress = distance / math.max(1, count - 1);
-        final lift = math.sin(progress * math.pi);
-        return Align(
-          alignment: AlignmentDirectional(
-            count == 1 ? 0 : position * 2 / (count - 1) - 1,
-            0,
-          ),
-          child: FractionallySizedBox(
-            widthFactor: 1 / count,
-            heightFactor: 1,
-            child: Transform.scale(
-              scale: 1 + 0.09 * lift,
-              child: LiquidGlass(
-                style: LiquidGlassStyle.lens(
-                  colorScheme,
-                ).copyWith(light: 0.35 + 0.65 * lift),
-                pressed: lift > 0,
-                touchLight: false,
-                child: DecoratedBox(
-                  decoration: ShapeDecoration(
-                    color: colorScheme.onSurface.withValues(
-                      alpha: 0.05 * (1 - lift),
-                    ),
-                    shape: AppShape.full,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        );
-      },
     );
   }
 }

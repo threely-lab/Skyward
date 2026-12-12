@@ -172,6 +172,12 @@ class CommonAction extends _$CommonAction {
   bool _ongoingUpdateDownload = false;
   CancelToken? _updateCancelToken;
 
+  bool _isZh() {
+    final context = globalState.navigatorKey.currentContext;
+    return context != null &&
+        Localizations.maybeLocaleOf(context)?.languageCode == 'zh';
+  }
+
   /// One-shot query for the Wi-Fi gate. A VPN can be reported alongside
   /// Wi-Fi, so membership is the test, not an exact list length.
   Future<bool> _isOnWifi() async {
@@ -190,33 +196,38 @@ class CommonAction extends _$CommonAction {
     return null;
   }
 
-  Future<void> downloadUpdate(
+  /// Downloads the APK through the system download manager. Its completion
+  /// receiver verifies the hash and opens the system installer directly — no
+  /// private PackageInstaller session, no VPN guard, no FileProvider handoff.
+  /// The installer window is the reader's confirmation, and the system
+  /// notification stays as a fallback. Progress is polled from the manager.
+  Future<void> _downloadRelease(
     Map<String, dynamic> release, {
     bool wifiOnly = false,
     bool automatic = false,
   }) async {
     if (_ongoingUpdateDownload) return;
+    final downloader = systemDownloader;
+    if (downloader == null) {
+      // Desktop keeps its own two-step replacement flow.
+      await _downloadDesktopUpdate(release, automatic: automatic);
+      return;
+    }
+    final abi = await downloader.supportedAbi();
+    final asset = abi == null ? null : _apkAssetOf(release, abi);
+    if (asset == null) {
+      await _openReleasePage(release);
+      return;
+    }
+    if (wifiOnly && !await _isOnWifi()) {
+      commonPrint.log('Skipping automatic update download on mobile data');
+      return;
+    }
+    final sha256 = asset.sha256 ?? await _sha256FromSums(release, asset.name);
     _ongoingUpdateDownload = true;
-    ref.read(updateDownloadStateProvider.notifier).start(release);
-    ref.read(updateDownloadProgressProvider.notifier).set(null);
-    ref.read(loadingProvider(LoadingTag.updateDownload).notifier).start();
+    ref.read(updateDownloadProgressProvider.notifier).set(0);
     try {
-      final downloader = systemDownloader;
-      if (downloader == null) {
-        await _downloadDesktopUpdate(release, automatic: automatic);
-        return;
-      }
-      final abi = await downloader.supportedAbi();
-      final asset = abi == null ? null : _apkAssetOf(release, abi);
-      if (asset == null) {
-        await _openReleasePage(release);
-        return;
-      }
-      if (wifiOnly && !await _isOnWifi()) {
-        commonPrint.log('Skipping automatic update download on mobile data');
-        return;
-      }
-      final sha256 = asset.sha256 ?? await _sha256FromSums(release, asset.name);
+      ref.read(loadingProvider(LoadingTag.updateDownload).notifier).start();
       final id = await downloader.download(
         url: asset.url,
         fileName: asset.name,
@@ -236,26 +247,7 @@ class CommonAction extends _$CommonAction {
       // The download-complete receiver normally opens the installer already;
       // this call is a no-op then, and the fallback when it did not run.
       await downloader.install(id);
-      final completed = await downloader.status(id);
-      if (completed?.isSuccessful != true) {
-        throw StateError('download unavailable: ${asset.name}');
-      }
-      ref
-          .read(preparedUpdateStateProvider.notifier)
-          .set(
-            PreparedUpdate(
-              tag: release['tag_name'] as String? ?? '',
-              path: '',
-              sha256: sha256,
-              version: releaseVersionOf(
-                release['tag_name'] as String? ?? '',
-                release['name'] as String?,
-              ),
-              installData: id,
-            ),
-          );
     } catch (error) {
-      ref.read(updateDownloadStateProvider.notifier).fail(error);
       commonPrint.log(
         'download release failed: ${compactError(error)}',
         logLevel: LogLevel.warning,
@@ -302,18 +294,14 @@ class CommonAction extends _$CommonAction {
   Future<void> installUpdate() async {
     final ready = ref.read(preparedUpdateStateProvider);
     if (ready == null) return;
+    ref.read(preparedUpdateStateProvider.notifier).set(null);
     if (system.isAndroid) {
       try {
-        final downloadId = ready.installData;
-        if (downloadId is int) {
-          await systemDownloader?.install(downloadId, reopen: true);
-        } else {
-          await app?.installApk(
-            ready.path,
-            expectedVersion: ready.version ?? '',
-            expectedSha256: ready.sha256 ?? '',
-          );
-        }
+        await app?.installApk(
+          ready.path,
+          expectedVersion: ready.version ?? '',
+          expectedSha256: ready.sha256 ?? '',
+        );
       } on Object catch (error) {
         commonPrint.log(
           'install update failed: ${compactError(error)}',
@@ -332,7 +320,6 @@ class CommonAction extends _$CommonAction {
       // it, and clearAppData removes it on a data reset.
       return;
     }
-    ref.read(preparedUpdateStateProvider.notifier).set(null);
     final updater = ready.installData;
     if (updater is DesktopUpdater) {
       final logPath = join(
@@ -395,35 +382,55 @@ class CommonAction extends _$CommonAction {
       );
       return;
     }
+    _ongoingUpdateDownload = true;
     final cancelToken = CancelToken();
     _updateCancelToken = cancelToken;
-    final directory = Directory(join(await appPath.homeDirPath, 'app-updates'));
-    await directory.create(recursive: true);
-    final target = File(join(directory.path, asset.name));
-    final error = await request.downloadUpdateFile(
-      Uri.parse(asset.url),
-      target.path,
-      cancelToken: cancelToken,
-      onProgress: (received, total) => ref
-          .read(updateDownloadProgressProvider.notifier)
-          .set(total > 0 ? (received / total).clamp(0, 1).toDouble() : null),
-      expectedSha256: asset.sha256!,
-      expectedSize: asset.size,
-    );
-    if (error == '') return;
-    if (error != null) throw StateError(error);
-    ref
-        .read(preparedUpdateStateProvider.notifier)
-        .set(
-          PreparedUpdate(
-            tag: tag ?? '',
-            path: target.path,
-            sha256: asset.sha256,
-            installData: updater,
-          ),
-        );
-    _notifyUpdateReady();
+    try {
+      final directory = Directory(
+        join(await appPath.homeDirPath, 'app-updates'),
+      );
+      await directory.create(recursive: true);
+      final target = File(join(directory.path, asset.name));
+      ref.read(loadingProvider(LoadingTag.updateDownload).notifier).start();
+      final error = await request.downloadUpdateFile(
+        Uri.parse(asset.url),
+        target.path,
+        cancelToken: cancelToken,
+        onProgress: (received, total) {},
+        expectedSha256: asset.sha256!,
+        expectedSize: asset.size,
+      );
+      if (error == '') return;
+      if (error != null) throw StateError(error);
+      ref
+          .read(preparedUpdateStateProvider.notifier)
+          .set(
+            PreparedUpdate(
+              tag: tag ?? '',
+              path: target.path,
+              sha256: asset.sha256,
+              installData: updater,
+            ),
+          );
+      _notifyUpdateReady();
+    } catch (error) {
+      commonPrint.log(
+        'desktop update failed: ${compactError(error)}',
+        logLevel: LogLevel.warning,
+      );
+      dialogs.showNotifier(error.toString(), level: MessageLevel.error);
+    } finally {
+      _ongoingUpdateDownload = false;
+      _updateCancelToken = null;
+      ref.read(updateDownloadProgressProvider.notifier).set(null);
+      unawaited(
+        ref.read(loadingProvider(LoadingTag.updateDownload).notifier).stop(),
+      );
+    }
   }
+
+  /// Whether an update package is on its way right now.
+  bool get isDownloadingUpdate => _ongoingUpdateDownload;
 
   ({String url, String name, String? sha256})? _apkAssetOf(
     Map<String, dynamic> release,
@@ -521,7 +528,7 @@ class CommonAction extends _$CommonAction {
       // The popup is the announcement; auto-install and pre-download decide
       // what happens after it is confirmed, not whether it appears.
       final context = await _readyNavigatorContext();
-      if (context == null || !context.mounted) {
+      if (context == null) {
         return;
       }
       // Two buttons only, in this order: Cancel, then Update. The old
@@ -542,7 +549,7 @@ class CommonAction extends _$CommonAction {
       );
       if (res == true) {
         unawaited(
-          downloadUpdate(data, wifiOnly: preloadWifi, automatic: autoInstall),
+          _downloadRelease(data, wifiOnly: preloadWifi, automatic: autoInstall),
         );
       }
     } else if (isUser && !silent) {

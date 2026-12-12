@@ -1,12 +1,14 @@
 import 'package:skyward/ui/context.dart';
 import 'package:skyward/ui/inherited.dart';
+import 'package:skyward/ui/liquid_glass.dart';
 import 'package:skyward/ui/navigation_dock.dart';
 import 'package:skyward/ui/shape.dart';
 import 'package:skyward/ui/surface.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Floats [bar] over the foot of [body] as a sheet's docked search floats,
-/// in the dock's fill and shadow, and lets [body] scroll clear of it.
+/// in the dock's fill and shadow or its glass, and lets [body] scroll clear
+/// of it.
 class FloatingFootBar extends StatelessWidget {
   const FloatingFootBar({super.key, required this.bar, required this.body});
 
@@ -45,14 +47,20 @@ class FloatingFootBar extends StatelessWidget {
               _margin,
               _margin + context.bottomInset,
             ),
-            child: DecoratedBox(
-              decoration: ShapeDecoration(
-                color: level.colorOf(colorScheme),
-                shape: AppShape.full,
-                shadows: dockShadows(colorScheme),
-              ),
-              child: content,
-            ),
+            child: LiquidGlassScope.of(context)
+                ? LiquidGlass(
+                    style: LiquidGlassStyle.pill(colorScheme),
+                    shadows: dockGlassShadows(colorScheme),
+                    child: content,
+                  )
+                : DecoratedBox(
+                    decoration: ShapeDecoration(
+                      color: level.colorOf(colorScheme),
+                      shape: AppShape.full,
+                      shadows: dockShadows(colorScheme),
+                    ),
+                    child: content,
+                  ),
           ),
         ),
       ],

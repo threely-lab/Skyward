@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-repo="${SITE_REPOSITORY:-threely-lab/Skyward}"
+repo="${SITE_REPOSITORY:-aqiyoung/Skyward}"
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 out="${1:-$root/build/site}"
 
@@ -55,84 +55,51 @@ json_get() {
   fi
 }
 
-# Fetch the release list once into a file and read everything from disk. The
-# response is ~2 MB, so streaming it through a pipe can truncate it. One list
-# feeds the stable release, the Rust-core card and the per-platform fallback.
-releases_list="$out/.releases.json"
-if command -v gh >/dev/null 2>&1; then
-  gh api "repos/$repo/releases?per_page=100" >"$releases_list" 2>/dev/null || curl -fsSL --max-time 60 "${auth[@]}" "$api/releases?per_page=100" -o "$releases_list" 2>/dev/null
-else
-  curl -fsSL --max-time 60 "${auth[@]}" "$api/releases?per_page=100" -o "$releases_list" 2>/dev/null
-fi
-
-# Pick the newest STABLE (Go-core) release. GitHub's /releases/latest is by
-# publish time, so a freshly published -rust build can outrank the stable one;
-# filter the channel tags out explicitly instead of trusting /latest.
 stars="$(gh api "repos/$repo" --jq '.stargazers_count' 2>/dev/null || json_get '' 'stargazers_count')"
-stable="$(node -e '
-  try {
-    const list = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
-    const isStable = (r) => !r.prerelease &&
-      !/-rust$/.test(r.tag_name) &&
-      !/^(preview-|dev-|rust-test-)/.test(r.tag_name) &&
-      !/-test[.\d]*$/.test(r.tag_name);
-    const r = (Array.isArray(list) ? list : []).filter(isStable)
-      .sort((a, b) => new Date(b.published_at) - new Date(a.published_at))[0];
-    if (!r) { console.log(""); process.exit(0); }
-    console.log(JSON.stringify({
-      tag: r.tag_name,
-      publishedAt: r.published_at,
-      prerelease: false,
-      assets: (r.assets || []).map((a) => ({
-        name: a.name, size: a.size,
-        browser_download_url: a.browser_download_url || a.url,
-      })),
-    }));
-  } catch { console.log(""); }
-' "$releases_list")"
-if [[ -n "$stable" ]]; then
+assets="$(json_get '/releases/latest' 'assets')"
+latest_tag="$(gh api "repos/$repo/releases/latest" --jq '.tag_name' 2>/dev/null || json_get '/releases/latest' 'tag_name')"
+published="$(json_get '/releases/latest' 'published_at')"
+if [[ -n "$latest_tag" && -n "$assets" ]] &&
   release="$(node -e '
-    const [stars, stable] = process.argv.slice(1);
-    const r = JSON.parse(stable);
-    console.log(JSON.stringify({ tag: r.tag, publishedAt: r.publishedAt, stars: Number(stars) || null, prerelease: false, assets: r.assets }));
-  ' "$stars" "$stable" 2>/dev/null)"
+    const [tag, publishedAt, stars, assets] = process.argv.slice(1);
+    console.log(JSON.stringify({ tag, publishedAt, stars: Number(stars) || null, assets: JSON.parse(assets) }));
+  ' "$latest_tag" "$published" "$stars" "$assets" 2>/dev/null)"; then
   printf '%s\n' "$release" >"$out/release.json"
-  tag="$(node -e 'console.log(JSON.parse(process.argv[1]).tag)' "$stable")"
+  tag="$latest_tag"
 else
-  echo "warning: no stable release metadata from $repo; the page falls back to CHANGELOG.md" >&2
+  echo "warning: no release metadata from $repo; the page falls back to CHANGELOG.md" >&2
   tag=""
 fi
 
 # The Rust-core build ships as a separate `-rust` tagged release. Pull the
 # newest one into its own file so the download page can offer it side by side
-# with the stable Go-core build. Reuse the list fetched above.
-if [[ -s "$releases_list" ]]; then
+# with the stable Go-core build. Reuse the releases list below: both this and
+# the changelog need it, so fetch once into a file (the response is ~2 MB and
+# streaming it through a pipe can truncate) and read it from disk.
+rust_list="$out/.releases.json"
+if command -v gh >/dev/null 2>&1; then
+  gh api "repos/$repo/releases?per_page=100" >"$rust_list" 2>/dev/null || curl -fsS --max-time 60 "${auth[@]}" "$api/releases?per_page=100" -o "$rust_list" 2>/dev/null
+else
+  curl -fsS --max-time 60 "${auth[@]}" "$api/releases?per_page=100" -o "$rust_list" 2>/dev/null
+fi
+if [[ -s "$rust_list" ]]; then
   rust_release="$(node -e '
     try {
       const list = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
-      const all = Array.isArray(list) ? list : [];
-      // Two channels: the Rust core on Android (`-rust`) and on Windows
-      // (`-rust-windows.N`). Keep the newest non-prerelease of each so the
-      // card can offer both platforms without trusting /releases/latest.
-      const pick = (re) => all.filter((r) => re.test(r.tag_name) && !r.prerelease)
-        .sort((a, b) => new Date(b.published_at) - new Date(a.published_at))[0];
-      const pack = (r) => r ? {
-        tag: r.tag_name,
-        name: r.name,
-        publishedAt: r.published_at,
-        url: r.html_url,
-        prerelease: Boolean(r.prerelease),
-        assets: (r.assets || [])
-          .filter((a) => /\.(apk|exe|zip|dmg|deb|rpm|appimage)$/i.test(a.name))
-          .map((a) => ({
-            name: a.name, size: a.size, url: a.browser_download_url || a.url,
-          })),
-      } : null;
-      const out = { android: pack(pick(/-rust$/)), windows: pack(pick(/-rust-windows(?:\.\d+)?$/)) };
-      if (!out.android && !out.windows) { console.log(""); process.exit(0); }
-      console.log(JSON.stringify(out));
+      const rust = (Array.isArray(list) ? list : []).find((r) => /-rust$/.test(r.tag_name));
+      if (!rust) { console.log(""); process.exit(0); }
+      console.log(JSON.stringify({
+        tag: rust.tag_name,
+        name: rust.name,
+        publishedAt: rust.published_at,
+        url: rust.html_url,
+        prerelease: Boolean(rust.prerelease),
+        assets: (rust.assets || []).map((a) => ({
+          name: a.name, size: a.size, url: a.browser_download_url || a.url,
+        })),
+      }));
     } catch { console.log(""); }
-  ' "$releases_list")"
+  ' "$rust_list")"
   if [[ -n "$rust_release" ]]; then
     printf '%s\n' "$rust_release" >"$out/rust-release.json"
   else
@@ -173,7 +140,7 @@ if [[ -s "$releases_list" ]]; then
       }
       console.log(JSON.stringify(result));
     } catch { console.log("{}"); }
-  ' "$releases_list")"
+  ' "$rust_list")"
   printf '%s\n' "$platform_releases" >"$out/platform-releases.json"
 else
   echo "warning: releases unreachable; page omits the Rust-core card" >&2
@@ -183,13 +150,13 @@ fi
 # The changelog is built from this repository's own releases, so the timeline
 # carries our version numbers and our notes rather than the pre-fork history in
 # the checked-in CHANGELOG.md. If the API cannot be read, that file stands in.
-if [[ -s "$releases_list" ]]; then
-  SITE_REPOSITORY="$repo" node "$root/tool/site_changelog.mjs" <"$releases_list" >"$out/CHANGELOG.md"
+if [[ -s "$rust_list" ]]; then
+  SITE_REPOSITORY="$repo" node "$root/tool/site_changelog.mjs" <"$rust_list" >"$out/CHANGELOG.md"
 else
   echo "warning: releases unreachable; using the checked-in CHANGELOG.md" >&2
   cp "$root/CHANGELOG.md" "$out/CHANGELOG.md"
 fi
-rm -f "$releases_list"
+rm -f "$rust_list"
 
 # Every data-i18n key and every t() call must resolve in both languages; a typo
 # otherwise renders as the bare key on the page.
@@ -200,6 +167,6 @@ node "$root/tool/check_i18n.cjs"
 if [[ -z "${SITE_URL:-}" && -n "${VERCEL_URL:-}" ]]; then
   SITE_URL="https://$VERCEL_URL"
 fi
-node "$root/tool/render_site.mjs" "$out" "${SITE_URL:-https://threely-lab.github.io/Skyward}"
+node "$root/tool/render_site.mjs" "$out" "${SITE_URL:-https://aqiyoung.github.io/Skyward}"
 
 echo "site assembled in $out"

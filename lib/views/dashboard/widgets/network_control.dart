@@ -106,7 +106,7 @@ class _StatusTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final shape = AppShape.all(DashboardCorner.block);
-    final tile = Container(
+    return Container(
       decoration: ShapeDecoration(
         color: DashboardColors.of(context).tone,
         shape: shape,
@@ -140,7 +140,6 @@ class _StatusTile extends StatelessWidget {
         ),
       ),
     );
-    return tile;
   }
 }
 

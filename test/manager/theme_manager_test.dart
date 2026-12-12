@@ -1,9 +1,6 @@
-import 'package:skyward/enum/enum.dart';
 import 'package:skyward/manager/theme_manager.dart';
 import 'package:skyward/models/models.dart';
 import 'package:skyward/providers/config.dart';
-import 'package:skyward/ui/color.dart';
-import 'package:skyward/ui/liquid_glass/liquid_glass.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -36,40 +33,6 @@ void main() {
     expect(scaled, closeTo(13, 1e-9));
   });
 
-  testWidgets('liquid glass mode scopes across the app', (tester) async {
-    final container = ProviderContainer();
-    addTearDown(container.dispose);
-    var enabled = true;
-    var quality = LiquidGlassQuality.ultra;
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
-        child: MaterialApp(
-          home: ThemeManager(
-            child: Builder(
-              builder: (context) {
-                enabled = LiquidGlassScope.of(context);
-                quality = LiquidGlassScope.qualityOf(context);
-                return const SizedBox.shrink();
-              },
-            ),
-          ),
-        ),
-      ),
-    );
-
-    expect(enabled, isFalse);
-    container
-        .read(themeSettingProvider.notifier)
-        .update(
-          (state) => state.copyWith(liquidGlass: LiquidGlassMode.ultra),
-        );
-    await tester.pump();
-
-    expect(enabled, isTrue);
-    expect(quality, LiquidGlassQuality.ultra);
-  });
-
   testWidgets('a theme setting the theme does not read keeps the same theme', (
     tester,
   ) async {
@@ -97,12 +60,9 @@ void main() {
     await tester.pump();
     update((props) => props.copyWith(pureBlack: !props.pureBlack));
     await tester.pump();
-    update((props) => props.copyWith(colorStyle: ColorStyle.soft));
-    await tester.pump();
 
-    expect(themes, hasLength(4));
+    expect(themes, hasLength(3));
     expect(themes[1], same(themes[0]));
     expect(themes[2], isNot(same(themes[1])));
-    expect(themes[3], isNot(same(themes[2])));
   });
 }

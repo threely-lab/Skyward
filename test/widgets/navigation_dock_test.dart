@@ -300,9 +300,8 @@ void main() {
     (LiquidGlassQuality.standard, 2),
     (LiquidGlassQuality.ultra, 3),
   ]) {
-    testWidgets('on ${quality.name} glass only a lifted lens is glass', (
-      tester,
-    ) async {
+    testWidgets('on ${quality.name} glass the dock and a lifted lens are panes '
+        'of glass', (tester) async {
       tester.view.physicalSize = _mobileSize;
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
@@ -334,33 +333,18 @@ void main() {
       );
       await tester.pumpAndSettle();
       final glass = find.byType(LiquidGlass);
-      expect(glass, findsNothing);
-      final colorScheme = Theme.of(
-        tester.element(find.byType(FloatingNavigationBar)),
-      ).colorScheme;
-      final dockSurface = tester.widget<Material>(
-        find
-            .descendant(
-              of: find.byType(FloatingNavigationBar),
-              matching: find.byType(Material),
-            )
-            .first,
-      );
-      expect(
-        dockSurface.color,
-        SurfaceLevel.floatingOf(colorScheme).colorOf(colorScheme),
-      );
+      expect(glass, findsOneWidget);
 
       // The lensed copy stands over the lens and takes no presses.
       final gesture = await tester.startGesture(
         tester.getCenter(find.text('b').first),
       );
       await tester.pumpAndSettle();
-      expect(glass, findsNWidgets(lifted - 1));
+      expect(glass, findsNWidgets(lifted));
 
       await gesture.up();
       await tester.pumpAndSettle();
-      expect(glass, findsNothing);
+      expect(glass, findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }
@@ -774,41 +758,47 @@ void main() {
     },
   );
 
-  testWidgets('without glass a tab switch never tints a neighbour', (
-    tester,
-  ) async {
-    // Glass off draws one copy of each destination (LensPart.both). The
-    // lens used to tint, clip and magnify whichever neighbour its edges
-    // swept past on the way to the new tab, so both sides flashed once.
-    // The selected accent is now a steady property of the item itself.
-    final container = await _pumpHome(tester);
-    final bar = find.byType(FloatingNavigationBar);
-    final glyphs = find.descendant(of: bar, matching: find.byType(GlyphIcon));
-    expect(glyphs, findsNWidgets(3));
-    Color colorAt(int index) =>
-        tester.widget<GlyphIcon>(glyphs.at(index)).color!;
-
-    final idle = colorAt(1);
-    expect(colorAt(2), idle, reason: 'unselected destinations share a colour');
-    expect(
-      colorAt(0),
-      isNot(idle),
-      reason: 'the selected destination wears the accent outright',
-    );
-
-    container.read(currentPageLabelProvider.notifier).toPage(PageLabel.tools);
-    for (var frame = 0; frame < 40; frame++) {
-      await tester.pump(const Duration(milliseconds: 16));
-      expect(
-        colorAt(1),
-        idle,
-        reason: 'neighbour was tinted on frame $frame of the switch',
+  testWidgets(
+    'without glass a tab switch never tints a neighbour',
+    (tester) async {
+      // Glass off draws one copy of each destination (LensPart.both). The
+      // lens used to tint, clip and magnify whichever neighbour its edges
+      // swept past on the way to the new tab, so both sides flashed once.
+      // The selected accent is now a steady property of the item itself.
+      final container = await _pumpHome(tester);
+      final bar = find.byType(FloatingNavigationBar);
+      final glyphs = find.descendant(
+        of: bar,
+        matching: find.byType(GlyphIcon),
       );
-    }
-    await tester.pumpAndSettle();
+      expect(glyphs, findsNWidgets(3));
+      Color colorAt(int index) =>
+          tester.widget<GlyphIcon>(glyphs.at(index)).color!;
 
-    expect(colorAt(2), isNot(idle), reason: 'tools is now selected');
-    expect(colorAt(0), idle, reason: 'dashboard is no longer selected');
-    expect(tester.takeException(), isNull);
-  });
+      final idle = colorAt(1);
+      expect(colorAt(2), idle, reason: 'unselected destinations share a colour');
+      expect(
+        colorAt(0),
+        isNot(idle),
+        reason: 'the selected destination wears the accent outright',
+      );
+
+      container
+          .read(currentPageLabelProvider.notifier)
+          .toPage(PageLabel.tools);
+      for (var frame = 0; frame < 40; frame++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(
+          colorAt(1),
+          idle,
+          reason: 'neighbour was tinted on frame $frame of the switch',
+        );
+      }
+      await tester.pumpAndSettle();
+
+      expect(colorAt(2), isNot(idle), reason: 'tools is now selected');
+      expect(colorAt(0), idle, reason: 'dashboard is no longer selected');
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

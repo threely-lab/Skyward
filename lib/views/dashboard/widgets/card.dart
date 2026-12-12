@@ -59,9 +59,13 @@ class DashboardCard extends StatelessWidget {
     return Semantics(
       container: true,
       label: semanticLabel,
-      child: _CardSurface(
-        shape: shape,
+      child: Container(
         clipBehavior: clipBehavior,
+        decoration: ShapeDecoration(
+          color: DashboardColors.of(context).card,
+          shape: shape,
+          shadows: DashboardShadows.e1(context),
+        ),
         child: Material(
           type: MaterialType.transparency,
           child: onTap == null
@@ -76,31 +80,6 @@ class DashboardCard extends StatelessWidget {
                 ),
         ),
       ),
-    );
-  }
-}
-
-class _CardSurface extends StatelessWidget {
-  const _CardSurface({
-    required this.shape,
-    required this.clipBehavior,
-    required this.child,
-  });
-
-  final RoundedSuperellipseBorder shape;
-  final Clip clipBehavior;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      clipBehavior: clipBehavior,
-      decoration: ShapeDecoration(
-        color: DashboardColors.of(context).card,
-        shape: shape,
-        shadows: DashboardShadows.e1(context),
-      ),
-      child: child,
     );
   }
 }
@@ -377,7 +356,10 @@ class _RenderRaisedRow extends RenderFlex {
 
 /// Connected buttons: the ends round off the group, the inner corners stay
 /// tight, and the selected one turns into a full pill. Each one swells under
-/// a press.
+/// a press. Clash-style selection is a light gray fill with blue text, not a
+/// solid blue fill: blue is reserved for the selection itself, so the button
+/// reads as chosen without painting the whole row blue. Dark mode keeps a
+/// container fill, which a gray fill cannot carry there.
 class DashboardConnectedButton extends StatelessWidget {
   const DashboardConnectedButton({
     super.key,

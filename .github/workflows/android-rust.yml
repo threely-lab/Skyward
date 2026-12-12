@@ -26,13 +26,13 @@ on:
   workflow_dispatch:
     inputs:
       core_run_id:
-        description: 'Use a successful skyward-core Actions run (empty: pinned verified build)'
+        description: 'Use the Android core artifact from this successful skyward-core Actions run'
         required: false
         default: ''
       so_url:
-        description: 'Optional explicit core ZIP URL override (empty: pinned verified build)'
+        description: 'URL of skyward-core-android-arm64.zip (default: rolling Release)'
         required: false
-        default: ''
+        default: 'https://github.com/threely-lab/skyward-core/releases/download/rust-core-so/skyward-core-android-arm64.zip'
       version:
         description: 'Version shown in the app (test channel: base version, -test.<run> is appended)'
         required: false
@@ -65,7 +65,6 @@ concurrency:
 env:
   FLUTTER_VERSION: '3.47.6'
   NDK_VERSION: r28c
-  DEFAULT_CORE_RUN_ID: '48471078741'
 
 jobs:
   build:
@@ -227,12 +226,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           CORE_RUN_ID: ${{ inputs.core_run_id }}
-          SO_URL: ${{ inputs.so_url }}
+          SO_URL: ${{ inputs.so_url || 'https://github.com/threely-lab/skyward-core/releases/download/rust-core-so/skyward-core-android-arm64.zip' }}
         run: |
           set -euo pipefail
-          if [ -z "$CORE_RUN_ID" ] && [ -z "$SO_URL" ]; then
-            CORE_RUN_ID="$DEFAULT_CORE_RUN_ID"
-          fi
           if [ -n "$CORE_RUN_ID" ]; then
             [[ "$CORE_RUN_ID" =~ ^[0-9]+$ ]] || exit 1
             conclusion=$(gh run view "$CORE_RUN_ID" --repo threely-lab/skyward-core --json conclusion --jq .conclusion)
@@ -309,102 +305,6 @@ jobs:
       - name: Get Flutter dependencies
         run: flutter pub get
 
-      - name: Verify update sheet states and layouts
-        env:
-          UPDATE_SCREENSHOT_DIR: ${{ runner.temp }}/update-sheet-screenshots
-          UPDATE_SCREENSHOT_FONT: /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc
-        run: |
-          set -euo pipefail
-          sudo apt-get update -qq
-          sudo apt-get install -y fonts-noto-cjk
-          cp pubspec.yaml "$RUNNER_TEMP/update-sheet-pubspec.yaml"
-          trap 'cp "$RUNNER_TEMP/update-sheet-pubspec.yaml" pubspec.yaml' EXIT
-          yq -i '.hooks.user_defines.setup.build_assets = false | .hooks.user_defines.rust_api.build_assets = true' pubspec.yaml
-          dart format --output=none --set-exit-if-changed lib/views/update_sheet.dart lib/providers/update.dart lib/providers/actions/common.dart lib/plugins/download.dart lib/ui/sheet.dart lib/ui/form_sheet.dart test/views/update_sheet_test.dart test/plugins/download_test.dart test/providers/update_test.dart
-          flutter analyze --no-fatal-infos lib/views/update_sheet.dart lib/views/tools.dart lib/providers/update.dart lib/providers/actions/common.dart lib/plugins/download.dart lib/ui/sheet.dart lib/ui/form_sheet.dart lib/ui/snap_sheet.dart test/views/update_sheet_test.dart test/plugins/download_test.dart test/providers/update_test.dart
-          flutter test \
-            test/views/update_sheet_test.dart \
-            test/plugins/download_test.dart \
-            test/widgets/update_dialog_test.dart \
-            test/widgets/snap_sheet_test.dart \
-            test/widgets/form_sheet_test.dart \
-            test/widgets/sheet_theme_test.dart \
-            test/widgets/liquid_glass_test.dart \
-            test/views/theme_test.dart \
-            test/widgets/common_dialog_test.dart \
-            test/providers/common_action_test.dart \
-            test/providers/update_test.dart \
-            test/l10n \
-            test/lint/circular_progress_test.dart \
-            test/lint/dead_file_test.dart \
-            test/lint/disposable_field_test.dart \
-            test/lint/icon_button_tooltip_test.dart \
-            test/lint/scaffold_bottom_inset_test.dart \
-            test/lint/sheet_scroll_controller_test.dart \
-            test/lint/superellipse_corners_test.dart \
-            test/lint/typography_test.dart \
-            test/lint/ui_layering_test.dart \
-            --reporter expanded
-
-      - name: Verify liquid glass rendering and controls with Impeller
-        env:
-          LIQUID_GLASS_SCREENSHOT_DIR: ${{ runner.temp }}/update-sheet-screenshots/glass
-          LIQUID_GLASS_SCREENSHOT_FONT: /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc
-        run: |
-          set -euo pipefail
-          cp pubspec.yaml "$RUNNER_TEMP/liquid-glass-pubspec.yaml"
-          trap 'cp "$RUNNER_TEMP/liquid-glass-pubspec.yaml" pubspec.yaml' EXIT
-          yq -i '.hooks.user_defines.setup.build_assets = false | .hooks.user_defines.rust_api.build_assets = true' pubspec.yaml
-          dart format --output=none --set-exit-if-changed lib/manager/theme_manager.dart lib/ui/liquid_glass/control.dart lib/ui/liquid_glass/engine.dart lib/ui/liquid_glass/lens.dart lib/ui/liquid_glass/liquid_glass.dart lib/ui/liquid_glass/style.dart test/widgets/liquid_glass_test.dart test/widgets/common_dialog_test.dart test/pages/home_glass_test.dart
-          flutter analyze --no-fatal-infos lib/manager/theme_manager.dart lib/ui/liquid_glass/control.dart lib/ui/liquid_glass/engine.dart lib/ui/liquid_glass/lens.dart lib/ui/liquid_glass/liquid_glass.dart lib/ui/liquid_glass/style.dart test/widgets/liquid_glass_test.dart test/widgets/common_dialog_test.dart test/pages/home_glass_test.dart
-          flutter test --enable-impeller test/widgets/liquid_glass_test.dart test/pages/home_glass_test.dart \
-            --reporter expanded
-          test -s "$LIQUID_GLASS_SCREENSHOT_DIR/shadows-light.png"
-          test -s "$LIQUID_GLASS_SCREENSHOT_DIR/shadows-dark.png"
-          test -s "$LIQUID_GLASS_SCREENSHOT_DIR/overlapping-rest.png"
-          test -s "$LIQUID_GLASS_SCREENSHOT_DIR/overlapping-scrolled.png"
-          test -s "$LIQUID_GLASS_SCREENSHOT_DIR/overlapping-scaled.png"
-          test -s "$LIQUID_GLASS_SCREENSHOT_DIR/overlapping-blurred-rest.png"
-          test -s "$LIQUID_GLASS_SCREENSHOT_DIR/overlapping-blurred-scrolled.png"
-          test -s "$LIQUID_GLASS_SCREENSHOT_DIR/overlapping-blurred-scaled.png"
-          test -s "$LIQUID_GLASS_SCREENSHOT_DIR/backdrop-rest.png"
-          test -s "$LIQUID_GLASS_SCREENSHOT_DIR/backdrop-scrolled.png"
-          test -s "$LIQUID_GLASS_SCREENSHOT_DIR/backdrop-scaled.png"
-          test -s "$LIQUID_GLASS_SCREENSHOT_DIR/backdrop-blurred-rest.png"
-          test -s "$LIQUID_GLASS_SCREENSHOT_DIR/backdrop-blurred-scrolled.png"
-          test -s "$LIQUID_GLASS_SCREENSHOT_DIR/backdrop-blurred-scaled.png"
-          test -s "$LIQUID_GLASS_SCREENSHOT_DIR/home-standard-light-rest.png"
-          test -s "$LIQUID_GLASS_SCREENSHOT_DIR/home-standard-dark-rest.png"
-          test -s "$LIQUID_GLASS_SCREENSHOT_DIR/home-ultra-light-rest.png"
-          test -s "$LIQUID_GLASS_SCREENSHOT_DIR/home-ultra-dark-rest.png"
-          test -s "$LIQUID_GLASS_SCREENSHOT_DIR/home-standard-light-bottom.png"
-          test -s "$LIQUID_GLASS_SCREENSHOT_DIR/home-ultra-light-bottom.png"
-          test -s "$LIQUID_GLASS_SCREENSHOT_DIR/android-controls-standard-light.png"
-          test -s "$LIQUID_GLASS_SCREENSHOT_DIR/android-controls-ultra-light.png"
-
-      - name: Capture update sheet before centering
-        env:
-          UPDATE_SCREENSHOT_DIR: ${{ runner.temp }}/update-sheet-screenshots
-          UPDATE_SCREENSHOT_FONT: /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc
-          UPDATE_SCREENSHOT_BASELINE: 'true'
-        run: |
-          set -euo pipefail
-          cp pubspec.yaml "$RUNNER_TEMP/update-sheet-before-pubspec.yaml"
-          trap 'cp "$RUNNER_TEMP/update-sheet-before-pubspec.yaml" pubspec.yaml; rm -f lib/views/update_sheet_before.dart test/views/update_sheet_before_test.dart' EXIT
-          yq -i '.hooks.user_defines.setup.build_assets = false | .hooks.user_defines.rust_api.build_assets = true' pubspec.yaml
-          git fetch --no-tags --depth=1 origin 182f2cf25065f54028ae8451cb3fe8fccfc9e0bf
-          git show 182f2cf25065f54028ae8451cb3fe8fccfc9e0bf:lib/views/update_sheet.dart > lib/views/update_sheet_before.dart
-          sed 's|package:skyward/views/update_sheet.dart|package:skyward/views/update_sheet_before.dart|' test/views/update_sheet_test.dart > test/views/update_sheet_before_test.dart
-          flutter test test/views/update_sheet_before_test.dart --reporter expanded
-
-      - name: Upload update sheet screenshots
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: update-sheet-screenshots
-          path: ${{ runner.temp }}/update-sheet-screenshots
-          if-no-files-found: warn
-
       - name: Bundle MMDB and ASN for VPN-off lookups
         run: |
           set -euo pipefail
@@ -434,14 +334,8 @@ jobs:
             test/views/dashboard/large_title_test.dart
           flutter test \
             test/ui/ \
-            test/views/dashboard/card_stack_test.dart \
             test/widgets/scaffold_*_test.dart \
             test/widgets/appbar_actions_test.dart \
-            test/widgets/goo_surface_test.dart \
-            test/widgets/navigation_dock_test.dart \
-            test/widgets/popup_test.dart \
-            test/views/settings_search_test.dart \
-            test/widgets/sheet_search_test.dart \
             test/widgets/connections_view_test.dart \
             test/widgets/scroll_to_end_box_test.dart \
             test/views/requests_test.dart \

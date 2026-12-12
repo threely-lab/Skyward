@@ -3,8 +3,9 @@ import 'dart:math' as math;
 import 'package:skyward/ui/context.dart';
 import 'package:skyward/ui/haptic.dart';
 import 'package:skyward/ui/icons/icons.dart';
+import 'package:skyward/ui/liquid_glass.dart';
 import 'package:skyward/ui/navigation_dock.dart'
-    show NavigationDockDestination, dockShadows;
+    show NavigationDockDestination, dockGlassShadows, dockShadows;
 import 'package:skyward/ui/shape.dart';
 import 'package:skyward/ui/surface.dart';
 import 'package:material_ui/material_ui.dart';
@@ -20,6 +21,7 @@ const double _bottomMargin = 20;
 const double _collapsedSize = 50;
 const double _iconSize = 30;
 const double _chipSize = 66;
+const double _borderWidth = 1.6;
 
 /// How far a finger has to travel across the bar before it starts scrubbing
 /// the selection, so a tap that wobbles still counts as a tap.
@@ -132,7 +134,11 @@ class _CapsuleNavigationDockState extends State<CapsuleNavigationDock> {
       _bottomMargin * s,
       MediaQuery.paddingOf(context).bottom,
     );
+    final dark = colorScheme.brightness == Brightness.dark;
     final selected = widget.destinations[widget.selectedIndex];
+    final glass = LiquidGlassScope.of(context);
+    final ultra =
+        LiquidGlassScope.qualityOf(context) == LiquidGlassQuality.ultra;
 
     return Padding(
       padding: EdgeInsets.fromLTRB(
@@ -160,18 +166,21 @@ class _CapsuleNavigationDockState extends State<CapsuleNavigationDock> {
                 height: widget.collapsed ? ball : height,
                 decoration: ShapeDecoration(
                   shape: AppShape.full,
-                  shadows: dockShadows(colorScheme),
+                  // Glass draws its own depth through the pane; when it is off
+                  // the bar takes the same light lift as the other docks,
+                  // never a second heavy shadow on top of a backdrop blur.
+                  shadows: glass ? const [] : dockShadows(colorScheme),
                 ),
                 clipBehavior: Clip.antiAlias,
                 child: ClipRSuperellipse(
                   borderRadius: radius,
-                  child: DecoratedBox(
-                    decoration: ShapeDecoration(
-                      color: SurfaceLevel.floatingOf(
-                        colorScheme,
-                      ).colorOf(colorScheme),
-                      shape: AppShape.full,
-                    ),
+                  child: _CapsuleSurface(
+                    glass: glass,
+                    style: LiquidGlassStyle.pill(colorScheme),
+                    shadows: ultra ? dockGlassShadows(colorScheme) : const [],
+                    colorScheme: colorScheme,
+                    dark: dark,
+                    scale: s,
                     child: Stack(
                       fit: StackFit.expand,
                       children: [
@@ -198,6 +207,7 @@ class _CapsuleNavigationDockState extends State<CapsuleNavigationDock> {
                                         },
                                         scale: s,
                                         colorScheme: colorScheme,
+                                        glass: glass,
                                       ),
                                     ),
                                 ],
@@ -219,10 +229,48 @@ class _CapsuleNavigationDockState extends State<CapsuleNavigationDock> {
                                 scale: s * 0.8,
                                 colorScheme: colorScheme,
                                 showChip: false,
+                                glass: glass,
                               ),
                             ),
                           ),
                         ),
+                        if (!glass)
+                          IgnorePointer(
+                            child: DecoratedBox(
+                              decoration: ShapeDecoration(
+                                shape: AppShape.full,
+                                gradient: LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  colors: [
+                                    Colors.white.withValues(
+                                      alpha: dark ? 0.10 : 0.55,
+                                    ),
+                                    Colors.transparent,
+                                  ],
+                                  stops: const [0, 0.6],
+                                ),
+                              ),
+                            ),
+                          ),
+                        if (!glass)
+                          IgnorePointer(
+                            child: DecoratedBox(
+                              decoration: ShapeDecoration(
+                                shape: AppShape.full,
+                                gradient: LinearGradient(
+                                  colors: [
+                                    colorScheme.primary.withValues(alpha: 0.05),
+                                    Colors.transparent,
+                                    Colors.transparent,
+                                    colorScheme.tertiary.withValues(
+                                      alpha: 0.05,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
                       ],
                     ),
                   ),
@@ -236,6 +284,53 @@ class _CapsuleNavigationDockState extends State<CapsuleNavigationDock> {
   }
 }
 
+/// What the capsule stands on: the same glass pane as the other docks, or a
+/// plain opaque surface when glass is off. The old fixed `blur(18)` painted a
+/// blur no switch could turn off, which is why the bar kept flickering and
+/// cost memory on low-end devices.
+class _CapsuleSurface extends StatelessWidget {
+  const _CapsuleSurface({
+    required this.glass,
+    required this.style,
+    required this.shadows,
+    required this.colorScheme,
+    required this.dark,
+    required this.scale,
+    required this.child,
+  });
+
+  final bool glass;
+  final LiquidGlassStyle style;
+  final List<BoxShadow> shadows;
+  final ColorScheme colorScheme;
+  final bool dark;
+  final double scale;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (glass) {
+      // The pane supplies tint, haze, rim and dispersion. Anything painted
+      // behind it would only muddy the refraction.
+      return LiquidGlass(style: style, shadows: shadows, child: child);
+    }
+    return DecoratedBox(
+      decoration: ShapeDecoration(
+        color: SurfaceLevel.floatingOf(colorScheme).colorOf(colorScheme),
+        shape: AppShape.full.copyWith(
+          side: BorderSide(
+            color: colorScheme.outlineVariant.withValues(
+              alpha: dark ? 0.30 : 0.72,
+            ),
+            width: _borderWidth * scale,
+          ),
+        ),
+      ),
+      child: child,
+    );
+  }
+}
+
 class _Destination extends StatelessWidget {
   const _Destination({
     required this.glyph,
@@ -245,6 +340,7 @@ class _Destination extends StatelessWidget {
     required this.scale,
     required this.colorScheme,
     this.showChip = true,
+    this.glass = false,
   });
 
   final Glyph glyph;
@@ -254,6 +350,7 @@ class _Destination extends StatelessWidget {
   final double scale;
   final ColorScheme colorScheme;
   final bool showChip;
+  final bool glass;
 
   @override
   Widget build(BuildContext context) {
@@ -281,7 +378,9 @@ class _Destination extends StatelessWidget {
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: selected && showChip
-                        ? colorScheme.onSurface.withValues(alpha: 0.14)
+                        ? colorScheme.onSurface.withValues(
+                            alpha: glass ? 0.06 : 0.14,
+                          )
                         : Colors.transparent,
                   ),
                 ),

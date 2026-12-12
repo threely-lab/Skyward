@@ -21,6 +21,7 @@ import 'package:skyward/widgets/widgets.dart';
 
 import 'dart:async';
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -726,39 +727,33 @@ void main() {
       expect(find.byGlyph(AppGlyphs.wifiOff), findsOneWidget);
     });
 
-    testWidgets('stays opaque and swells under a press with glass enabled', (
+    testWidgets('swells under a press and on glass bends within its shape', (
       tester,
     ) async {
       container = containerWith();
       container.read(runTimeProvider.notifier).value = 1;
       await pumpCard(tester, glass: true);
       await tester.pumpAndSettle();
-      expect(
+      final glass = tester.widget<LiquidGlass>(
         find.descendant(of: startButton(), matching: find.byType(LiquidGlass)),
-        findsNothing,
       );
+      expect(glass.clipper, isNotNull);
 
-      final morphPaint = find.descendant(
+      final press = find.descendant(
         of: startButton(),
-        matching: find.byWidgetPredicate(
-          (widget) =>
-              widget is CustomPaint &&
-              widget.painter.runtimeType.toString().contains('MorphPainter'),
-        ),
+        matching: find.byType(ElasticPress),
       );
-      final morphBox = tester.renderObject<RenderBox>(morphPaint);
-      final resting = Offset.zero & morphBox.size;
       final gesture = await tester.startGesture(
         tester.getCenter(startButton()),
       );
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-      final pressed = ElasticPress.paintBoundsOf(morphBox);
-      expect(pressed.width, greaterThan(resting.width));
-      expect(pressed.height, greaterThan(resting.height));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(
+        tester.renderObject<RenderProxyBox>(press).child!.debugLayer,
+        isA<TransformLayer>(),
+      );
       await gesture.cancel();
       await tester.pumpAndSettle();
-      expect(ElasticPress.paintBoundsOf(morphBox), resting);
     });
 
     testWidgets('is a circle rather than an ellipse in its slot', (
