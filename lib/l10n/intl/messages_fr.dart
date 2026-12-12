@@ -431,16 +431,18 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m164(transport) => "En-têtes ${transport}";
 
-  static String m165(label) => "${label} doit être une URL";
+  static String m165(version) => "Version installée : ${version}";
 
-  static String m166(week, year) => "Semaine ${week} de ${year}";
+  static String m166(label) => "${label} doit être une URL";
 
-  static String m167(month, day) => "Semaine du ${month}/${day}";
+  static String m167(week, year) => "Semaine ${week} de ${year}";
 
-  static String m168(count) =>
-      "${Intl.plural(count, one: 'il y a 1 an', other: 'il y a ${count} ans')}";
+  static String m168(month, day) => "Semaine du ${month}/${day}";
 
   static String m169(count) =>
+      "${Intl.plural(count, one: 'il y a 1 an', other: 'il y a ${count} ans')}";
+
+  static String m170(count) =>
       "${Intl.plural(count, other: 'il y a ${count} a')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
@@ -3282,6 +3284,80 @@ class MessageLookup extends MessageLookupByLibrary {
       "Désépingler la fenêtre",
     ),
     "update": MessageLookupByLibrary.simpleMessage("Mettre à jour"),
+    "updateAndroidInstallDescription": MessageLookupByLibrary.simpleMessage(
+      "Continuez dans le programme d’installation Android. Si nécessaire, autorisez Skyward à installer des applications.",
+    ),
+    "updateAutoInstallDesktop": MessageLookupByLibrary.simpleMessage(
+      "Installation automatique (ordinateur)",
+    ),
+    "updateAutomaticInstallAllow": MessageLookupByLibrary.simpleMessage(
+      "Autoriser automatiquement",
+    ),
+    "updateAutomaticInstallDescription": MessageLookupByLibrary.simpleMessage(
+      "Skyward peut installer les mises à jour stables vérifiées sans demander à chaque fois. Votre VPN ne sera jamais déconnecté. Android peut toutefois demander une confirmation.",
+    ),
+    "updateAutomaticInstallManual": MessageLookupByLibrary.simpleMessage(
+      "Garder l’installation manuelle",
+    ),
+    "updateAutomaticInstallTitle": MessageLookupByLibrary.simpleMessage(
+      "Autoriser l’installation automatique ?",
+    ),
+    "updateChannel": MessageLookupByLibrary.simpleMessage(
+      "Canal de mise à jour",
+    ),
+    "updateCheckAgain": MessageLookupByLibrary.simpleMessage(
+      "Vérifier à nouveau",
+    ),
+    "updateCheckFailedDescription": MessageLookupByLibrary.simpleMessage(
+      "Impossible de rechercher des mises à jour. Vérifiez votre connexion et réessayez.",
+    ),
+    "updateCheckingDescription": MessageLookupByLibrary.simpleMessage(
+      "Connexion au service de mise à jour…",
+    ),
+    "updateDownloadComplete": MessageLookupByLibrary.simpleMessage(
+      "Téléchargement terminé",
+    ),
+    "updateDownloadFailed": MessageLookupByLibrary.simpleMessage(
+      "Échec du téléchargement",
+    ),
+    "updateDownloadFailedDescription": MessageLookupByLibrary.simpleMessage(
+      "Impossible de télécharger la mise à jour. Vérifiez votre connexion et réessayez.",
+    ),
+    "updateDownloadInBackground": MessageLookupByLibrary.simpleMessage(
+      "Continuer en arrière-plan",
+    ),
+    "updateDownloadWifiOnly": MessageLookupByLibrary.simpleMessage(
+      "Télécharger uniquement en Wi-Fi",
+    ),
+    "updateDownloadingDescription": MessageLookupByLibrary.simpleMessage(
+      "Vous pouvez fermer ce panneau, le téléchargement continuera.",
+    ),
+    "updateGotIt": MessageLookupByLibrary.simpleMessage("Compris"),
+    "updateInstall": MessageLookupByLibrary.simpleMessage("Installer"),
+    "updateInstallAndRestart": MessageLookupByLibrary.simpleMessage(
+      "Installer et redémarrer",
+    ),
+    "updateInstalledVersion": m165,
+    "updateLater": MessageLookupByLibrary.simpleMessage("Plus tard"),
+    "updateLatestDescription": MessageLookupByLibrary.simpleMessage(
+      "Vous utilisez la dernière version. Aucune mise à jour nécessaire.",
+    ),
+    "updateNotifyOnUpdate": MessageLookupByLibrary.simpleMessage(
+      "Afficher les nouvelles versions",
+    ),
+    "updatePreferencesTitle": MessageLookupByLibrary.simpleMessage(
+      "Préférences de mise à jour",
+    ),
+    "updatePrereleaseChannel": MessageLookupByLibrary.simpleMessage(
+      "Préversion",
+    ),
+    "updateReadyDescription": MessageLookupByLibrary.simpleMessage(
+      "La mise à jour est prête. Installez-la et redémarrez Skyward quand vous le souhaitez.",
+    ),
+    "updateReleaseNotes": MessageLookupByLibrary.simpleMessage("Nouveautés"),
+    "updateStableChannel": MessageLookupByLibrary.simpleMessage(
+      "Version stable",
+    ),
     "upload": MessageLookupByLibrary.simpleMessage("Envoi"),
     "uploadBackup": MessageLookupByLibrary.simpleMessage(
       "Téléverser la sauvegarde",
@@ -3290,7 +3366,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Bande passante d’envoi",
     ),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
-    "urlTip": m165,
+    "urlTip": m166,
     "usageDetails": MessageLookupByLibrary.simpleMessage(
       "Détails d’utilisation",
     ),
@@ -3406,8 +3482,8 @@ class MessageLookup extends MessageLookupByLibrary {
       "Needs UDP-capable node",
     ),
     "week": MessageLookupByLibrary.simpleMessage("Semaine"),
-    "weekOfYear": m166,
-    "weeklyRange": m167,
+    "weekOfYear": m167,
+    "weeklyRange": m168,
     "whitelistMode": MessageLookupByLibrary.simpleMessage("Mode liste blanche"),
     "writeToSystem": MessageLookupByLibrary.simpleMessage(
       "Écrire dans le système",
@@ -3415,8 +3491,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "writeToSystemDesc": MessageLookupByLibrary.simpleMessage(
       "Écrire dans le système règle aussi l’horloge système ; Android l’ignore.",
     ),
-    "yearsAgo": m168,
-    "yearsAgoShort": m169,
+    "yearsAgo": m169,
+    "yearsAgoShort": m170,
     "yes": MessageLookupByLibrary.simpleMessage("Oui"),
     "zhCN": MessageLookupByLibrary.simpleMessage("Chinois simplifié"),
   };

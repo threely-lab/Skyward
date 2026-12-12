@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160" fill="none">
+  <defs>
+    <linearGradient id="hull" x1="70" y1="32" x2="112" y2="112" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFFFFF"/>
+      <stop offset="0.58" stop-color="#F4F9FF"/>
+      <stop offset="1" stop-color="#D5E7FC"/>
+    </linearGradient>
+    <linearGradient id="blue" x1="76" y1="48" x2="112" y2="124" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#8AC8FF"/>
+      <stop offset="1" stop-color="#256BE0"/>
+    </linearGradient>
+    <linearGradient id="flame" x1="42" y1="134" x2="74" y2="94" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#8AC8FF" stop-opacity="0"/>
+      <stop offset="0.55" stop-color="#61ADFF" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#E5F3FF"/>
+    </linearGradient>
+    <filter id="shadow" x="24" y="16" width="120" height="130" filterUnits="userSpaceOnUse">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="5"/>
+      <feOffset dy="4"/>
+      <feComponentTransfer><feFuncA type="linear" slope="0.18"/></feComponentTransfer>
+      <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <g filter="url(#shadow)" transform="rotate(22 90 90)">
+    <path d="M28 139c13-9 24-21 34-35" stroke="url(#flame)" stroke-width="12" stroke-linecap="round"/>
+    <path d="M38 131c9-7 17-15 24-25" stroke="#FFFFFF" stroke-opacity="0.75" stroke-width="4" stroke-linecap="round"/>
+    <path d="M83 105 53 122c-4 2-3-3-1-6l13-22z" fill="url(#blue)"/>
+    <path d="M104 75 128 91c3 2 1 6-3 6l-24-6z" fill="url(#blue)"/>
+    <path d="M114 18c-21 12-34 39-36 67l-1 20 24 10 11-20c11-27 10-55 2-77Z" fill="url(#hull)" stroke="#A9CFF7" stroke-width="1.5"/>
+    <path d="M114 18c-10 5-18 15-23 27l29 12 2-20c-1-8-4-14-8-19Z" fill="url(#blue)"/>
+    <path d="m91 45-10 12 27 11 2-12z" fill="#5EA8F5" fill-opacity="0.55"/>
+    <circle cx="103" cy="79" r="13" fill="#E6F3FF" stroke="#6FADF1" stroke-width="3"/>
+    <circle cx="103" cy="79" r="7" fill="url(#blue)"/>
+    <circle cx="99" cy="75" r="2.4" fill="#FFFFFF" fill-opacity="0.9"/>
+    <path d="M86 107c-1 9 2 19 8 27 6-8 9-18 8-27" fill="#80C2FF" fill-opacity="0.8"/>
+    <path d="M91 109c0 7 1 12 3 17 2-5 3-10 3-17" fill="#FFFFFF" fill-opacity="0.9"/>
+    <path d="M81 44c-7-7-15-9-23-6 6 8 14 13 23 13" fill="#DBEEFF" stroke="#99C7F5" stroke-width="1.2"/>
+    <path d="M123 28c5 4 8 10 9 16-6-3-11-8-13-14" fill="#DBEEFF" stroke="#99C7F5" stroke-width="1.2"/>
+  </g>
+  <path d="M130 32v9m-4.5-4.5h9M50 27v8m-4-4h8" stroke="#7FB6F2" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="125" cy="52" r="2.5" fill="#82B9F4"/>
+  <circle cx="34" cy="48" r="2" fill="#9CC7F5"/>
+</svg>

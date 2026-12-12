@@ -780,6 +780,271 @@ class AppLocalizations {
     );
   }
 
+  /// `Connecting to the update service…`
+  String get updateCheckingDescription {
+    return Intl.message(
+      'Connecting to the update service…',
+      name: 'updateCheckingDescription',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `You're running the latest version. No update needed.`
+  String get updateLatestDescription {
+    return Intl.message(
+      'You\'re running the latest version. No update needed.',
+      name: 'updateLatestDescription',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Installed: {version}`
+  String updateInstalledVersion(Object version) {
+    return Intl.message(
+      'Installed: $version',
+      name: 'updateInstalledVersion',
+      desc: '',
+      args: [version],
+    );
+  }
+
+  /// `You can close this panel while the download continues.`
+  String get updateDownloadingDescription {
+    return Intl.message(
+      'You can close this panel while the download continues.',
+      name: 'updateDownloadingDescription',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Download complete`
+  String get updateDownloadComplete {
+    return Intl.message(
+      'Download complete',
+      name: 'updateDownloadComplete',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Continue in the Android installer. If prompted, allow Skyward to install apps.`
+  String get updateAndroidInstallDescription {
+    return Intl.message(
+      'Continue in the Android installer. If prompted, allow Skyward to install apps.',
+      name: 'updateAndroidInstallDescription',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Your update is ready. Install it and restart Skyward when convenient.`
+  String get updateReadyDescription {
+    return Intl.message(
+      'Your update is ready. Install it and restart Skyward when convenient.',
+      name: 'updateReadyDescription',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Unable to check for updates. Check your connection and try again.`
+  String get updateCheckFailedDescription {
+    return Intl.message(
+      'Unable to check for updates. Check your connection and try again.',
+      name: 'updateCheckFailedDescription',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Download failed`
+  String get updateDownloadFailed {
+    return Intl.message(
+      'Download failed',
+      name: 'updateDownloadFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The update could not be downloaded. Check your connection and retry.`
+  String get updateDownloadFailedDescription {
+    return Intl.message(
+      'The update could not be downloaded. Check your connection and retry.',
+      name: 'updateDownloadFailedDescription',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Continue in background`
+  String get updateDownloadInBackground {
+    return Intl.message(
+      'Continue in background',
+      name: 'updateDownloadInBackground',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Install`
+  String get updateInstall {
+    return Intl.message('Install', name: 'updateInstall', desc: '', args: []);
+  }
+
+  /// `Install and restart`
+  String get updateInstallAndRestart {
+    return Intl.message(
+      'Install and restart',
+      name: 'updateInstallAndRestart',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Check again`
+  String get updateCheckAgain {
+    return Intl.message(
+      'Check again',
+      name: 'updateCheckAgain',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Got it`
+  String get updateGotIt {
+    return Intl.message('Got it', name: 'updateGotIt', desc: '', args: []);
+  }
+
+  /// `What's new`
+  String get updateReleaseNotes {
+    return Intl.message(
+      'What\'s new',
+      name: 'updateReleaseNotes',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Not now`
+  String get updateLater {
+    return Intl.message('Not now', name: 'updateLater', desc: '', args: []);
+  }
+
+  /// `Pre-release`
+  String get updatePrereleaseChannel {
+    return Intl.message(
+      'Pre-release',
+      name: 'updatePrereleaseChannel',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Stable release`
+  String get updateStableChannel {
+    return Intl.message(
+      'Stable release',
+      name: 'updateStableChannel',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Update preferences`
+  String get updatePreferencesTitle {
+    return Intl.message(
+      'Update preferences',
+      name: 'updatePreferencesTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Download over Wi-Fi only`
+  String get updateDownloadWifiOnly {
+    return Intl.message(
+      'Download over Wi-Fi only',
+      name: 'updateDownloadWifiOnly',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Pop up on new version`
+  String get updateNotifyOnUpdate {
+    return Intl.message(
+      'Pop up on new version',
+      name: 'updateNotifyOnUpdate',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Auto install (desktop)`
+  String get updateAutoInstallDesktop {
+    return Intl.message(
+      'Auto install (desktop)',
+      name: 'updateAutoInstallDesktop',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Update channel`
+  String get updateChannel {
+    return Intl.message(
+      'Update channel',
+      name: 'updateChannel',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Allow automatic installation?`
+  String get updateAutomaticInstallTitle {
+    return Intl.message(
+      'Allow automatic installation?',
+      name: 'updateAutomaticInstallTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Skyward may install verified, eligible stable updates without asking each time. It will never disconnect your VPN. Android may still ask you to confirm an installation.`
+  String get updateAutomaticInstallDescription {
+    return Intl.message(
+      'Skyward may install verified, eligible stable updates without asking each time. It will never disconnect your VPN. Android may still ask you to confirm an installation.',
+      name: 'updateAutomaticInstallDescription',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Allow automatic`
+  String get updateAutomaticInstallAllow {
+    return Intl.message(
+      'Allow automatic',
+      name: 'updateAutomaticInstallAllow',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Keep manual`
+  String get updateAutomaticInstallManual {
+    return Intl.message(
+      'Keep manual',
+      name: 'updateAutomaticInstallManual',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Add`
   String get add {
     return Intl.message('Add', name: 'add', desc: '', args: []);

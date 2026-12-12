@@ -367,15 +367,17 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m164(transport) => "${transport} 请求头";
 
-  static String m165(label) => "${label}必须为URL";
+  static String m165(version) => "已安装：${version}";
 
-  static String m166(week, year) => "${year}年 第${week}周";
+  static String m166(label) => "${label}必须为URL";
 
-  static String m167(month, day) => "${month}/${day} 当周";
+  static String m167(week, year) => "${year}年 第${week}周";
 
-  static String m168(count) => "${count} 年前";
+  static String m168(month, day) => "${month}/${day} 当周";
 
   static String m169(count) => "${count} 年前";
+
+  static String m170(count) => "${count} 年前";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -2375,11 +2377,67 @@ class MessageLookup extends MessageLookupByLibrary {
     "unnamed": MessageLookupByLibrary.simpleMessage("未命名"),
     "unpinWindow": MessageLookupByLibrary.simpleMessage("取消置顶"),
     "update": MessageLookupByLibrary.simpleMessage("更新"),
+    "updateAndroidInstallDescription": MessageLookupByLibrary.simpleMessage(
+      "请在 Android 系统安装器中继续。如有提示，请允许 Skyward 安装应用。",
+    ),
+    "updateAutoInstallDesktop": MessageLookupByLibrary.simpleMessage(
+      "自动安装（桌面）",
+    ),
+    "updateAutomaticInstallAllow": MessageLookupByLibrary.simpleMessage(
+      "允许自动安装",
+    ),
+    "updateAutomaticInstallDescription": MessageLookupByLibrary.simpleMessage(
+      "Skyward 可以安装已验证且符合条件的稳定更新，无需每次询问。它绝不会断开你的 VPN。Android 仍可能要求你确认安装。",
+    ),
+    "updateAutomaticInstallManual": MessageLookupByLibrary.simpleMessage(
+      "保持手动安装",
+    ),
+    "updateAutomaticInstallTitle": MessageLookupByLibrary.simpleMessage(
+      "允许自动安装吗？",
+    ),
+    "updateChannel": MessageLookupByLibrary.simpleMessage("更新通道"),
+    "updateCheckAgain": MessageLookupByLibrary.simpleMessage("重新检查"),
+    "updateCheckFailedDescription": MessageLookupByLibrary.simpleMessage(
+      "暂时无法检查更新，请检查网络连接后重试。",
+    ),
+    "updateCheckingDescription": MessageLookupByLibrary.simpleMessage(
+      "正在连接更新服务…",
+    ),
+    "updateDownloadComplete": MessageLookupByLibrary.simpleMessage("下载完成"),
+    "updateDownloadFailed": MessageLookupByLibrary.simpleMessage("下载失败"),
+    "updateDownloadFailedDescription": MessageLookupByLibrary.simpleMessage(
+      "未能下载此更新，请检查网络连接后重试。",
+    ),
+    "updateDownloadInBackground": MessageLookupByLibrary.simpleMessage(
+      "后台继续下载",
+    ),
+    "updateDownloadWifiOnly": MessageLookupByLibrary.simpleMessage(
+      "仅在 Wi-Fi 下载",
+    ),
+    "updateDownloadingDescription": MessageLookupByLibrary.simpleMessage(
+      "关闭此面板后，下载仍会在后台继续。",
+    ),
+    "updateGotIt": MessageLookupByLibrary.simpleMessage("知道了"),
+    "updateInstall": MessageLookupByLibrary.simpleMessage("安装"),
+    "updateInstallAndRestart": MessageLookupByLibrary.simpleMessage("安装并重启"),
+    "updateInstalledVersion": m165,
+    "updateLater": MessageLookupByLibrary.simpleMessage("暂不更新"),
+    "updateLatestDescription": MessageLookupByLibrary.simpleMessage(
+      "当前已是最新版本，无需更新",
+    ),
+    "updateNotifyOnUpdate": MessageLookupByLibrary.simpleMessage("发现更新时弹窗"),
+    "updatePreferencesTitle": MessageLookupByLibrary.simpleMessage("更新偏好"),
+    "updatePrereleaseChannel": MessageLookupByLibrary.simpleMessage("预发布版"),
+    "updateReadyDescription": MessageLookupByLibrary.simpleMessage(
+      "更新已准备就绪，方便时即可安装并重启 Skyward。",
+    ),
+    "updateReleaseNotes": MessageLookupByLibrary.simpleMessage("更新说明"),
+    "updateStableChannel": MessageLookupByLibrary.simpleMessage("正式版"),
     "upload": MessageLookupByLibrary.simpleMessage("上传"),
     "uploadBackup": MessageLookupByLibrary.simpleMessage("上传备份"),
     "uploadBandwidth": MessageLookupByLibrary.simpleMessage("上行带宽"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
-    "urlTip": m165,
+    "urlTip": m166,
     "usageDetails": MessageLookupByLibrary.simpleMessage("使用详情"),
     "usageStats": MessageLookupByLibrary.simpleMessage("使用统计"),
     "useHosts": MessageLookupByLibrary.simpleMessage("使用Hosts"),
@@ -2395,7 +2453,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "versionUpdateDownloading": MessageLookupByLibrary.simpleMessage("下载中…"),
     "versionUpdateFailed": MessageLookupByLibrary.simpleMessage("检查失败"),
     "versionUpdateFound": MessageLookupByLibrary.simpleMessage("发现新版本"),
-    "versionUpdateLatest": MessageLookupByLibrary.simpleMessage("已是最新"),
+    "versionUpdateLatest": MessageLookupByLibrary.simpleMessage("已是最新版本"),
     "view": MessageLookupByLibrary.simpleMessage("查看"),
     "virtualIpv4": MessageLookupByLibrary.simpleMessage("虚拟 IPv4"),
     "vividStyle": MessageLookupByLibrary.simpleMessage("鲜明"),
@@ -2463,15 +2521,15 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "webrtcProxyUdp": MessageLookupByLibrary.simpleMessage("需节点支持 UDP"),
     "week": MessageLookupByLibrary.simpleMessage("周"),
-    "weekOfYear": m166,
-    "weeklyRange": m167,
+    "weekOfYear": m167,
+    "weeklyRange": m168,
     "whitelistMode": MessageLookupByLibrary.simpleMessage("白名单模式"),
     "writeToSystem": MessageLookupByLibrary.simpleMessage("写入系统"),
     "writeToSystemDesc": MessageLookupByLibrary.simpleMessage(
       "写入系统会同时设置系统时钟，Android 上不生效。",
     ),
-    "yearsAgo": m168,
-    "yearsAgoShort": m169,
+    "yearsAgo": m169,
+    "yearsAgoShort": m170,
     "yes": MessageLookupByLibrary.simpleMessage("是"),
     "zhCN": MessageLookupByLibrary.simpleMessage("中文简体"),
   };

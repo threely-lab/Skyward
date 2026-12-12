@@ -1575,7 +1575,10 @@ class AppBarActionButton extends StatelessWidget {
       onPressed: data.isLoading ? null : data.onPressed,
       icon: data.isLoading
           ? CommonCircleLoading(size: TonalButtonSize.bar.icon)
-          : GlyphIcon(data.glyph),
+          : GlyphIcon(
+              data.glyph,
+              fill: data.glyph == AppGlyphs.search ? 0.0 : null,
+            ),
     );
   }
 }

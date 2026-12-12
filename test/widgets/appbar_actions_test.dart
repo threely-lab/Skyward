@@ -494,6 +494,10 @@ void main() {
     );
     await tester.pumpAndSettle();
     final search = find.widgetWithGlyph(IconButton, AppGlyphs.search);
+    final searchGlyph = tester.widget<GlyphIcon>(
+      find.descendant(of: search, matching: find.byType(GlyphIcon)),
+    );
+    expect(searchGlyph.fill, 0);
     final button = tester.getRect(_container(search));
 
     await tester.tap(search);

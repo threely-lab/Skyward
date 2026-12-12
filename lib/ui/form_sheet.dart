@@ -11,6 +11,7 @@ import 'package:material_ui/material_ui.dart';
 const double _width = 440;
 const double _maxHeight = 720;
 const double _margin = 40;
+const double _compactMargin = 24;
 
 /// A form in a card centered over the navigator, moving as a dialog does.
 class FormSheetRoute<T> extends PopupRoute<T>
@@ -86,14 +87,17 @@ class _FormSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    final margin = MediaQuery.sizeOf(context).width < _width
+        ? _compactMargin
+        : _margin;
     return Semantics(
       scopesRoute: true,
       explicitChildNodes: true,
       child: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(
-            _margin,
-          ).copyWith(bottom: _margin + keyboard),
+          padding: EdgeInsets.all(
+            margin,
+          ).copyWith(bottom: margin + keyboard),
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(

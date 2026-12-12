@@ -378,15 +378,17 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m164(transport) => "${transport} 요청 헤더";
 
-  static String m165(label) => "${label}은(는) URL이어야 합니다";
+  static String m165(version) => "설치된 버전: ${version}";
 
-  static String m166(week, year) => "${year}년 ${week}주차";
+  static String m166(label) => "${label}은(는) URL이어야 합니다";
 
-  static String m167(month, day) => "${month}/${day} 주간";
+  static String m167(week, year) => "${year}년 ${week}주차";
 
-  static String m168(count) => "${Intl.plural(count, other: '${count}년 전')}";
+  static String m168(month, day) => "${month}/${day} 주간";
 
   static String m169(count) => "${Intl.plural(count, other: '${count}년 전')}";
+
+  static String m170(count) => "${Intl.plural(count, other: '${count}년 전')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -2588,11 +2590,69 @@ class MessageLookup extends MessageLookupByLibrary {
     "unnamed": MessageLookupByLibrary.simpleMessage("이름 없음"),
     "unpinWindow": MessageLookupByLibrary.simpleMessage("창 고정 해제"),
     "update": MessageLookupByLibrary.simpleMessage("업데이트"),
+    "updateAndroidInstallDescription": MessageLookupByLibrary.simpleMessage(
+      "Android 설치 프로그램에서 계속하세요. 메시지가 표시되면 Skyward의 앱 설치를 허용하세요.",
+    ),
+    "updateAutoInstallDesktop": MessageLookupByLibrary.simpleMessage(
+      "자동 설치(데스크톱)",
+    ),
+    "updateAutomaticInstallAllow": MessageLookupByLibrary.simpleMessage(
+      "자동 설치 허용",
+    ),
+    "updateAutomaticInstallDescription": MessageLookupByLibrary.simpleMessage(
+      "Skyward는 매번 묻지 않고 확인된 안정 버전을 설치할 수 있습니다. VPN 연결은 끊기지 않습니다. Android에서는 설치 확인이 필요할 수 있습니다.",
+    ),
+    "updateAutomaticInstallManual": MessageLookupByLibrary.simpleMessage(
+      "수동 설치 유지",
+    ),
+    "updateAutomaticInstallTitle": MessageLookupByLibrary.simpleMessage(
+      "자동 설치를 허용할까요?",
+    ),
+    "updateChannel": MessageLookupByLibrary.simpleMessage("업데이트 채널"),
+    "updateCheckAgain": MessageLookupByLibrary.simpleMessage("다시 확인"),
+    "updateCheckFailedDescription": MessageLookupByLibrary.simpleMessage(
+      "업데이트를 확인할 수 없습니다. 네트워크 연결을 확인하고 다시 시도하세요.",
+    ),
+    "updateCheckingDescription": MessageLookupByLibrary.simpleMessage(
+      "업데이트 서비스에 연결 중…",
+    ),
+    "updateDownloadComplete": MessageLookupByLibrary.simpleMessage("다운로드 완료"),
+    "updateDownloadFailed": MessageLookupByLibrary.simpleMessage("다운로드 실패"),
+    "updateDownloadFailedDescription": MessageLookupByLibrary.simpleMessage(
+      "업데이트를 다운로드할 수 없습니다. 네트워크 연결을 확인하고 다시 시도하세요.",
+    ),
+    "updateDownloadInBackground": MessageLookupByLibrary.simpleMessage(
+      "백그라운드에서 계속",
+    ),
+    "updateDownloadWifiOnly": MessageLookupByLibrary.simpleMessage(
+      "Wi-Fi에서만 다운로드",
+    ),
+    "updateDownloadingDescription": MessageLookupByLibrary.simpleMessage(
+      "이 패널을 닫아도 다운로드는 계속됩니다.",
+    ),
+    "updateGotIt": MessageLookupByLibrary.simpleMessage("확인"),
+    "updateInstall": MessageLookupByLibrary.simpleMessage("설치"),
+    "updateInstallAndRestart": MessageLookupByLibrary.simpleMessage(
+      "설치 및 다시 시작",
+    ),
+    "updateInstalledVersion": m165,
+    "updateLater": MessageLookupByLibrary.simpleMessage("나중에"),
+    "updateLatestDescription": MessageLookupByLibrary.simpleMessage(
+      "최신 버전입니다. 업데이트가 필요하지 않습니다.",
+    ),
+    "updateNotifyOnUpdate": MessageLookupByLibrary.simpleMessage("새 버전 알림"),
+    "updatePreferencesTitle": MessageLookupByLibrary.simpleMessage("업데이트 환경설정"),
+    "updatePrereleaseChannel": MessageLookupByLibrary.simpleMessage("사전 출시 버전"),
+    "updateReadyDescription": MessageLookupByLibrary.simpleMessage(
+      "업데이트가 준비되었습니다. 편리할 때 설치하고 Skyward를 다시 시작하세요.",
+    ),
+    "updateReleaseNotes": MessageLookupByLibrary.simpleMessage("업데이트 내용"),
+    "updateStableChannel": MessageLookupByLibrary.simpleMessage("정식 버전"),
     "upload": MessageLookupByLibrary.simpleMessage("업로드"),
     "uploadBackup": MessageLookupByLibrary.simpleMessage("백업 업로드"),
     "uploadBandwidth": MessageLookupByLibrary.simpleMessage("업로드 대역폭"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
-    "urlTip": m165,
+    "urlTip": m166,
     "usageDetails": MessageLookupByLibrary.simpleMessage("사용 상세"),
     "usageStats": MessageLookupByLibrary.simpleMessage("사용 통계"),
     "useHosts": MessageLookupByLibrary.simpleMessage("hosts 사용"),
@@ -2684,15 +2744,15 @@ class MessageLookup extends MessageLookupByLibrary {
       "Needs UDP-capable node",
     ),
     "week": MessageLookupByLibrary.simpleMessage("주"),
-    "weekOfYear": m166,
-    "weeklyRange": m167,
+    "weekOfYear": m167,
+    "weeklyRange": m168,
     "whitelistMode": MessageLookupByLibrary.simpleMessage("화이트리스트 모드"),
     "writeToSystem": MessageLookupByLibrary.simpleMessage("시스템에 기록"),
     "writeToSystemDesc": MessageLookupByLibrary.simpleMessage(
       "시스템에 기록하면 시스템 시계도 설정합니다. Android에서는 무시됩니다.",
     ),
-    "yearsAgo": m168,
-    "yearsAgoShort": m169,
+    "yearsAgo": m169,
+    "yearsAgoShort": m170,
     "yes": MessageLookupByLibrary.simpleMessage("예"),
     "zhCN": MessageLookupByLibrary.simpleMessage("중국어 간체"),
   };

@@ -177,14 +177,16 @@ abstract class DashboardState with _$DashboardState {
 
 extension DashboardStateStacks on DashboardState {
   /// The places the board draws, in the order they stand: the arrangement the
-  /// reader made if there is one, otherwise the cards grouped by size.
+  /// reader made if there is one, otherwise one place per card.
   List<List<DashboardWidget>> get stacks =>
       dashboardStacks ?? dashboardStacksOf(dashboardWidgets);
 
   /// Every card once, in the order the piles read top to bottom. Kept in step
   /// with [stacks] so the flat field, the backup and the add-card row all see
   /// the same set.
-  List<DashboardWidget> get cardsByStack => [for (final pile in stacks) ...pile];
+  List<DashboardWidget> get cardsByStack => [
+    for (final pile in stacks) ...pile,
+  ];
 }
 
 @freezed

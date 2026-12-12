@@ -416,16 +416,18 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m164(transport) => "Заголовки ${transport}";
 
-  static String m165(label) => "Значение «${label}» должно быть URL";
+  static String m165(version) => "Установлена версия: ${version}";
 
-  static String m166(week, year) => "${year} год, неделя ${week}";
+  static String m166(label) => "Значение «${label}» должно быть URL";
 
-  static String m167(month, day) => "Неделя с ${month}/${day}";
+  static String m167(week, year) => "${year} год, неделя ${week}";
 
-  static String m168(count) =>
-      "${Intl.plural(count, one: '${count} год назад', few: '${count} года назад', many: '${count} лет назад', other: '${count} года назад')}";
+  static String m168(month, day) => "Неделя с ${month}/${day}";
 
   static String m169(count) =>
+      "${Intl.plural(count, one: '${count} год назад', few: '${count} года назад', many: '${count} лет назад', other: '${count} года назад')}";
+
+  static String m170(count) =>
       "${Intl.plural(count, one: '${count} г. назад', few: '${count} г. назад', many: '${count} л. назад', other: '${count} г. назад')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
@@ -3159,11 +3161,81 @@ class MessageLookup extends MessageLookupByLibrary {
     "unnamed": MessageLookupByLibrary.simpleMessage("Без названия"),
     "unpinWindow": MessageLookupByLibrary.simpleMessage("Открепить окно"),
     "update": MessageLookupByLibrary.simpleMessage("Обновить"),
+    "updateAndroidInstallDescription": MessageLookupByLibrary.simpleMessage(
+      "Продолжите в установщике Android. При необходимости разрешите Skyward устанавливать приложения.",
+    ),
+    "updateAutoInstallDesktop": MessageLookupByLibrary.simpleMessage(
+      "Автоматическая установка (компьютер)",
+    ),
+    "updateAutomaticInstallAllow": MessageLookupByLibrary.simpleMessage(
+      "Разрешить автоматически",
+    ),
+    "updateAutomaticInstallDescription": MessageLookupByLibrary.simpleMessage(
+      "Skyward может устанавливать проверенные стабильные обновления без повторного запроса. VPN не будет отключён. Android всё равно может запросить подтверждение.",
+    ),
+    "updateAutomaticInstallManual": MessageLookupByLibrary.simpleMessage(
+      "Оставить вручную",
+    ),
+    "updateAutomaticInstallTitle": MessageLookupByLibrary.simpleMessage(
+      "Разрешить автоматическую установку?",
+    ),
+    "updateChannel": MessageLookupByLibrary.simpleMessage("Канал обновлений"),
+    "updateCheckAgain": MessageLookupByLibrary.simpleMessage("Проверить снова"),
+    "updateCheckFailedDescription": MessageLookupByLibrary.simpleMessage(
+      "Не удалось проверить обновления. Проверьте подключение к сети и повторите попытку.",
+    ),
+    "updateCheckingDescription": MessageLookupByLibrary.simpleMessage(
+      "Подключение к службе обновлений…",
+    ),
+    "updateDownloadComplete": MessageLookupByLibrary.simpleMessage(
+      "Загрузка завершена",
+    ),
+    "updateDownloadFailed": MessageLookupByLibrary.simpleMessage(
+      "Ошибка загрузки",
+    ),
+    "updateDownloadFailedDescription": MessageLookupByLibrary.simpleMessage(
+      "Не удалось загрузить обновление. Проверьте подключение к сети и повторите попытку.",
+    ),
+    "updateDownloadInBackground": MessageLookupByLibrary.simpleMessage(
+      "Продолжить в фоне",
+    ),
+    "updateDownloadWifiOnly": MessageLookupByLibrary.simpleMessage(
+      "Загружать только по Wi-Fi",
+    ),
+    "updateDownloadingDescription": MessageLookupByLibrary.simpleMessage(
+      "Можно закрыть эту панель — загрузка продолжится.",
+    ),
+    "updateGotIt": MessageLookupByLibrary.simpleMessage("Понятно"),
+    "updateInstall": MessageLookupByLibrary.simpleMessage("Установить"),
+    "updateInstallAndRestart": MessageLookupByLibrary.simpleMessage(
+      "Установить и перезапустить",
+    ),
+    "updateInstalledVersion": m165,
+    "updateLater": MessageLookupByLibrary.simpleMessage("Не сейчас"),
+    "updateLatestDescription": MessageLookupByLibrary.simpleMessage(
+      "Установлена последняя версия. Обновление не требуется.",
+    ),
+    "updateNotifyOnUpdate": MessageLookupByLibrary.simpleMessage(
+      "Показывать новые версии",
+    ),
+    "updatePreferencesTitle": MessageLookupByLibrary.simpleMessage(
+      "Настройки обновлений",
+    ),
+    "updatePrereleaseChannel": MessageLookupByLibrary.simpleMessage(
+      "Предварительная версия",
+    ),
+    "updateReadyDescription": MessageLookupByLibrary.simpleMessage(
+      "Обновление готово. Установите его и перезапустите Skyward в удобное время.",
+    ),
+    "updateReleaseNotes": MessageLookupByLibrary.simpleMessage("Что нового"),
+    "updateStableChannel": MessageLookupByLibrary.simpleMessage(
+      "Стабильная версия",
+    ),
     "upload": MessageLookupByLibrary.simpleMessage("Отдача"),
     "uploadBackup": MessageLookupByLibrary.simpleMessage("Zagruzit\' kopiyu"),
     "uploadBandwidth": MessageLookupByLibrary.simpleMessage("Скорость отдачи"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
-    "urlTip": m165,
+    "urlTip": m166,
     "usageDetails": MessageLookupByLibrary.simpleMessage("Подробности"),
     "usageStats": MessageLookupByLibrary.simpleMessage(
       "Статистика использования",
@@ -3273,8 +3345,8 @@ class MessageLookup extends MessageLookupByLibrary {
       "Needs UDP-capable node",
     ),
     "week": MessageLookupByLibrary.simpleMessage("Неделя"),
-    "weekOfYear": m166,
-    "weeklyRange": m167,
+    "weekOfYear": m167,
+    "weeklyRange": m168,
     "whitelistMode": MessageLookupByLibrary.simpleMessage(
       "Режим белого списка",
     ),
@@ -3284,8 +3356,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "writeToSystemDesc": MessageLookupByLibrary.simpleMessage(
       "«Записывать в систему» также устанавливает системные часы; Android это игнорирует.",
     ),
-    "yearsAgo": m168,
-    "yearsAgoShort": m169,
+    "yearsAgo": m169,
+    "yearsAgoShort": m170,
     "yes": MessageLookupByLibrary.simpleMessage("Да"),
     "zhCN": MessageLookupByLibrary.simpleMessage("Упрощённый китайский"),
   };

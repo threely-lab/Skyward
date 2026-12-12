@@ -329,8 +329,28 @@ jobs:
           yq -i '.hooks.user_defines.setup.build_assets = false | .hooks.user_defines.rust_api.build_assets = true' pubspec.yaml
           flutter analyze --no-fatal-infos \
             lib/ui/scaffold.dart \
+            lib/ui/form_sheet.dart \
+            lib/ui/sheet.dart \
+            lib/models/config.dart \
+            lib/models/dashboard_stacks.dart \
+            lib/models/state.dart \
+            lib/l10n/l10n.dart \
+            lib/plugins/download.dart \
+            lib/providers/actions/common.dart \
+            lib/providers/update.dart \
+            lib/views/update_sheet.dart \
             lib/views/dashboard/large_title.dart \
             test/ui/scaffold_title_test.dart \
+            test/views/access_test.dart \
+            test/views/dashboard/layout_test.dart \
+            test/views/dashboard/edit_test.dart \
+            test/views/update_sheet_test.dart \
+            test/providers/update_test.dart \
+            test/l10n \
+            test/lint/dynamic_message_key_test.dart \
+            test/widgets/form_sheet_test.dart \
+            test/widgets/sheet_theme_test.dart \
+            test/widgets/appbar_actions_test.dart \
             test/views/dashboard/large_title_test.dart
           flutter test \
             test/ui/ \
@@ -348,6 +368,15 @@ jobs:
             test/views/backup_and_restore_test.dart \
             test/views/resources_view_test.dart \
             test/providers/resources_action_test.dart \
+            test/views/access_test.dart \
+            test/views/dashboard/layout_test.dart \
+            test/views/dashboard/edit_test.dart \
+            test/views/update_sheet_test.dart \
+            test/providers/update_test.dart \
+            test/l10n \
+            test/lint/dynamic_message_key_test.dart \
+            test/widgets/form_sheet_test.dart \
+            test/widgets/sheet_theme_test.dart \
             --reporter expanded
 
       - name: Verify IP organization and ASN lookup

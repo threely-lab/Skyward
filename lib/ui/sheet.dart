@@ -57,14 +57,15 @@ Future<T?> showSheet<T>({
   );
 }
 
-/// Opens a form: a bottom sheet in the mobile layout, and elsewhere a card
-/// centered over the navigator, as iPad and macOS present a form sheet.
+/// Opens a centered card, using a bottom sheet on mobile unless [forceCenter]
+/// is set.
 Future<T?> showFormSheet<T>({
   required BuildContext context,
   required WidgetBuilder builder,
   SheetProps props = const SheetProps(),
+  bool forceCenter = false,
 }) {
-  if (context.isMobileView) {
+  if (context.isMobileView && !forceCenter) {
     return _showBottomSheet<T>(context, builder: builder, props: props);
   }
   final navigator = sheetNavigatorOf(context);

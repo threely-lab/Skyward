@@ -36,8 +36,7 @@ void main() {
         .update(
           (state) => state.copyWith(
             dashboardWidgets: widgets,
-            // One card per pile: these tests are about editing, not about the
-            // piles the cards fall into by size on a fresh board.
+            // These tests cover editing, not manual card stacks.
             dashboardStacks: [
               for (final card in widgets) [card],
             ],

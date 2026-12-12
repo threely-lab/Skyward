@@ -423,9 +423,8 @@ abstract class AppSettingProps with _$AppSettingProps {
     List<DashboardWidget> dashboardWidgets,
 
     /// The piles the reader stacked by hand, each top card first. Null means
-    /// nobody has stacked them yet, and the cards fall into piles by size on
-    /// their own; once a pile is dragged together or apart, this holds the
-    /// arrangement and the automatic one stops applying.
+    /// every card stands on its own; once cards are stacked or separated, this
+    /// holds the arrangement.
     ///
     /// [dashboardWidgets] still lists every card in reading order, so a build
     /// that predates stacking, a backup, and the plain editor all keep working
