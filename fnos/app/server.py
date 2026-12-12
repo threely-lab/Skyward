@@ -1,0 +1,317 @@
+#!/usr/bin/env python3
+"""统一网关 Socket 服务：面板、订阅导入、mihomo API 转发。"""
+
+import base64
+import grp
+import json
+import os
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+
+APP_DIR = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(APP_DIR, "lib"))
+
+import yaml
+from config_utils import controller_secret, prepare_config
+from http.server import SimpleHTTPRequestHandler
+from socketserver import ThreadingMixIn, UnixStreamServer
+
+PREFIX = os.environ.get("GATEWAY_PREFIX", "/app/skyward")
+WWW_DIR = os.environ["WWW_DIR"]
+SOCKET_PATH = os.environ["SOCKET_PATH"]
+PKGVAR = os.environ.get("TRIM_PKGVAR", "")
+UPSTREAM = "http://127.0.0.1:19092"
+SOURCE_CONFIG = "/home/liyang/.config/mihomo/config.yaml"
+CONFIG_PATH = os.path.join(PKGVAR, "config.yaml")
+SUBSCRIPTION_PATH = os.path.join(PKGVAR, "subscription.url")
+SOCKET_GROUP = os.environ.get("SOCKET_GROUP", "www-data")
+ALLOWED_SEGMENTS = {"proxies", "connections", "rules", "configs", "version"}
+YAML_HEADERS = ("port:", "mixed-port:", "proxies:", "proxy-groups:", "rules:", "dns:", "allow-lan:")
+
+JSON = "application/json; charset=utf-8"
+
+
+def process_alive(name):
+    try:
+        with open(os.path.join(PKGVAR, name), encoding="utf-8") as handle:
+            pid = int(handle.read().strip())
+        os.kill(pid, 0)
+        return True
+    except (OSError, ValueError):
+        return False
+
+
+def current_subscription():
+    try:
+        with open(SUBSCRIPTION_PATH, encoding="utf-8") as handle:
+            return handle.read().strip()
+    except OSError:
+        return ""
+
+
+def upstream(method, sub_path, body=b"", content_type=""):
+    url = UPSTREAM + "/" + sub_path.lstrip("/")
+    headers = {"Authorization": "Bearer " + controller_secret()}
+    if content_type:
+        headers["Content-Type"] = content_type
+    request = urllib.request.Request(
+        url, data=body if method != "GET" else None, headers=headers, method=method
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=10) as response:
+            return response.status, response.read(), response.headers.get("Content-Type", JSON)
+    except urllib.error.HTTPError as error:
+        return error.code, error.read(), error.headers.get("Content-Type", JSON)
+    except urllib.error.URLError as error:
+        message = json.dumps({"error": str(error.reason)}).encode("utf-8")
+        return 502, message, JSON
+
+
+def save_and_reload(config, subscription=""):
+    config = prepare_config(config, controller_secret())
+    text = yaml.safe_dump(
+        config, allow_unicode=True, sort_keys=False, default_flow_style=False
+    )
+    with open(CONFIG_PATH, "w", encoding="utf-8") as handle:
+        handle.write(text)
+    with open(SUBSCRIPTION_PATH, "w", encoding="utf-8") as handle:
+        handle.write(subscription)
+
+    return upstream(
+        "PUT",
+        "configs?force=true",
+        json.dumps({"path": CONFIG_PATH}).encode("utf-8"),
+        "application/json",
+    )
+
+
+def load_subscription(raw):
+    raw = raw.strip()
+    if raw.startswith(("clash://", "clashmeta://", "flclash://")):
+        params = urllib.parse.parse_qs(urllib.parse.urlparse(raw).query)
+        raw = params.get("url", [raw])[0]
+
+    if not raw.startswith(("http://", "https://")):
+        raise ValueError("请输入 http(s) 订阅链接，或 clash://install-config 链接")
+
+    with urllib.request.urlopen(raw, timeout=30) as response:
+        data = response.read()
+
+    text = data.decode("utf-8", errors="replace")
+    if not text.lstrip().startswith(YAML_HEADERS):
+        try:
+            decoded = base64.b64decode(text.strip()).decode("utf-8", errors="replace")
+            if decoded.lstrip().startswith(YAML_HEADERS):
+                text = decoded
+        except (ValueError, UnicodeError):
+            pass
+
+    config = yaml.safe_load(text)
+    if not isinstance(config, dict):
+        raise ValueError("订阅内容不是有效的 Clash YAML")
+    return config
+
+
+def import_local_config():
+    with open(SOURCE_CONFIG, encoding="utf-8") as handle:
+        config = yaml.safe_load(handle.read())
+    if not isinstance(config, dict):
+        raise ValueError("本机 mihomo 配置不是有效的 Clash YAML")
+    return save_and_reload(config)
+
+
+def read_logs(limit=300):
+    lines = []
+    for name in ("core.log", "web.log"):
+        try:
+            with open(os.path.join(PKGVAR, name), encoding="utf-8", errors="replace") as handle:
+                lines.extend(handle.readlines())
+        except OSError:
+            pass
+    return "".join(lines[-limit:])
+
+
+def read_config_text():
+    with open(CONFIG_PATH, encoding="utf-8") as handle:
+        config = yaml.safe_load(handle)
+    config.pop("secret", None)
+    return yaml.safe_dump(
+        config, allow_unicode=True, sort_keys=False, default_flow_style=False
+    )
+
+
+def save_config_text(text):
+    config = yaml.safe_load(text)
+    if not isinstance(config, dict):
+        raise ValueError("配置不是有效的 Clash YAML")
+    return save_and_reload(config, current_subscription())
+
+
+def check_ip(use_proxy):
+    if use_proxy:
+        proxy = urllib.request.ProxyHandler({
+            "http": "http://127.0.0.1:7892",
+            "https": "http://127.0.0.1:7892",
+        })
+    else:
+        proxy = urllib.request.ProxyHandler({})
+    opener = urllib.request.build_opener(proxy)
+    with opener.open("https://api.ipify.org?format=json", timeout=10) as response:
+        return json.loads(response.read().decode("utf-8")).get("ip", "")
+
+
+class Handler(SimpleHTTPRequestHandler):
+    def address_string(self):
+        # UnixStreamServer 的 client_address 是空字符串，默认的 [0] 会越界。
+        return "unix"
+
+    def translate_path(self, path):
+        path = path.split("?", 1)[0].split("#", 1)[0]
+        if path.startswith(PREFIX):
+            path = path[len(PREFIX):] or "/"
+        if path.endswith("/"):
+            path += "index.html"
+        rel = os.path.normpath(path.lstrip("/"))
+        if rel == "." or rel.startswith(".."):
+            rel = "index.html"
+        return os.path.join(WWW_DIR, rel)
+
+    def send_json(self, status, body, content_type=JSON):
+        self.send_response(status)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def body_bytes(self):
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+        except ValueError:
+            length = 0
+        return self.rfile.read(length) if length > 0 else b""
+
+    def is_admin(self):
+        return self.headers.get("X-Trim-Isadmin") == "true"
+
+    def proxy(self, method):
+        split = urllib.parse.urlsplit(self.path)
+        sub_path = split.path[len(PREFIX) + len("/mihomo/"):]
+        if sub_path.split("/")[0] not in ALLOWED_SEGMENTS:
+            return self.send_json(403, json.dumps({"error": "forbidden"}).encode())
+        if split.query:
+            sub_path += "?" + split.query
+        body = self.body_bytes() if method != "GET" else b""
+        status, payload, content_type = upstream(
+            method, sub_path, body, self.headers.get("Content-Type", "")
+        )
+        if method == "GET" and sub_path.split("?", 1)[0] == "configs" and status == 200:
+            config = json.loads(payload)
+            config.pop("secret", None)
+            payload = json.dumps(config).encode("utf-8")
+        return self.send_json(status, payload, content_type)
+
+    def do_GET(self):
+        split = urllib.parse.urlsplit(self.path)
+        path = split.path
+        if path == PREFIX + "/api/status":
+            state = {"core": process_alive("core.pid"), "subscription": current_subscription()}
+            return self.send_json(200, json.dumps(state).encode())
+        if path == PREFIX + "/api/logs":
+            return self.send_json(200, read_logs().encode("utf-8"), "text/plain; charset=utf-8")
+        if path == PREFIX + "/api/config":
+            try:
+                return self.send_json(200, read_config_text().encode("utf-8"), "text/plain; charset=utf-8")
+            except OSError as error:
+                return self.send_json(500, json.dumps({"error": str(error)}).encode())
+        if path == PREFIX + "/api/check":
+            mode = urllib.parse.parse_qs(split.query).get("mode", ["proxy"])[0]
+            try:
+                return self.send_json(200, json.dumps({"ip": check_ip(mode != "direct")}).encode())
+            except (OSError, ValueError) as error:
+                return self.send_json(502, json.dumps({"error": str(error)}).encode())
+        if path.startswith(PREFIX + "/mihomo/"):
+            return self.proxy("GET")
+        super().do_GET()
+
+    def do_POST(self):
+        path = urllib.parse.urlsplit(self.path).path
+        if path == PREFIX + "/api/config":
+            if not self.is_admin():
+                return self.send_json(403, json.dumps({"error": "admin only"}).encode())
+            try:
+                text = self.body_bytes().decode("utf-8")
+                status, body, content_type = save_config_text(text)
+            except (OSError, ValueError, yaml.YAMLError, UnicodeError) as error:
+                return self.send_json(400, json.dumps({"error": str(error)}).encode())
+            return self.send_json(status, body, content_type)
+        if path in (
+            PREFIX + "/api/subscription",
+            PREFIX + "/api/subscription/refresh",
+            PREFIX + "/api/import",
+        ):
+            if not self.is_admin():
+                return self.send_json(403, json.dumps({"error": "admin only"}).encode())
+            try:
+                if path.endswith("/refresh"):
+                    raw = current_subscription()
+                    if not raw:
+                        raise ValueError("尚未设置订阅链接")
+                elif path.endswith("/subscription"):
+                    payload = json.loads(self.body_bytes() or b"{}")
+                    raw = payload.get("url", "")
+                else:
+                    raw = ""
+                if raw:
+                    status, body, content_type = save_and_reload(
+                        load_subscription(raw), raw
+                    )
+                else:
+                    status, body, content_type = import_local_config()
+            except (OSError, ValueError, yaml.YAMLError, urllib.error.URLError) as error:
+                message = json.dumps({"error": str(error)}).encode()
+                return self.send_json(400, message)
+            return self.send_json(status, body, content_type)
+        if path.startswith(PREFIX + "/mihomo/"):
+            if path == PREFIX + "/mihomo/configs" and not self.is_admin():
+                return self.send_json(403, json.dumps({"error": "admin only"}).encode())
+            return self.proxy("POST")
+        self.send_json(405, json.dumps({"error": "method not allowed"}).encode())
+
+    def do_PUT(self):
+        path = urllib.parse.urlsplit(self.path).path
+        if path == PREFIX + "/mihomo/configs" and not self.is_admin():
+            return self.send_json(403, json.dumps({"error": "admin only"}).encode())
+        if path.startswith(PREFIX + "/mihomo/"):
+            return self.proxy("PUT")
+        self.send_json(405, json.dumps({"error": "method not allowed"}).encode())
+
+    def do_PATCH(self):
+        path = urllib.parse.urlsplit(self.path).path
+        if path == PREFIX + "/mihomo/configs" and not self.is_admin():
+            return self.send_json(403, json.dumps({"error": "admin only"}).encode())
+        if path == PREFIX + "/mihomo/configs":
+            return self.proxy("PATCH")
+        self.send_json(405, json.dumps({"error": "method not allowed"}).encode())
+
+    def do_DELETE(self):
+        path = urllib.parse.urlsplit(self.path).path
+        if path == PREFIX + "/mihomo/configs" and not self.is_admin():
+            return self.send_json(403, json.dumps({"error": "admin only"}).encode())
+        if path.startswith(PREFIX + "/mihomo/"):
+            return self.proxy("DELETE")
+        self.send_json(405, json.dumps({"error": "method not allowed"}).encode())
+
+
+class Server(ThreadingMixIn, UnixStreamServer):
+    daemon_threads = True
+
+
+if os.path.exists(SOCKET_PATH):
+    os.unlink(SOCKET_PATH)
+
+with Server(SOCKET_PATH, Handler) as httpd:
+    os.chown(SOCKET_PATH, os.getuid(), grp.getgrnam(SOCKET_GROUP).gr_gid)
+    os.chmod(SOCKET_PATH, 0o660)
+    httpd.serve_forever()

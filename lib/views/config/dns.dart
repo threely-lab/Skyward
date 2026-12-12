@@ -30,6 +30,7 @@ extension DnsOverrideKeyLabel on DnsOverrideKey {
     DnsOverrideKey.fakeIpRange6 => l.fakeipRange6,
     DnsOverrideKey.fakeIpFilter => l.fakeipFilter,
     DnsOverrideKey.fakeIpFilterMode => l.fakeipFilterMode,
+    DnsOverrideKey.fakeIpDisableMapping => l.fakeipDisableMapping,
     DnsOverrideKey.fakeIpTtl => l.fakeipTtl,
     DnsOverrideKey.defaultNameserver => 'Default Nameserver',
     DnsOverrideKey.nameserverPolicy => 'Nameserver Policy',
@@ -54,6 +55,7 @@ extension DnsOverrideKeyLabel on DnsOverrideKey {
     DnsOverrideKey.listenRoutingMark => (l) => l.listenRoutingMarkDesc,
     DnsOverrideKey.respectRules => (l) => l.respectRulesDesc,
     DnsOverrideKey.fakeIpFilterMode => (l) => l.fakeipFilterModeDesc,
+    DnsOverrideKey.fakeIpDisableMapping => (l) => l.fakeipDisableMappingDesc,
     _ => null,
   };
 
@@ -74,6 +76,7 @@ extension DnsOverrideKeyLabel on DnsOverrideKey {
     DnsOverrideKey.fakeIpRange6 ||
     DnsOverrideKey.fakeIpFilter ||
     DnsOverrideKey.fakeIpFilterMode ||
+    DnsOverrideKey.fakeIpDisableMapping ||
     DnsOverrideKey.fakeIpTtl => 'Fake-IP',
     DnsOverrideKey.defaultNameserver ||
     DnsOverrideKey.nameserverPolicy ||
@@ -273,6 +276,10 @@ class _DnsOverrideSpec extends OverrideSpec<DnsOverrideKey, Dns> {
       FakeIpFilterMode.values,
       (dns) => dns.fakeIpFilterMode,
       (dns, value) => dns.copyWith(fakeIpFilterMode: value),
+    ),
+    DnsOverrideKey.fakeIpDisableMapping => ToggleOverrideField(
+      (dns) => dns.fakeIpDisableMapping,
+      (dns, value) => dns.copyWith(fakeIpDisableMapping: value),
     ),
     DnsOverrideKey.fakeIpTtl => NumberOverrideField(
       (dns) => dns.fakeIpTtl,
