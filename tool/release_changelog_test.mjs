@@ -69,3 +69,29 @@ console.log(JSON.stringify({sha: ${JSON.stringify(head)}, parents: [{}], message
   assert.ok(args[1].endsWith(`...${head}`));
   assert.ok(!args[1].includes('caller-workflow-sha'));
 });
+
+test('in-app notes retain the legacy subjects included in release bullets', (t) => {
+  const { git, run } = fixture(t);
+  for (const subject of [
+    'ui: rebuild backup page with real status and history',
+    'site: use the app icon',
+    'about: update the project credit',
+    'release: add platform download badges',
+    'Improve diagnostic status colours',
+    'fixup! ci: internal automation',
+  ]) {
+    git('commit', '--quiet', '--allow-empty', '-m', subject);
+  }
+  const bullets = run('bullets');
+  assert.ok(!bullets.includes('internal automation'));
+  const payload = JSON.parse(run('json').split('\n')[1]);
+  const entries = payload.versions[0].groups.flatMap((group) => group.entries);
+  assert.deepEqual(entries.map((entry) => entry.text), [
+    'Rebuild backup page with real status and history',
+    'Use the app icon',
+    'Update the project credit',
+    'Add platform download badges',
+    'Improve diagnostic status colours',
+  ]);
+  assert.equal(bullets.trim().split('\n').length, entries.length);
+});

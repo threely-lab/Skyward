@@ -167,47 +167,35 @@ function resolveType(type, trailers) {
   if (defaultTypes[type]) {
     return defaultTypes[type];
   }
-  return trailers.has('Changelog') ? 'feat' : null;
+  return 'feat';
 }
 
+const commits = raw.split(RECORD).flatMap((record) => {
+  const [hash, subject, ...rest] = record.trim().split(FIELD);
+  if (!hash || !subject) return [];
+  const trailers = readTrailers(rest.join(FIELD));
+  const changelog = trailers.get('Changelog');
+  if (changelog?.toLowerCase() === 'skip') return [];
+  const zh = zhText(trailers);
+  const normalized = subject.replace(/^(?:fixup|squash)!\s+/, '');
+  if (!zh && !changelog && /^(ci|chore|docs|test|style)(\(|:)/.test(normalized)) return [];
+  const match = normalized.match(subjectPattern);
+  const [, type = '', scope, bang, description = normalized] = match ?? [];
+  const group = resolveType(type, trailers);
+  return group ? [{ hash, subject, trailers, changelog, zh, scope, bang, description, group }] : [];
+});
+
 if (format === 'bullets') {
-  const entries = [];
-  for (const record of raw.split(RECORD)) {
-    const [hash, subject, ...rest] = record.trim().split(FIELD);
-    if (!hash || !subject) continue;
-    const trailers = readTrailers(rest.join(FIELD));
-    const changelog = trailers.get('Changelog');
-    if (changelog?.toLowerCase() === 'skip') continue;
-    const zh = zhText(trailers);
-    if (!zh && !changelog && /^(ci|chore|docs|test|style)(\(|:)/.test(subject)) continue;
-    entries.push(zh || changelog || subject);
-  }
+  const entries = commits.map(({ zh, changelog, subject }) => zh || changelog || subject);
   process.stdout.write([...new Set(entries.reverse())].slice(0, 40).map((entry) => `- ${entry}`).join('\n') + '\n');
   process.exit(0);
 }
 
 function collect() {
   const byGroup = new Map(groups.map((group) => [group, []]));
-  for (const record of raw.split(RECORD)) {
-    const trimmed = record.trim();
-    if (!trimmed) {
-      continue;
-    }
-    const [hash, subject, ...rest] = trimmed.split(FIELD);
-    const body = rest.join(FIELD);
-    const match = subject.trim().replace(/^(?:fixup|squash)!\s+/, '').match(subjectPattern);
-    if (!match) {
-      continue;
-    }
-    const [, type, scope, bang, description] = match;
-    const trailers = readTrailers(body);
-    const changelog = trailers.get('Changelog');
-    if (changelog && changelog.toLowerCase() === 'skip') {
-      continue;
-    }
+  for (const { hash, trailers, changelog, zh, scope, bang, description, group } of commits) {
     const id = hash.slice(0, 7);
     const normalizedScope = scope?.trim() || undefined;
-    const zh = zhText(trailers);
     const entry = {
       id,
       ...(normalizedScope ? { scope: normalizedScope } : {}),
@@ -223,10 +211,7 @@ function collect() {
       });
     }
 
-    const group = resolveType(type, trailers);
-    if (group) {
-      byGroup.get(group).push(entry);
-    }
+    byGroup.get(group).push(entry);
   }
   return groups
     .filter((group) => byGroup.get(group).length > 0)
