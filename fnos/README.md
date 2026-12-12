@@ -30,11 +30,11 @@ fnos/
     └── core/mihomo         # 由 CI 编译后放入，不提交
 ```
 
-运行时数据位于 `TRIM_PKGVAR`（`/vol1/@appdata/skyward`）：
+运行时数据位于 `TRIM_PKGVAR`，通常为所选存储空间的 `@appdata/skyward`：
 
 - `config.yaml`：首次安装时从模板复制，之后由应用管理
 - `controller.secret`：本机控制器随机认证密钥
-- `app.sock`：系统分区中的网关 Socket 符号链接，实际 Socket 位于运行时数据目录
+- `app.sock`：实际 Socket 位于运行时数据目录，应用目录通过符号链接提供网关入口
 - `core.pid` / `web.pid` / `core.log` / `web.log`
 
 默认配置监听 `127.0.0.1:7892`（mixed-port），控制器 `127.0.0.1:19092`（避开主 mihomo 占用的 9090），仅本机可用，不暴露到局域网。
@@ -57,7 +57,8 @@ fnos/
 - 触发时可填 `version`（如 `1.0.2`），留空则用 `fnos/manifest` 中的版本；升级必须递增版本号
 - 矩阵产出 `amd64`（x86）与 `arm64`（arm）两个安装包，文件名含版本号
 - 配置了签名密钥后自动产出正式签名包，否则产出未签名调试包（`--nosign`，不能上架）
-- manifest 使用 `install_type=root`，新安装默认把程序放在系统分区；网关 Socket 通过符号链接连接到运行时数据目录。这只决定安装位置，不代表长期服务以 root 运行
+- 安装位置由 fnOS 管理，manifest 不强制迁移到系统分区；root 生命周期权限由 `config/privilege` 声明，网关 Socket 通过符号链接连接到运行时数据目录
+- 升级脚本通过 fnOS 的临时升级目录保留运行数据，安装位置变化时继续使用原订阅、配置与缓存
 
 内核来自子模块 `core/Clash.Meta` 的根目录 `main.go`，构建标签 `with_gvisor` 与 `build_config.yaml` 保持一致。
 
@@ -103,7 +104,7 @@ curl -x http://127.0.0.1:7892 https://www.google.com -I
 
 1. 打开 `/app/skyward`，在「订阅」里填入你自己的订阅链接，点「导入并应用」
 2. 在「策略组」里选择节点、测速；「代理模式」切到规则或全局
-3. TUN 会自动接管 NAS 宿主机的公网 IPv4/IPv6 流量，并按「代理模式」分流；管理网段、回环、链路本地、组播和本地 IPv6 范围保持直连。Docker 转发流量不在接管范围。应用仍可显式使用 `127.0.0.1:7892`，例如：
+3. TUN 会自动接管 NAS 宿主机的公网 IPv4/IPv6 流量，并按「代理模式」分流；`include-interface: [lo]` 限定为宿主机产生的流量。管理网段、回环、链路本地、组播和本地 IPv6 范围保持直连，Docker 转发流量不在接管范围。应用仍可显式使用 `127.0.0.1:7892`，例如：
    ```bash
    export https_proxy=http://127.0.0.1:7892
    export http_proxy=http://127.0.0.1:7892

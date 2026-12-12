@@ -111,6 +111,7 @@ def prepare_config(config, secret):
     tun["strict-route"] = False
     for key in TUN_ROUTE_OVERRIDES:
         tun.pop(key, None)
+    tun["include-interface"] = ["lo"]
     tun.pop("iproute2-table-index", None)
     tun.pop("iproute2-rule-index", None)
     tun["route-exclude-address"] = list(ROUTE_EXCLUSIONS)

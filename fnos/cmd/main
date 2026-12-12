@@ -66,7 +66,7 @@ start_core() {
 
   log_msg "Starting SkywardCore..."
   (
-    cd "$PKGVAR" && setpriv \
+    cd "$PKGVAR" && exec setpriv \
       --bounding-set=-all,+net_admin \
       --inh-caps=+net_admin \
       --ambient-caps=+net_admin \
@@ -188,7 +188,10 @@ start_app() {
     echo "准备透明代理配置失败，请查看应用日志" > "$USER_MSG"
     return 1
   fi
-  start_core && start_web
+  if ! start_core || ! start_web; then
+    stop_app
+    return 1
+  fi
 }
 
 stop_core() {

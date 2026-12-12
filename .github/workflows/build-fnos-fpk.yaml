@@ -84,8 +84,10 @@ jobs:
         working-directory: core/Clash.Meta
         run: |
           mkdir -p "$GITHUB_WORKSPACE/fnos/app/core"
+          CORE_VERSION="$(sed -n 's/^core_version: //p' "$GITHUB_WORKSPACE/build_config.yaml")"
           CGO_ENABLED=0 GOOS=linux GOARCH=${{ matrix.goarch }} \
-            go build -trimpath -tags with_gvisor -ldflags="-w -s" \
+            go build -trimpath -tags with_gvisor \
+            -ldflags="-w -s -X github.com/metacubex/mihomo/constant.Version=$CORE_VERSION" \
             -o "$GITHUB_WORKSPACE/fnos/app/core/mihomo" .
           chmod +x "$GITHUB_WORKSPACE/fnos/app/core/mihomo"
 
@@ -113,6 +115,12 @@ jobs:
 
       - name: Bundle Python YAML dependency
         run: python3 -m pip install --quiet --target "$GITHUB_WORKSPACE/fnos/app/lib" pyyaml
+
+      - name: Check real TUN lifecycle in an isolated network
+        if: matrix.arch == 'amd64'
+        run: |
+          sudo useradd --system --user-group skyward-fnos-ci
+          sudo unshare --net -- python3 tool/check_fnos_runtime.py
 
       - name: Build fpk
         env:

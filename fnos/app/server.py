@@ -81,7 +81,7 @@ def save_and_reload(config, subscription=""):
 
     return upstream(
         "PUT",
-        "configs",
+        "configs?force=true",
         json.dumps({"path": CONFIG_PATH}).encode("utf-8"),
         "application/json",
     )

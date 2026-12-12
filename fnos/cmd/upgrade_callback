@@ -1,2 +1,10 @@
 #!/bin/bash
+set -eu
+
+archive="${TRIM_TEMP_UPGRADE_FOLDER:?}/skyward-data.tar"
+if [ -f "$archive" ]; then
+  runuser -u "${TRIM_USERNAME:-skyward}" -- \
+    tar --no-same-owner -xf - -C "${TRIM_PKGVAR:?}" < "$archive"
+  rm -f "$archive"
+fi
 exit 0

@@ -177,7 +177,7 @@ class GatewayChecks(unittest.TestCase):
         )
         self.assertEqual(status, 204)
         path, authorization, content_type, payload = REQUESTS[-1]
-        self.assertEqual(path, "/configs")
+        self.assertEqual(path, "/configs?force=true")
         self.assertEqual(authorization, "Bearer test-controller-secret")
         self.assertEqual(content_type, "application/json")
         with open(payload["path"], encoding="utf-8") as handle:
@@ -194,6 +194,7 @@ class GatewayChecks(unittest.TestCase):
         self.assertNotIn("iproute2-rule-index", config["tun"])
         self.assertNotIn("include-uid", config["tun"])
         self.assertNotIn("exclude-interface", config["tun"])
+        self.assertEqual(config["tun"]["include-interface"], ["lo"])
         self.assertNotIn("iptables", config)
         self.assertNotIn("listeners", config)
         self.assertFalse(config["ntp"]["write-to-system"])
