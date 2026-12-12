@@ -380,6 +380,7 @@ class GlassControlView extends LeafRenderObjectWidget {
     size,
     Theme.of(context).colorScheme,
     MediaQuery.disableAnimationsOf(context),
+    Scrollable.maybeOf(context)?.position,
   );
 
   @override
@@ -388,7 +389,8 @@ class GlassControlView extends LeafRenderObjectWidget {
       ..painter = painter
       ..preferred = size
       ..colorScheme = Theme.of(context).colorScheme
-      ..still = MediaQuery.disableAnimationsOf(context);
+      ..still = MediaQuery.disableAnimationsOf(context)
+      ..scrollPosition = Scrollable.maybeOf(context)?.position;
   }
 }
 
@@ -398,6 +400,7 @@ class _RenderGlassControl extends RenderBox {
     this._preferred,
     this._colorScheme,
     this.still,
+    this._scrollPosition,
   );
 
   GlassControlPainter _painter;
@@ -430,6 +433,20 @@ class _RenderGlassControl extends RenderBox {
   }
 
   bool still;
+  ScrollPosition? _scrollPosition;
+  set scrollPosition(ScrollPosition? value) {
+    if (identical(value, _scrollPosition)) {
+      return;
+    }
+    if (attached) {
+      _scrollPosition?.removeListener(_handleScroll);
+    }
+    _scrollPosition = value;
+    if (attached) {
+      value?.addListener(_handleScroll);
+    }
+  }
+
   final _filter = LayerHandle<_GlassBackdropLayer>();
   final _clip = LayerHandle<ClipRectLayer>();
   GlassShaderSlot? _shader;
@@ -438,6 +455,8 @@ class _RenderGlassControl extends RenderBox {
     markNeedsPaint();
     GlassClock.instance.drive(_step);
   }
+
+  void _handleScroll() => markNeedsPaint();
 
   bool _step(double dt) {
     if (!attached) {
@@ -458,11 +477,13 @@ class _RenderGlassControl extends RenderBox {
   void attach(PipelineOwner owner) {
     super.attach(owner);
     _painter.addListener(_wake);
+    _scrollPosition?.addListener(_handleScroll);
   }
 
   @override
   void detach() {
     _painter.removeListener(_wake);
+    _scrollPosition?.removeListener(_handleScroll);
     GlassClock.instance.stop(_step);
     super.detach();
   }

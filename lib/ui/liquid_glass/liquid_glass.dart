@@ -158,6 +158,7 @@ class LiquidGlass extends SingleChildRenderObjectWidget {
         touchLight: touchLight,
         drops: drops,
         cookie: cookie,
+        scrollPosition: Scrollable.maybeOf(context)?.position,
       );
 
   @override
@@ -177,6 +178,7 @@ class LiquidGlass extends SingleChildRenderObjectWidget {
       ..touchLight = touchLight
       ..drops = drops
       ..cookie = cookie
+      ..scrollPosition = Scrollable.maybeOf(context)?.position
       ..pressed = pressed;
   }
 }
@@ -195,6 +197,7 @@ class RenderLiquidGlass extends RenderProxyBox {
     this.touchLight = true,
     List<LiquidGlassDrop> drops = const [],
     LiquidGlassCookie? cookie,
+    ScrollPosition? scrollPosition,
   }) : _style = style,
        _borderRadius = borderRadius,
        _shadows = shadows,
@@ -203,7 +206,8 @@ class RenderLiquidGlass extends RenderProxyBox {
        _pull = pull,
        _merge = merge,
        _drops = drops,
-       _cookie = cookie;
+       _cookie = cookie,
+       _scrollPosition = scrollPosition;
 
   late final _pane = LiquidGlassPane(this);
   final _press = GlassPressState();
@@ -214,6 +218,21 @@ class RenderLiquidGlass extends RenderProxyBox {
   int? _pointer;
   bool still;
   bool touchLight;
+  ScrollPosition? _scrollPosition;
+  set scrollPosition(ScrollPosition? value) {
+    if (identical(value, _scrollPosition)) {
+      return;
+    }
+    if (attached) {
+      _scrollPosition?.removeListener(_handleScroll);
+    }
+    _scrollPosition = value;
+    if (attached) {
+      value?.addListener(_handleScroll);
+    }
+  }
+
+  void _handleScroll() => markNeedsPaint();
 
   /// What this glass melts within: its route.
   Object? mergeGroup;
@@ -367,8 +386,15 @@ class RenderLiquidGlass extends RenderProxyBox {
   bool get alwaysNeedsCompositing => true;
 
   @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _scrollPosition?.addListener(_handleScroll);
+  }
+
+  @override
   void detach() {
     GlassClock.instance.stop(_step);
+    _scrollPosition?.removeListener(_handleScroll);
     _pointer = null;
     _touch.up();
     _pulled.up();

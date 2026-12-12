@@ -1030,6 +1030,19 @@ void main() {
         scale.value = 0.94;
         await tester.pumpAndSettle();
         await verify('scaled');
+        final viewport = tester.getRect(
+          find.byKey(const ValueKey('sampling-viewport')),
+        );
+        final gesture = await tester.startGesture(
+          Offset(viewport.right - 20, viewport.center.dy),
+        );
+        for (var frame = 0; frame < 5; frame++) {
+          await gesture.moveBy(const Offset(0, -8));
+          await tester.pump(const Duration(milliseconds: 16));
+          await verify('drag-$frame');
+        }
+        await gesture.up();
+        await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
       }, skip: !ui.ImageFilter.isShaderFilterSupported);
     }
@@ -1328,6 +1341,106 @@ void main() {
           }
         });
       }
+      expect(tester.takeException(), isNull);
+    }, skip: !ui.ImageFilter.isShaderFilterSupported);
+
+    testWidgets('glass controls repaint while their scroll position changes', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(400, 600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final scroll = ScrollController();
+      addTearDown(scroll.dispose);
+      const stripes = [
+        Colors.red,
+        Colors.green,
+        Colors.blue,
+        Colors.yellow,
+        Colors.purple,
+        Colors.cyan,
+        Colors.orange,
+        Colors.pink,
+      ];
+      await tester.runAsync(() async {
+        if (!GlassPrograms.ready) {
+          final loaded = Completer<void>();
+          GlassPrograms.request(loaded.complete);
+          await loaded.future;
+        }
+      });
+      await pumpGlass(
+        tester,
+        SizedBox(
+          width: 320,
+          height: 260,
+          child: SingleChildScrollView(
+            controller: scroll,
+            child: SizedBox(
+              width: 320,
+              height: 640,
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: Column(
+                      children: [
+                        for (final color in stripes)
+                          SizedBox(
+                            width: 320,
+                            height: 64,
+                            child: ColoredBox(color: color),
+                          ),
+                      ],
+                    ),
+                  ),
+                  const Positioned(
+                    left: 48,
+                    top: 320,
+                    child: GlassSwitch(
+                      value: false,
+                      color: Colors.blue,
+                      onChanged: _ignoreSwitchChange,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      scroll.jumpTo(240);
+      await tester.pumpAndSettle();
+      final gesture = await tester.startGesture(const Offset(280, 180));
+      for (var frame = 0; frame < 5; frame++) {
+        await gesture.moveBy(const Offset(0, -8));
+        await tester.pump(const Duration(milliseconds: 16));
+        final control = find.byType(GlassSwitch);
+        final painter = painterOf(tester, control);
+        final center =
+            tester.getTopLeft(find.byType(GlassControlView)) +
+            (painter.lens().center - painter.origin) * painter.unit;
+        final layer =
+            tester.binding.renderViews.first.debugLayer! as OffsetLayer;
+        await tester.runAsync(() async {
+          final image = await layer.toImage(
+            Offset.zero & tester.view.physicalSize,
+          );
+          try {
+            final bytes = (await image.toByteData())!;
+            final index =
+                (center.dy.floor() * image.width + center.dx.floor()) * 4;
+            expect(bytes.getUint8(index), greaterThan(190));
+            expect(bytes.getUint8(index + 1), greaterThan(190));
+            expect(bytes.getUint8(index + 2), greaterThan(190));
+          } finally {
+            image.dispose();
+          }
+        });
+      }
+      expect(scroll.offset, greaterThan(240));
+      await gesture.up();
+      await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
     }, skip: !ui.ImageFilter.isShaderFilterSupported);
 
@@ -1913,3 +2026,5 @@ void main() {
     });
   });
 }
+
+void _ignoreSwitchChange(bool _) {}
