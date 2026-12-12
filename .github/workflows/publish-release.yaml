@@ -221,7 +221,7 @@ jobs:
             echo "- 渠道：\`${label}\`"
             echo "- 版本：\`${VERSION}\`"
             echo "- 内核：\`$(sed -n 's/^core_version: *//p' build_config.yaml)\`"
-            echo "- 构建号：\`${BUILD_NUMBER}\`（APK 的 versionCode）"
+            echo "- 构建号：\`${BUILD_NUMBER}\`（ARM64 APK versionCode：\`$((BUILD_NUMBER + 2000))\`）"
             echo "<!-- skyward:build-number:${BUILD_NUMBER} -->"
             echo "- 提交：[\`${commit}\`](https://github.com/${GITHUB_REPOSITORY}/commit/${commit})"
             echo "- 构建时间：$(date -u +%Y-%m-%dT%H:%M:%SZ)"
