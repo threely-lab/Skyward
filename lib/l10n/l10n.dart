@@ -2751,6 +2751,26 @@ class AppLocalizations {
     return Intl.message('Fake-IP TTL', name: 'fakeipTtl', desc: '', args: []);
   }
 
+  /// `Disable Fake-IP mapping`
+  String get fakeipDisableMapping {
+    return Intl.message(
+      'Disable Fake-IP mapping',
+      name: 'fakeipDisableMapping',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Do not store real IP-to-domain mappings in Fake-IP mode.`
+  String get fakeipDisableMappingDesc {
+    return Intl.message(
+      'Do not store real IP-to-domain mappings in Fake-IP mode.',
+      name: 'fakeipDisableMappingDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Reset`
   String get reset {
     return Intl.message('Reset', name: 'reset', desc: '', args: []);

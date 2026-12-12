@@ -877,6 +877,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "fade": MessageLookupByLibrary.simpleMessage("淡入"),
     "failedCount": m33,
     "failedItem": m34,
+    "fakeipDisableMapping": MessageLookupByLibrary.simpleMessage(
+      "禁用 Fake-IP 映射",
+    ),
+    "fakeipDisableMappingDesc": MessageLookupByLibrary.simpleMessage(
+      "在 Fake-IP 模式下不保存真实 IP 与域名的映射。",
+    ),
     "fakeipFilter": MessageLookupByLibrary.simpleMessage("Fake-IP过滤"),
     "fakeipFilterMode": MessageLookupByLibrary.simpleMessage("Fake-IP过滤模式"),
     "fakeipFilterModeDesc": MessageLookupByLibrary.simpleMessage(

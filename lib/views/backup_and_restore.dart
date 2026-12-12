@@ -416,74 +416,81 @@ class _WebDavCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = context.appLocalizations;
     final bound = dav != null;
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: ShapeDecoration(
-        color: SurfaceLevel.card.colorOf(context.colorScheme),
-        shape: AppShape.xl,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(l.remote, style: AppTextStyle.headline.of(context)),
-              ),
-              Text(
-                bound ? (connected ? l.connectivity : l.noInfo) : l.noInfo,
-                style: AppTextStyle.caption1
-                    .of(context)
-                    .copyWith(
-                      color: bound && connected
-                          ? const Color(0xFF16A34A)
-                          : context.colorScheme.onSurfaceVariant,
-                    ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(
-            l.webdavDesc,
-            style: AppTextStyle.body
-                .of(context)
-                .copyWith(color: context.colorScheme.onSurfaceVariant),
-          ),
-          const SizedBox(height: 12),
-          if (!bound)
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: TonalButton(label: l.bind, onPressed: onBind),
-            )
-          else ...[
-            ListItem(
-              leading: const IconWell(AppGlyphs.cloudSync),
-              title: Text(dav!.user),
-              subtitle: Text(dav!.fileName),
-              trailing: TonalButton(label: l.edit, onPressed: onBind),
-            ),
+    return Material(
+      color: SurfaceLevel.card.colorOf(context.colorScheme),
+      shape: AppShape.xl,
+      clipBehavior: Clip.antiAlias,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
             Row(
               children: [
                 Expanded(
-                  child: TonalButton(label: l.connectivity, onPressed: onTest),
+                  child: Text(
+                    l.remote,
+                    style: AppTextStyle.headline.of(context),
+                  ),
                 ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: TonalButton(label: l.backup, onPressed: onUpload),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: TonalButton(label: l.restore, onPressed: onBrowse),
+                Text(
+                  bound ? (connected ? l.connectivity : l.noInfo) : l.noInfo,
+                  style: AppTextStyle.caption1
+                      .of(context)
+                      .copyWith(
+                        color: bound && connected
+                            ? const Color(0xFF16A34A)
+                            : context.colorScheme.onSurfaceVariant,
+                      ),
                 ),
               ],
             ),
             const SizedBox(height: 8),
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: TonalButton(label: l.bind, onPressed: onUnbind),
+            Text(
+              l.webdavDesc,
+              style: AppTextStyle.body
+                  .of(context)
+                  .copyWith(color: context.colorScheme.onSurfaceVariant),
             ),
+            const SizedBox(height: 12),
+            if (!bound)
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TonalButton(label: l.bind, onPressed: onBind),
+              )
+            else ...[
+              ListItem(
+                leading: const IconWell(AppGlyphs.cloudSync),
+                title: Text(dav!.user),
+                subtitle: Text(dav!.fileName),
+                trailing: TonalButton(label: l.edit, onPressed: onBind),
+              ),
+              Row(
+                children: [
+                  Expanded(
+                    child: TonalButton(
+                      label: l.connectivity,
+                      onPressed: onTest,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: TonalButton(label: l.backup, onPressed: onUpload),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: TonalButton(label: l.restore, onPressed: onBrowse),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TonalButton(label: l.bind, onPressed: onUnbind),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
@@ -498,32 +505,33 @@ class _LocalCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = context.appLocalizations;
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: ShapeDecoration(
-        color: SurfaceLevel.card.colorOf(context.colorScheme),
-        shape: AppShape.xl,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(l.local, style: AppTextStyle.headline.of(context)),
-          const SizedBox(height: 8),
-          ListItem(
-            leading: const IconWell(AppGlyphs.export),
-            onTap: onBackup,
-            title: Text(l.backup),
-            subtitle: Text(l.backupFullDesc),
-            trailing: const GlyphIcon(AppGlyphs.openExternal, size: 18),
-          ),
-          ListItem(
-            leading: const IconWell(AppGlyphs.importFile),
-            onTap: onRestore,
-            title: Text(l.restore),
-            subtitle: Text(l.restoreFullDesc),
-            trailing: const GlyphIcon(AppGlyphs.openExternal, size: 18),
-          ),
-        ],
+    return Material(
+      color: SurfaceLevel.card.colorOf(context.colorScheme),
+      shape: AppShape.xl,
+      clipBehavior: Clip.antiAlias,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(l.local, style: AppTextStyle.headline.of(context)),
+            const SizedBox(height: 8),
+            ListItem(
+              leading: const IconWell(AppGlyphs.export),
+              onTap: onBackup,
+              title: Text(l.backup),
+              subtitle: Text(l.backupFullDesc),
+              trailing: const GlyphIcon(AppGlyphs.openExternal, size: 18),
+            ),
+            ListItem(
+              leading: const IconWell(AppGlyphs.importFile),
+              onTap: onRestore,
+              title: Text(l.restore),
+              subtitle: Text(l.restoreFullDesc),
+              trailing: const GlyphIcon(AppGlyphs.openExternal, size: 18),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -538,49 +546,50 @@ class _HistoryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = context.appLocalizations;
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: ShapeDecoration(
-        color: SurfaceLevel.card.colorOf(context.colorScheme),
-        shape: AppShape.xl,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(l.backup, style: AppTextStyle.headline.of(context)),
-          const SizedBox(height: 8),
-          if (history.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 20),
-              child: Center(
-                child: Text(
-                  l.noInfo,
-                  style: AppTextStyle.body
-                      .of(context)
-                      .copyWith(color: context.colorScheme.onSurfaceVariant),
+    return Material(
+      color: SurfaceLevel.card.colorOf(context.colorScheme),
+      shape: AppShape.xl,
+      clipBehavior: Clip.antiAlias,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(l.backup, style: AppTextStyle.headline.of(context)),
+            const SizedBox(height: 8),
+            if (history.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 20),
+                child: Center(
+                  child: Text(
+                    l.noInfo,
+                    style: AppTextStyle.body
+                        .of(context)
+                        .copyWith(color: context.colorScheme.onSurfaceVariant),
+                  ),
                 ),
-              ),
-            )
-          else
-            for (final record in history)
-              ListItem(
-                leading: const IconWell(AppGlyphs.export),
-                title: Text(record.name),
-                subtitle: Text(
-                  '${_formatBackupTime(record.createdAt)} · ${record.size.traffic.show} · ${record.type}',
-                ),
-                trailing: Tooltip(
-                  message: l.restore,
-                  child: InkWell(
-                    onTap: () => onDelete(record),
-                    child: const Padding(
-                      padding: EdgeInsets.all(8),
-                      child: GlyphIcon(AppGlyphs.block, size: 18),
+              )
+            else
+              for (final record in history)
+                ListItem(
+                  leading: const IconWell(AppGlyphs.export),
+                  title: Text(record.name),
+                  subtitle: Text(
+                    '${_formatBackupTime(record.createdAt)} · ${record.size.traffic.show} · ${record.type}',
+                  ),
+                  trailing: Tooltip(
+                    message: l.restore,
+                    child: InkWell(
+                      onTap: () => onDelete(record),
+                      child: const Padding(
+                        padding: EdgeInsets.all(8),
+                        child: GlyphIcon(AppGlyphs.block, size: 18),
+                      ),
                     ),
                   ),
                 ),
-              ),
-        ],
+          ],
+        ),
       ),
     );
   }

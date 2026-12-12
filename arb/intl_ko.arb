@@ -343,6 +343,8 @@
   "fakeipFilterMode": "Fake-IP 필터 모드",
   "fakeipFilterModeDesc": "Fake-IP 필터 모드에서 블랙리스트는 일치 항목을 제외하고, 화이트리스트는 일치 항목에만 가짜 IP를 사용하며, 규칙은 규칙에 따라 일치시킵니다.",
   "fakeipTtl": "Fake-IP TTL",
+  "fakeipDisableMapping": "Fake-IP 매핑 비활성화",
+  "fakeipDisableMappingDesc": "Fake-IP 모드에서 실제 IP와 도메인의 매핑을 저장하지 않습니다.",
   "reset": "초기화",
   "actionView": "표시/숨기기",
   "actionStart": "시작/중지",

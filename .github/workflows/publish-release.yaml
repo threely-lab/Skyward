@@ -74,6 +74,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           CHANNEL: ${{ inputs.channel }}
           TAG: v${{ inputs.version }}
+          VERSION: ${{ inputs.version }}
         run: |
           set -euo pipefail
           case "$CHANNEL" in
@@ -81,7 +82,7 @@ jobs:
             # they are a different product line and must not become the
             # baseline for the Go core's stable changelog.
             stable) pick='[.[] | select(.prerelease == false and (.tag_name | contains("rust") | not))]' ;;
-            *) pick='[.[] | select(.prerelease == true and (.tag_name | startswith("v")))]' ;;
+            *) pick='[.[] | select(.prerelease == true and (.tag_name | startswith("v")) and (.tag_name | contains("rust") | not))]' ;;
           esac
           previous=$(gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=100" \
             --jq "${pick} | .[].tag_name" 2>/dev/null | grep -vx "$TAG" | head -1 || true)
@@ -90,51 +91,17 @@ jobs:
           entries=""
           if [ -n "$previous" ]; then
             echo "changelog: $previous...$commit"
-            # The previous release's tag is not necessarily an ancestor: beta is
-            # rebased onto upstream/dev, so `git log previous..HEAD` reports a
-            # mangled range -- commits the tag already contains, minus the ones
-            # it does not -- and its trailers come back empty. Ask the compare
-            # API for the messages of the commits it actually returns and pull
-            # the trailers out of them; the same source release_changelog.mjs
-            # uses.
-            messages=$(gh api "repos/${GITHUB_REPOSITORY}/compare/${previous}...${commit}" \
-              --jq '.commits[].commit.message' 2>/dev/null || true)
-            # Prefer the Chinese trailer, but always fall back to the English
-            # subject so a release never ships without an update log just
-            # because the commits omitted Changelog-Zh.
-            entries=$(printf '%s\n' "$messages" \
-              | sed -n 's/^Changelog-Zh:[[:space:]]*//p' \
-              | awk 'NF { print "- " $0 }' \
-              | tac | awk 'NR<=40' || true)
-            if [ -z "$entries" ]; then
-              entries=$(printf '%s\n' "$messages" \
-                | awk 'NF && $0 !~ /^Changelog-/ { line=$0; sub(/[[:space:]]*$/, "", line); print "- " line }' \                | tac | awk 'NR<=40' || true)
-              if [ -n "$entries" ]; then
-                echo "changelog source: English commit subjects (no Changelog-Zh trailer)"
-              fi
-            fi
+            entries=$(node tool/release_changelog.mjs "$previous" HEAD "$VERSION" "$CHANNEL" bullets)
           else
             echo "::notice::no earlier release of this channel; the changelog starts here"
           fi
 
           if [ -n "$entries" ]; then
             echo "changelog source: Changelog-Zh trailers or English subjects"
-          elif [ -f CHANGELOG.zh.md ]; then
-            entries=$(awk '
-              /^## 未发布[[:space:]]*$/ { capture = 1; next }
-              /^## / { capture = 0 }
-              capture && NF { print }
-            ' CHANGELOG.zh.md)
-            if [ -n "$entries" ]; then
-              echo "changelog source: CHANGELOG.zh.md (未发布)"
-            fi
           fi
 
           if [ -z "$entries" ] && [ -n "$previous" ]; then
-            # Commit subjects are English and read like an update log without
-            # being one, so they are not used as a stand-in: the section is
-            # left out and the log says why.
-            echo "::notice::no Changelog-Zh trailer and no 未发布 section; this release carries no changelog"
+            echo "::notice::no user-facing changes since $previous"
           fi
 
           echo "previous=$previous" >> "$GITHUB_OUTPUT"
@@ -154,6 +121,7 @@ jobs:
       - name: Prepare metadata
         id: meta
         env:
+          GH_TOKEN: ${{ github.token }}
           CHANNEL: ${{ inputs.channel }}
           BRANCH: ${{ inputs.branch }}
           VERSION: ${{ inputs.version }}
@@ -187,10 +155,10 @@ jobs:
 
           if [ "$CHANNEL" = stable ]; then
             label="正式版"
-            origin="上游 dev 的代码（在 beta 渠道验证过之后晋升进来的）"
+            origin="经 beta 验证后晋升的代码"
           else
             label="beta"
-            origin="上游 dev 的最新代码"
+            origin="待晋升验证的代码"
           fi
 
           badge_rows="$(mktemp)"
@@ -248,11 +216,13 @@ jobs:
           }
 
           {
-            echo "本仓库自编译的 Skyward（基于上游 FlClash）：\`${BRANCH}\` 分支 = ${origin} + 我们自己的改动。"
+            echo "Skyward Go 内核版：\`${BRANCH}\` 分支，${origin}。"
             echo
             echo "- 渠道：\`${label}\`"
-            echo "- 版本：\`${VERSION}\`（第一、三位跟上游，第二位是渠道码 0=DEV/1=Beta/2=正式，第四位是该渠道迭代号）"
-            echo "- 构建号：\`${BUILD_NUMBER}\`（APK 的 versionCode）"
+            echo "- 版本：\`${VERSION}\`"
+            echo "- 内核：\`$(sed -n 's/^core_version: *//p' build_config.yaml)\`"
+            echo "- 构建号：\`${BUILD_NUMBER}\`（ARM64 APK versionCode：\`$((BUILD_NUMBER + 2000))\`）"
+            echo "<!-- skyward:build-number:${BUILD_NUMBER} -->"
             echo "- 提交：[\`${commit}\`](https://github.com/${GITHUB_REPOSITORY}/commit/${commit})"
             echo "- 构建时间：$(date -u +%Y-%m-%dT%H:%M:%SZ)"
             if [ -n "$PREVIOUS" ]; then
@@ -311,8 +281,7 @@ jobs:
           if [ -n "$PREVIOUS" ]; then
             if command -v node >/dev/null 2>&1; then
               node tool/release_changelog.mjs "$PREVIOUS" HEAD "$VERSION" "$CHANNEL" \
-                >> release-notes.md \
-                || echo "::warning::release_changelog.mjs failed; the in-app changelog JSON is missing from this release"
+                >> release-notes.md
             else
               echo "::warning::node is not on PATH; the in-app changelog JSON is missing from this release"
             fi

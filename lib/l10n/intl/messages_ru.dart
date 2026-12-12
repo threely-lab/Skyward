@@ -1123,6 +1123,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "fade": MessageLookupByLibrary.simpleMessage("Растворение"),
     "failedCount": m33,
     "failedItem": m34,
+    "fakeipDisableMapping": MessageLookupByLibrary.simpleMessage(
+      "Отключить сопоставление Fake-IP",
+    ),
+    "fakeipDisableMappingDesc": MessageLookupByLibrary.simpleMessage(
+      "Не сохранять соответствия реальных IP-адресов и доменов в режиме Fake-IP.",
+    ),
     "fakeipFilter": MessageLookupByLibrary.simpleMessage("Фильтр Fake-IP"),
     "fakeipFilterMode": MessageLookupByLibrary.simpleMessage(
       "Режим фильтра Fake-IP",
