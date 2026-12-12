@@ -3,6 +3,7 @@ import 'package:skyward/providers/providers.dart';
 import 'package:skyward/state.dart';
 import 'package:skyward/ui/liquid_glass/liquid_glass.dart';
 import 'package:skyward/views/dashboard/widgets/widgets.dart';
+import 'package:flutter/rendering.dart' show OffsetLayer;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -211,9 +212,7 @@ void main() {
     await settlePile(tester);
   });
 
-  testWidgets('pressing opens the pile at once, with no long hold', (
-    tester,
-  ) async {
+  testWidgets('a short rest opens the pile, with no long hold', (tester) async {
     await pumpPile(tester, const [
       DashboardWidget.memoryInfo,
       DashboardWidget.networkControl,
@@ -221,8 +220,8 @@ void main() {
     final gesture = await tester.startGesture(
       tester.getCenter(find.byType(CardStack)),
     );
-    // Touch alone opens it. Drive the open animation to its end: a single pump
-    // only sees the frame the press lands on, before the controller has ticked.
+    // The short hold that confirms a switch opens it. Drive the open animation
+    // to its end: a single pump only sees the frame the press lands on.
     await settlePile(tester);
     expect(peek(tester, DashboardWidget.networkControl), greaterThan(10));
     expect(
@@ -416,8 +415,8 @@ void main() {
       tester.getCenter(find.byType(CardStack)),
     );
     await settlePile(tester);
-    // Contact opens the pile, and the short hold is detected as "switch":
-    // the dot rail is the visible proof, with no long press and no slide.
+    // The short hold is detected as "switch" and opens the pile: the dot rail
+    // is the visible proof, with no long press and no slide.
     expect(peek(tester, DashboardWidget.networkControl), greaterThan(10));
     expect(find.byKey(const ValueKey('card-stack-switchable')), findsOneWidget);
     await gesture.up();
@@ -449,6 +448,69 @@ void main() {
 
     expect(scroll.offset, greaterThan(0));
     expect(find.byKey(const ValueKey('card-stack-switchable')), findsNothing);
+  });
+
+  testWidgets('scrolling past a pile never shows the cards behind it', (
+    tester,
+  ) async {
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    await pumpScrollablePile(tester, scroll);
+
+    // The cards behind the top one are drawn faded, blurred and turned aside;
+    // shown under a card the page is scrolling, they read as a ghost of it.
+    final behind = find.byWidgetPredicate((w) => w is Opacity && w.opacity > 0);
+    final layer = tester.binding.renderViews.first.debugLayer! as OffsetLayer;
+    final viewSize = tester.view.physicalSize;
+    Future<List<int>> bandUnderTop() async {
+      // A strip under the card on top, where an opening pile hangs the next
+      // card, and the same strip well below it, where only the page shows.
+      final bottom = bottomOf(tester, DashboardWidget.memoryInfo).round();
+      final x = tester.getCenter(find.byType(CardStack)).dx.round();
+      return (await tester.runAsync(() async {
+        final image = await layer.toImage(Offset.zero & viewSize);
+        try {
+          final bytes = (await image.toByteData())!;
+          int at(int dy) {
+            final y = (bottom + dy).clamp(0, image.height - 1);
+            return bytes.getUint32((y * image.width + x) * 4);
+          }
+
+          return [
+            for (final dy in [3, 6, 9]) at(dy),
+            at(120),
+          ];
+        } finally {
+          image.dispose();
+        }
+      }))!;
+    }
+
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.byType(CardStack)),
+    );
+    await tester.pump(const Duration(milliseconds: 8));
+    // A flick sweeps 4 dp a frame at first, so the slide decision is only
+    // made a few frames in: those frames must already show one card.
+    for (var i = 0; i < 12; i++) {
+      await gesture.moveBy(Offset(0, i < 3 ? -4 : -24));
+      await tester.pump(const Duration(milliseconds: 8));
+      final band = await bandUnderTop();
+      expect(band.sublist(0, 3), everyElement(band.last), reason: 'frame $i');
+      expect(behind, findsNothing, reason: 'frame $i');
+      expect(
+        peek(tester, DashboardWidget.networkControl),
+        closeTo(0, 0.5),
+        reason: 'frame $i',
+      );
+    }
+    await gesture.up();
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(behind, findsNothing, reason: 'after release $i');
+    }
+    await settlePile(tester);
+    expect(scroll.offset, greaterThan(0));
   });
 
   testWidgets('switching a card leaves the scrolling board perfectly still', (
