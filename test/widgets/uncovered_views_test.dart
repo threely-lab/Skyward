@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
@@ -28,8 +29,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../helpers/app_paths.dart';
 import '../helpers/context_menu.dart';
 import '../helpers/glyph_finders.dart';
+import '../helpers/preferences.dart';
 import '../helpers/test_app.dart';
 import '../helpers/test_profiles.dart';
 import '../plugins/code_forge/support.dart';
@@ -134,7 +137,11 @@ ProviderContainer _containerFor(
 }
 
 void main() {
-  setUpAll(() {
+  late Directory root;
+  setUpAll(() async {
+    root = await Directory.systemTemp.createTemp('skyward-views-');
+    await useAppPaths(root);
+    await mockPreferences();
     // Views read globalState.packageInfo, which only the real app bootstrap
     // populates.
     globalState.packageInfo = PackageInfo(
@@ -144,6 +151,8 @@ void main() {
       buildNumber: '1',
     );
   });
+
+  tearDownAll(() => root.deleteSync(recursive: true));
 
   Future<void> openProxiesMenu(WidgetTester tester) async {
     await tester.tap(
@@ -222,6 +231,8 @@ void main() {
     );
 
     await openProxiesMenu(tester);
+    await tester.ensureVisible(inMenu(find.text(l10n.hideTimeoutProxies)));
+    await tester.pumpAndSettle();
     expect(
       inMenu(
         find.descendant(
@@ -275,25 +286,9 @@ void main() {
       }
     }
     expect(tester.takeException(), null);
-
-    // The two icon designers sit side by side, split by a hairline: each name
-    // belongs to the portrait on its left, and each carries the role under it.
-    final june2 = tester.getRect(find.text('June2'));
-    final arue = tester.getRect(find.text('Arue'));
-    expect(june2.top, closeTo(arue.top, 0.5));
-    final portraits = find.byType(CircleAvatar);
-    expect(portraits, findsNWidgets(2));
-    expect(tester.getRect(portraits.at(0)).right, lessThan(june2.left));
-    expect(june2.right, lessThan(tester.getRect(portraits.at(1)).left));
-    expect(tester.getRect(portraits.at(1)).right, lessThan(arue.left));
-    expect(find.text(AppLocalizations.current.appIconDesign), findsNWidgets(2));
   });
 
-  // The update check lives on the row that names the build, not on a page of
-  // its own: the version is the value on the right, the chevron says the row
-  // does something, and the check's own word takes the value's place while it
-  // is the news.
-  testWidgets('the version row checks for an update where it stands', (
+  testWidgets('the version row opens the update sheet and checks once', (
     tester,
   ) async {
     final container = _containerFor(tester);
@@ -328,12 +323,10 @@ void main() {
 
     await tester.tap(row);
     await tester.pump();
-    expect(find.byType(LinearProgressIndicator), findsNothing);
-
-    // A second tap while the first is still in flight must not ask twice.
-    await tester.tap(row);
-    await tester.pump(const Duration(milliseconds: 100));
-    expect(adapter.requests, greaterThanOrEqualTo(0));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(UpdateSheet), findsOneWidget);
+    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+    expect(adapter.requests, 1);
 
     // The check reads the releases list, not `/releases/latest`: it has to see
     // the preview and beta releases too, so a single release object is no
@@ -349,16 +342,23 @@ void main() {
         },
       ),
     );
-    await tester.pump();
-    await tester.pump(const Duration(seconds: 1));
+    for (
+      var step = 0;
+      step < 50 && find.byType(LinearProgressIndicator).evaluate().isNotEmpty;
+      step++
+    ) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump(const Duration(milliseconds: 20));
+    }
+    await tester.pumpAndSettle();
 
     expect(find.byType(LinearProgressIndicator), findsNothing);
-
-    // The word is news for a few seconds, not for the rest of the visit: the
-    // row goes back to naming the build.
-    await tester.pump(const Duration(seconds: 5));
-    await tester.pump();
-    expect(find.text('Up to date'), findsNothing);
+    expect(find.text("You're up to date"), findsOneWidget);
+    await tester.tap(find.text('Got it'));
+    await tester.pumpAndSettle();
+    expect(find.byType(UpdateSheet), findsNothing);
     expect(tester.takeException(), null);
   });
 

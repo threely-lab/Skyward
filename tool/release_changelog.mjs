@@ -1,12 +1,6 @@
-// Structured changelog for the release body.
+// Release notes and the in-app update log share the commit range and translations.
 //
-// `publish-release.yaml` writes its own Chinese release notes, but the app's
-// in-app update log needs the same entries as machine readable JSON so it can
-// show Chinese to a Chinese UI and English to everyone else. This script emits
-// that JSON block — the same schema `tool/changelog.dart` renders — without
-// needing the Dart toolchain in the release job.
-//
-// Usage: node tool/release_changelog.mjs <from-ref> <to-ref> <version> [channel]
+// Usage: node tool/release_changelog.mjs <from-ref> <to-ref> <version> [channel] [json|bullets]
 //
 // Commit collection strategy:
 //   1. In CI (GITHUB_REPOSITORY set and `gh` available) we pull the commit
@@ -19,10 +13,10 @@
 
 import { execFileSync } from 'node:child_process';
 
-const [from, to, version, channel = 'stable'] = process.argv.slice(2);
+const [from, to, version, channel = 'stable', format = 'json'] = process.argv.slice(2);
 if (!from || !to || !version) {
   console.error(
-    'usage: release_changelog.mjs <from-ref> <to-ref> <version> [channel]',
+    'usage: release_changelog.mjs <from-ref> <to-ref> <version> [channel] [json|bullets]',
   );
   process.exit(64);
 }
@@ -65,9 +59,7 @@ function ghCompareRaw(fromRef, toRef) {
   if (!repo) {
     throw new Error('GITHUB_REPOSITORY is not set');
   }
-  const head = toRef === 'HEAD'
-    ? (process.env.GITHUB_SHA || gitRevParseHead())
-    : toRef;
+  const head = toRef === 'HEAD' ? gitRevParseHead() : toRef;
   const out = execFileSync(
     'gh',
     [
@@ -175,31 +167,35 @@ function resolveType(type, trailers) {
   if (defaultTypes[type]) {
     return defaultTypes[type];
   }
-  return trailers.has('Changelog') ? 'feat' : null;
+  return 'feat';
+}
+
+const commits = raw.split(RECORD).flatMap((record) => {
+  const [hash, subject, ...rest] = record.trim().split(FIELD);
+  if (!hash || !subject) return [];
+  const trailers = readTrailers(rest.join(FIELD));
+  const changelog = trailers.get('Changelog');
+  if (changelog?.toLowerCase() === 'skip') return [];
+  const zh = zhText(trailers);
+  const normalized = subject.replace(/^(?:fixup|squash)!\s+/, '');
+  if (!zh && !changelog && /^(ci|chore|docs|test|style)(\(|:)/.test(normalized)) return [];
+  const match = normalized.match(subjectPattern);
+  const [, type = '', scope, bang, description = normalized] = match ?? [];
+  const group = resolveType(type, trailers);
+  return group ? [{ hash, subject, trailers, changelog, zh, scope, bang, description, group }] : [];
+});
+
+if (format === 'bullets') {
+  const entries = commits.map(({ zh, changelog, subject }) => zh || changelog || subject);
+  process.stdout.write([...new Set(entries.reverse())].slice(0, 40).map((entry) => `- ${entry}`).join('\n') + '\n');
+  process.exit(0);
 }
 
 function collect() {
   const byGroup = new Map(groups.map((group) => [group, []]));
-  for (const record of raw.split(RECORD)) {
-    const trimmed = record.trim();
-    if (!trimmed) {
-      continue;
-    }
-    const [hash, subject, ...rest] = trimmed.split(FIELD);
-    const body = rest.join(FIELD);
-    const match = subject.trim().match(subjectPattern);
-    if (!match) {
-      continue;
-    }
-    const [, type, scope, bang, description] = match;
-    const trailers = readTrailers(body);
-    const changelog = trailers.get('Changelog');
-    if (changelog && changelog.toLowerCase() === 'skip') {
-      continue;
-    }
+  for (const { hash, trailers, changelog, zh, scope, bang, description, group } of commits) {
     const id = hash.slice(0, 7);
     const normalizedScope = scope?.trim() || undefined;
-    const zh = zhText(trailers);
     const entry = {
       id,
       ...(normalizedScope ? { scope: normalizedScope } : {}),
@@ -215,10 +211,7 @@ function collect() {
       });
     }
 
-    const group = resolveType(type, trailers);
-    if (group) {
-      byGroup.get(group).push(entry);
-    }
+    byGroup.get(group).push(entry);
   }
   return groups
     .filter((group) => byGroup.get(group).length > 0)

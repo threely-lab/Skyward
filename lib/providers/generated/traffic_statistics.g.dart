@@ -102,8 +102,16 @@ final class TrafficHistoryRetentionProvider
 String _$trafficHistoryRetentionHash() =>
     r'7da4a34132b90abcad9afb5078846436d9f187ef';
 
+/// Domains blocked by the ad-block module in the last seven days, read from
+/// the same native history the traffic card uses. The sampler below keeps it
+/// fresh, so the dashboard card never shows a stale count.
+
 @ProviderFor(adBlockHitList)
 final adBlockHitListProvider = AdBlockHitListProvider._();
+
+/// Domains blocked by the ad-block module in the last seven days, read from
+/// the same native history the traffic card uses. The sampler below keeps it
+/// fresh, so the dashboard card never shows a stale count.
 
 final class AdBlockHitListProvider
     extends
@@ -112,9 +120,7 @@ final class AdBlockHitListProvider
           List<AdBlockHit>,
           FutureOr<List<AdBlockHit>>
         >
-    with
-        $FutureModifier<List<AdBlockHit>>,
-        $FutureProvider<List<AdBlockHit>> {
+    with $FutureModifier<List<AdBlockHit>>, $FutureProvider<List<AdBlockHit>> {
   /// Domains blocked by the ad-block module in the last seven days, read from
   /// the same native history the traffic card uses. The sampler below keeps it
   /// fresh, so the dashboard card never shows a stale count.
@@ -144,8 +150,7 @@ final class AdBlockHitListProvider
   }
 }
 
-String _$adBlockHitListHash() =>
-    r'4de1ad9c6f3a58eb071c9d46bf2a97d3e58ca10b';
+String _$adBlockHitListHash() => r'9e55be4206f178530fc00f2fd26931fcc1b030de';
 
 @ProviderFor(nativeTrafficHistoryEnabled)
 final nativeTrafficHistoryEnabledProvider =
@@ -222,7 +227,7 @@ final class TrafficSamplerProvider
   }
 }
 
-String _$trafficSamplerHash() => r'5e857c027941dfe7392781cc175d8d64d65e1409';
+String _$trafficSamplerHash() => r'd4a4539b7cc4c885323792ad6a78e8e7a5670649';
 
 abstract class _$TrafficSampler extends $Notifier<void> {
   void build();
@@ -278,7 +283,7 @@ final class TrafficRangeProvider
   }
 }
 
-String _$trafficRangeHash() => r'3b5639ddf9ca66a27f23cf96141fd1265d2b8037';
+String _$trafficRangeHash() => r'89f576992c497cdb7c6631a564011b57e83d7062';
 
 /// The range a statistics view currently shows: the start of the period.
 
@@ -362,7 +367,7 @@ final class TrafficStatisticsProvider
   }
 }
 
-String _$trafficStatisticsHash() => r'831d89333d2fc0133c5364ecc65f3f613f5c8123';
+String _$trafficStatisticsHash() => r'9a75e5e12efd751e7d6be6180c942380c385ce36';
 
 /// Loads history for the selected period and aggregates it off-isolate.
 

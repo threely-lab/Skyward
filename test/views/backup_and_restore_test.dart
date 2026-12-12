@@ -167,14 +167,19 @@ void main() {
   });
 
   group('BackupAndRestore', () {
-    testWidgets('offers a binding row while nothing is bound', (tester) async {
+    testWidgets('offers a binding action while nothing is bound', (
+      tester,
+    ) async {
       await pumpPage(tester);
 
-      expect(find.text('Please bind WebDAV'), findsOneWidget);
-      expect(find.text('Bind'), findsOneWidget);
+      final bind = find.widgetWithText(TonalButton, 'Bind');
+      expect(bind, findsOneWidget);
       // The cloud rows only exist once there is a server to point them at.
       expect(find.text('Edit'), findsNothing);
       expect(find.text('custom.zip'), findsNothing);
+      await tester.tap(bind);
+      await tester.pumpAndSettle();
+      expect(find.byType(WebDAVForm), findsOneWidget);
     });
 
     testWidgets('shows the bound account, file name and both directions', (
@@ -187,10 +192,10 @@ void main() {
       expect(find.text('alice'), findsOneWidget);
       expect(find.text('Edit'), findsOneWidget);
       expect(find.text('custom.zip'), findsOneWidget);
-      // Backup and Restore each appear twice: once for the server, once for
-      // the file the picker hands back.
-      expect(find.text('Backup'), findsNWidgets(2));
-      expect(find.text('Restore'), findsNWidgets(2));
+      expect(find.widgetWithText(TonalButton, 'Backup'), findsOneWidget);
+      expect(find.widgetWithText(TonalButton, 'Restore'), findsOneWidget);
+      expect(find.widgetWithText(ListItem, 'Backup'), findsOneWidget);
+      expect(find.widgetWithText(ListItem, 'Restore'), findsOneWidget);
     });
   });
 

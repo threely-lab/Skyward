@@ -1,0 +1,228 @@
+import http.client
+import grp
+import json
+import os
+from pathlib import Path
+import socket
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import unittest
+import yaml
+from http.server import BaseHTTPRequestHandler, HTTPServer
+
+
+ROOT = Path(__file__).resolve().parent.parent
+REQUESTS = []
+
+
+class Upstream(BaseHTTPRequestHandler):
+    def do_GET(self):
+        REQUESTS.append((self.path, self.headers.get("Authorization"), None))
+        body = b'{"mode":"rule","secret":"test-controller-secret"}'
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_PUT(self):
+        payload = self.rfile.read(int(self.headers.get("Content-Length", "0")))
+        REQUESTS.append((self.path, self.headers.get("Authorization"),
+                         self.headers.get("Content-Type"), json.loads(payload)))
+        self.send_response(204)
+        self.end_headers()
+
+    def do_PATCH(self):
+        payload = self.rfile.read(int(self.headers.get("Content-Length", "0")))
+        REQUESTS.append((self.path, self.headers.get("Authorization"),
+                         self.headers.get("Content-Type"), json.loads(payload)))
+        if json.loads(payload).get("mode") == "invalid":
+            body = b'{"message":"invalid mode"}'
+            self.send_response(400)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+        else:
+            self.send_response(204)
+            self.end_headers()
+
+    def log_message(self, *args):
+        pass
+
+
+class UnixConnection(http.client.HTTPConnection):
+    def __init__(self, path):
+        super().__init__("localhost", timeout=3)
+        self.path = path
+
+    def connect(self):
+        self.sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        self.sock.settimeout(self.timeout)
+        self.sock.connect(self.path)
+
+
+class GatewayChecks(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.directory = tempfile.TemporaryDirectory(prefix="skyward-fnos-")
+        cls.addClassCleanup(cls.directory.cleanup)
+        cls.socket_path = os.path.join(cls.directory.name, "app.sock")
+        cls.upstream = HTTPServer(("127.0.0.1", 0), Upstream)
+        cls.addClassCleanup(cls.upstream.server_close)
+        threading.Thread(target=cls.upstream.serve_forever, daemon=True).start()
+        cls.addClassCleanup(cls.upstream.shutdown)
+        server_script = Path(cls.directory.name) / "server.py"
+        source = (ROOT / "fnos/app/server.py").read_text(encoding="utf-8")
+        source = source.replace(
+            'UPSTREAM = "http://127.0.0.1:19092"',
+            f'UPSTREAM = "http://127.0.0.1:{cls.upstream.server_port}"',
+        )
+        server_script.write_text(source, encoding="utf-8")
+        (Path(cls.directory.name) / "config_utils.py").write_text(
+            (ROOT / "fnos/app/config_utils.py").read_text(encoding="utf-8"),
+            encoding="utf-8",
+        )
+        cls.secret_path = Path(cls.directory.name) / "controller.secret"
+        cls.secret_path.write_text("test-controller-secret", encoding="utf-8")
+        environment = dict(os.environ, WWW_DIR=str(ROOT / "fnos/app/www"),
+                           SOCKET_PATH=cls.socket_path, TRIM_PKGVAR=cls.directory.name,
+                           CORE_SECRET_FILE=str(cls.secret_path),
+                           SOCKET_GROUP=grp.getgrgid(os.getgid()).gr_name,
+                           GATEWAY_PREFIX="/app/skyward", NO_PROXY="127.0.0.1,localhost")
+        cls.process = subprocess.Popen([sys.executable, str(server_script)], env=environment)
+        cls.addClassCleanup(cls.stop_gateway)
+        deadline = time.monotonic() + 10
+        while not os.path.exists(cls.socket_path):
+            if cls.process.poll() is not None:
+                raise RuntimeError("Gateway exited before creating its socket")
+            if time.monotonic() > deadline:
+                raise RuntimeError("Gateway did not create its socket")
+            time.sleep(0.05)
+        if os.stat(cls.socket_path).st_mode & 0o777 != 0o660:
+            raise RuntimeError("Gateway socket permissions are not restricted")
+
+    @classmethod
+    def stop_gateway(cls):
+        cls.process.terminate()
+        try:
+            cls.process.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            cls.process.kill()
+            cls.process.wait(timeout=5)
+
+    def request(self, method, path, body=None, admin=False):
+        connection = UnixConnection(self.socket_path)
+        self.addCleanup(connection.close)
+        headers = {"Content-Type": "application/json"}
+        if admin:
+            headers["X-Trim-Isadmin"] = "true"
+        connection.request(method, "/app/skyward" + path,
+                           body=json.dumps(body) if body is not None else None,
+                           headers=headers)
+        response = connection.getresponse()
+        return response.status, response.read()
+
+    def test_patch_forwards_mode_and_content_type(self):
+        status, body = self.request("PATCH", "/mihomo/configs", {"mode": "global"}, admin=True)
+        self.assertEqual((status, body), (204, b""))
+        self.assertEqual(
+            REQUESTS[-1],
+            ("/configs", "Bearer test-controller-secret", "application/json", {"mode": "global"}),
+        )
+
+    def test_patch_preserves_core_error(self):
+        status, body = self.request("PATCH", "/mihomo/configs", {"mode": "invalid"}, admin=True)
+        self.assertEqual(status, 400)
+        self.assertEqual(json.loads(body), {"message": "invalid mode"})
+
+    def test_controller_and_config_changes_require_admin(self):
+        count = len(REQUESTS)
+        status, _ = self.request("PATCH", "/mihomo/configs", {"mode": "global"})
+        self.assertEqual(status, 403)
+        status, _ = self.request("PUT", "/mihomo/configs", {"mode": "global"})
+        self.assertEqual(status, 403)
+        self.assertEqual(len(REQUESTS), count)
+
+    def test_controller_secret_is_not_returned_by_configs_api(self):
+        status, body = self.request("GET", "/mihomo/configs")
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(body), {"mode": "rule"})
+        self.assertEqual(REQUESTS[-1][1], "Bearer test-controller-secret")
+
+    def test_config_is_prepared_for_host_tun_without_exposing_secret(self):
+        status, _ = self.request(
+            "POST",
+            "/api/config",
+            {
+                "mode": "rule",
+                "external-controller": "0.0.0.0:9090",
+                "iptables": {"enable": True},
+                "listeners": [{"name": "unsafe", "type": "mixed", "port": 1}],
+                "ntp": {"write-to-system": True},
+                "tun": {
+                    "enable": False,
+                    "route-address": ["10.10.10.0/24"],
+                    "route-exclude-address": ["0.0.0.0/0"],
+                    "iproute2-table-index": 100,
+                    "iproute2-rule-index": 100,
+                    "include-uid": [1000],
+                    "exclude-interface": ["eth0"],
+                },
+            },
+            admin=True,
+        )
+        self.assertEqual(status, 204)
+        path, authorization, content_type, payload = REQUESTS[-1]
+        self.assertEqual(path, "/configs?force=true")
+        self.assertEqual(authorization, "Bearer test-controller-secret")
+        self.assertEqual(content_type, "application/json")
+        with open(payload["path"], encoding="utf-8") as handle:
+            config = yaml.safe_load(handle)
+        self.assertEqual(config["mixed-port"], 7892)
+        self.assertTrue(config["ipv6"])
+        self.assertEqual(config["external-controller"], "127.0.0.1:19092")
+        self.assertEqual(config["secret"], "test-controller-secret")
+        self.assertTrue(config["tun"]["enable"])
+        self.assertEqual(config["tun"]["stack"], "gvisor")
+        self.assertEqual(config["tun"]["dns-mode"], "disabled")
+        self.assertNotIn("route-address", config["tun"])
+        self.assertNotIn("iproute2-table-index", config["tun"])
+        self.assertNotIn("iproute2-rule-index", config["tun"])
+        self.assertNotIn("include-uid", config["tun"])
+        self.assertNotIn("exclude-interface", config["tun"])
+        self.assertEqual(config["tun"]["include-interface"], ["lo"])
+        self.assertNotIn("iptables", config)
+        self.assertNotIn("listeners", config)
+        self.assertFalse(config["ntp"]["write-to-system"])
+        self.assertEqual(
+            config["tun"]["route-exclude-address"],
+            [
+                "10.0.0.0/8",
+                "127.0.0.0/8",
+                "169.254.0.0/16",
+                "172.16.0.0/12",
+                "192.168.0.0/16",
+                "224.0.0.0/4",
+                "::1/128",
+                "fc00::/7",
+                "fe80::/10",
+                "ff00::/8",
+            ],
+        )
+        status, body = self.request("GET", "/api/config")
+        self.assertEqual(status, 200)
+        self.assertNotIn(b"test-controller-secret", body)
+
+    def test_patch_is_limited_to_configs(self):
+        count = len(REQUESTS)
+        status, _ = self.request("PATCH", "/mihomo/proxies", {"mode": "global"})
+        self.assertEqual(status, 405)
+        self.assertEqual(len(REQUESTS), count)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

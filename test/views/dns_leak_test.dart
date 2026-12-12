@@ -1,10 +1,10 @@
 import 'package:skyward/common/leak_probe.dart';
 import 'package:skyward/enum/enum.dart';
+import 'package:skyward/l10n/l10n.dart';
 import 'package:skyward/providers/app.dart';
 import 'package:skyward/providers/config.dart';
 import 'package:skyward/providers/database.dart';
 import 'package:skyward/state.dart';
-import 'package:skyward/ui/ui.dart';
 import 'package:skyward/views/config/dns_leak.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -85,7 +85,20 @@ void main() {
         .update((state) => state.copyWith.tun(enable: true));
     await pump(tester, captured());
 
-    expect(find.byType(ListItem), findsNWidgets(9));
+    final l = AppLocalizations.current;
+    for (final title in [
+      l.dnsLeakTunnel,
+      l.dnsLeakHijack,
+      l.dnsLeakEncrypted,
+      l.dnsLeakFakeIp,
+      l.dnsLeakDirect,
+      l.dnsLeakIpv6,
+      l.webrtcLeakGuard,
+      l.webrtcLeakStun,
+      l.webrtcLeakReflected,
+    ]) {
+      expect(find.text(title), findsOneWidget);
+    }
     // Both probes came back with the fake block, and the tunnel and hijack
     // rows read the same config the page does.
     expect(find.text('198.18.0.12'), findsNWidgets(2));
@@ -99,7 +112,10 @@ void main() {
         .update((state) => state.copyWith.tun(enable: false));
     await pump(tester, () async => const DnsProbeResult());
 
-    expect(find.byType(ListItem), findsWidgets);
+    expect(
+      find.textContaining(AppLocalizations.current.dnsLeakTunnelBad),
+      findsOneWidget,
+    );
     expect(find.text('Fail'), findsWidgets);
   });
 
@@ -130,7 +146,7 @@ void main() {
     await pump(tester, captured());
 
     expect(
-      find.text('No STUN answer came back, so the block is in force'),
+      find.textContaining('No STUN answer came back, so the block is in force'),
       findsOneWidget,
     );
     expect(find.text('Pass'), findsWidgets);
@@ -160,7 +176,7 @@ void main() {
     await pump(tester, captured(), stunProbe: answered());
 
     expect(
-      find.text(
+      find.textContaining(
         "Guard is off, so a page can read this device's public address",
       ),
       findsOneWidget,
