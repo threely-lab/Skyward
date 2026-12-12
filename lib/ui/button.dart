@@ -9,7 +9,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'card.dart';
 import 'goo.dart';
-import 'liquid_glass.dart';
+import 'liquid_glass/liquid_glass.dart';
 import 'navigation_dock.dart';
 
 class MoreActionButton extends StatelessWidget {
@@ -117,6 +117,8 @@ class _TonalButtonGroupState extends State<TonalButtonGroup> {
                 builder: (_, pointer, child) => LiquidGlass(
                   style: LiquidGlassStyle.regular(colorScheme),
                   pressed: pointer != null,
+                  pull: true,
+                  merge: true,
                   child: child,
                 ),
                 child: buttons,

@@ -514,7 +514,10 @@ class _MiniScreenPainter extends CustomPainter {
     final rimWidth = unit * 0.15;
     canvas
       ..restore()
-      ..drawPath(path, Paint()..color = style.tint)
+      ..drawPath(
+        path,
+        Paint()..color = style.glassColor.withValues(alpha: style.tint),
+      )
       ..drawPath(
         AppShape.full.getOuterPath(bar.deflate(rimWidth / 2)),
         Paint()
