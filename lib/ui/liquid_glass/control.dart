@@ -480,6 +480,18 @@ class _RenderGlassControl extends RenderBox {
   bool get isRepaintBoundary => true;
 
   @override
+  Rect get paintBounds {
+    // The retained layer paints the lens outside the control's hit target.
+    final unit = _painter.unit;
+    return Rect.fromLTWH(
+      -_painter.origin.dx * unit,
+      -_painter.origin.dy * unit,
+      _painter.canvas.width * unit,
+      _painter.canvas.height * unit,
+    );
+  }
+
+  @override
   void performLayout() {
     size = constraints.constrain(_preferred);
   }

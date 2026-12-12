@@ -1215,6 +1215,122 @@ void main() {
       expect(tester.takeException(), isNull);
     }, skip: !ui.ImageFilter.isShaderFilterSupported);
 
+    testWidgets('a glass switch keeps its lens visible as it scrolls', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(400, 600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final scroll = ScrollController();
+      addTearDown(scroll.dispose);
+      const stripes = [
+        Colors.red,
+        Colors.green,
+        Colors.blue,
+        Colors.yellow,
+        Colors.purple,
+        Colors.cyan,
+        Colors.orange,
+        Colors.pink,
+      ];
+      await tester.runAsync(() async {
+        if (!GlassPrograms.ready) {
+          final loaded = Completer<void>();
+          GlassPrograms.request(loaded.complete);
+          await loaded.future;
+        }
+      });
+      await pumpGlass(
+        tester,
+        SizedBox(
+          width: 320,
+          height: 260,
+          child: SingleChildScrollView(
+            controller: scroll,
+            child: SizedBox(
+              width: 320,
+              height: 640,
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: Column(
+                      children: [
+                        for (final color in stripes)
+                          SizedBox(
+                            width: 320,
+                            height: 64,
+                            child: ColoredBox(color: color),
+                          ),
+                      ],
+                    ),
+                  ),
+                  Positioned(
+                    left: 48,
+                    top: 320,
+                    child: GlassSwitch(
+                      value: false,
+                      color: Colors.blue,
+                      onChanged: (_) {},
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+
+      for (final offset in [240.0, 280.0, 320.0]) {
+        scroll.jumpTo(offset);
+        await tester.pump();
+        await tester.pumpAndSettle();
+
+        final control = find.byType(GlassSwitch);
+        final painter = painterOf(tester, control);
+        final view = tester.renderObject<RenderBox>(
+          find.byType(GlassControlView),
+        );
+        expect(
+          view.paintBounds,
+          Rect.fromLTWH(
+            -painter.origin.dx * painter.unit,
+            -painter.origin.dy * painter.unit,
+            painter.canvas.width * painter.unit,
+            painter.canvas.height * painter.unit,
+          ),
+        );
+
+        final center =
+            tester.getTopLeft(find.byType(GlassControlView)) +
+            (painter.lens().center - painter.origin) * painter.unit;
+        final layer =
+            tester.binding.renderViews.first.debugLayer! as OffsetLayer;
+        await tester.runAsync(() async {
+          final image = await layer.toImage(
+            Offset.zero & tester.view.physicalSize,
+          );
+          try {
+            final bytes = (await image.toByteData())!;
+            final index =
+                (center.dy.floor() * image.width + center.dx.floor()) * 4;
+            final actual = Color.fromARGB(
+              bytes.getUint8(index + 3),
+              bytes.getUint8(index),
+              bytes.getUint8(index + 1),
+              bytes.getUint8(index + 2),
+            );
+            expect(actual.r, greaterThan(0.75));
+            expect(actual.g, greaterThan(0.75));
+            expect(actual.b, greaterThan(0.75));
+          } finally {
+            image.dispose();
+          }
+        });
+      }
+      expect(tester.takeException(), isNull);
+    }, skip: !ui.ImageFilter.isShaderFilterSupported);
+
     testWidgets('a pressed pane animates and then leaves the frame idle', (
       tester,
     ) async {
