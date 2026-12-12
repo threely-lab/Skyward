@@ -40,7 +40,7 @@ test('each release entry uses its own translation or English fallback', (t) => {
 
   assert.equal(run('bullets'), '- fnOS｜保留升级数据\n- fix: English fallback\n- 内核｜升级内核\n');
   const block = run('json');
-  const payload = JSON.parse(block.slice(block.indexOf('\n'), block.lastIndexOf('\n')));
+  const payload = JSON.parse(block.split('\n')[1]);
   const entries = payload.versions[0].groups.flatMap((group) => group.entries);
   assert.deepEqual(entries.map((entry) => entry.text), ['Translated entry', 'Preserve upgrade data', 'English fallback']);
   assert.equal(entries[0].textZh, '内核｜升级内核');
