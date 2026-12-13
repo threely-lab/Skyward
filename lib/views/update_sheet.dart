@@ -171,14 +171,10 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
     );
   }
 
-  Widget _header(
-    BuildContext context, {
-    required double inset,
-    required bool compact,
-  }) {
+  Widget _header(BuildContext context) {
     final l = context.appLocalizations;
     return Padding(
-      padding: EdgeInsets.fromLTRB(inset, compact ? 0 : inset, inset, 0),
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
       child: Row(
         children: [
           _UpdateHeaderButton(
@@ -318,7 +314,6 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
             largeText ||
             constraints.maxWidth < 320 ||
             constraints.maxHeight < 460;
-        final inset = compact ? 20.0 : 60.0;
         return _UpdateGlassSurface(
           child: SafeArea(
             bottom: false,
@@ -326,13 +321,13 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _header(context, inset: inset, compact: compact),
+                _header(context),
                 Flexible(
                   child: SingleChildScrollView(
                     key: const ValueKey('update-content'),
-                    padding: EdgeInsets.symmetric(
-                      horizontal: inset,
-                      vertical: compact ? 8 : 32,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 8,
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -468,12 +463,7 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
                   ),
                 ),
                 Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    inset,
-                    compact ? 8 : 12,
-                    inset,
-                    compact ? 12 : 60,
-                  ),
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
                   child: Builder(
                     builder: (context) {
                       final secondary =
@@ -504,7 +494,6 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
                       final primary = _UpdatePrimaryButton(
                         label: label,
                         busy: busy,
-                        minimumHeight: compact ? 48 : 130,
                         onPressed: busy
                             ? null
                             : () => unawaited(_accept(phase, release)),
@@ -573,9 +562,9 @@ class _UpdateGlassSurface extends StatelessWidget {
             Positioned.fill(
               child: IgnorePointer(
                 child: Align(
-                  alignment: Alignment.centerRight,
+                  alignment: Alignment.bottomRight,
                   child: FractionallySizedBox(
-                    widthFactor: 0.85,
+                    widthFactor: 0.72,
                     child: AspectRatio(
                       aspectRatio: 1.5,
                       child: ShaderMask(
@@ -689,13 +678,11 @@ class _UpdatePrimaryButton extends StatelessWidget {
   const _UpdatePrimaryButton({
     required this.label,
     required this.busy,
-    required this.minimumHeight,
     required this.onPressed,
   });
 
   final String label;
   final bool busy;
-  final double minimumHeight;
   final VoidCallback? onPressed;
 
   @override
@@ -707,7 +694,7 @@ class _UpdatePrimaryButton extends StatelessWidget {
         style: FilledButton.styleFrom(
           backgroundColor: _updateBlack,
           foregroundColor: _updatePrimaryForeground,
-          minimumSize: Size(0, minimumHeight),
+          minimumSize: const Size(0, 48),
           padding: const EdgeInsets.all(12),
           shape: AppShape.md,
         ).merge(ElasticPress.buttonStyle),

@@ -176,7 +176,7 @@ void main() {
           expect(tester.takeException(), isNull);
           if (!baseline) {
             final card = tester.getRect(find.byType(UpdateSheet));
-            expect(card.height, lessThanOrEqualTo(720));
+            expect(card.height, lessThanOrEqualTo(360));
             final summary = tester.getRect(
               find.byKey(const ValueKey('update-summary')),
             );
@@ -184,7 +184,7 @@ void main() {
             final primary = tester.getRect(find.byType(FilledButton));
             expect(primary.left, greaterThanOrEqualTo(card.left));
             expect(primary.right, lessThanOrEqualTo(card.right));
-            expect(primary.bottom, closeTo(card.bottom - 60, 1));
+            expect(primary.bottom, closeTo(card.bottom - 12, 1));
             if (!found) {
               expect(
                 find.byKey(const ValueKey('update-caption')),
@@ -211,7 +211,7 @@ void main() {
         expect(card.top, greaterThanOrEqualTo(24));
         expect(card.right, lessThanOrEqualTo(size.width - 24));
         expect(card.bottom, lessThanOrEqualTo(size.height - 24));
-        expect(card.height, lessThanOrEqualTo(720));
+        expect(card.height, lessThanOrEqualTo(280));
         expect(find.byType(SheetDragHandle), findsNothing);
         if (!baseline) {
           final backdrop = tester.widget<Image>(
@@ -225,7 +225,7 @@ void main() {
           final backdropSize = tester.getSize(
             find.byKey(const ValueKey('update-backdrop')),
           );
-          expect(backdropSize.width, closeTo(card.width * 0.85, 0.01));
+          expect(backdropSize.width, closeTo(card.width * 0.72, 0.01));
           expect(backdropSize.aspectRatio, closeTo(1.5, 0.01));
           expect(
             tester
@@ -266,13 +266,13 @@ void main() {
       settingsButton.style?.backgroundColor?.resolve({}),
       closeButton.style?.backgroundColor?.resolve({}),
     );
-    expect(close.left, closeTo(card.left + 60, 1));
-    expect(settings.right, closeTo(card.right - 60, 1));
+    expect(close.left, closeTo(card.left + 20, 1));
+    expect(settings.right, closeTo(card.right - 20, 1));
     for (final tooltip in ['Close', 'Settings']) {
       final button = tester.getRect(find.byTooltip(tooltip));
-      expect(button.top, closeTo(card.top + 60, 1));
-      expect(button.left, greaterThanOrEqualTo(card.left + 60));
-      expect(button.right, lessThanOrEqualTo(card.right - 60));
+      expect(button.top, closeTo(card.top + 12, 1));
+      expect(button.left, greaterThanOrEqualTo(card.left + 20));
+      expect(button.right, lessThanOrEqualTo(card.right - 20));
       expect(button.size.shortestSide, greaterThanOrEqualTo(48));
     }
     expect(tester.takeException(), isNull);
@@ -319,13 +319,13 @@ void main() {
       const Color(0xff000000),
     );
     expect(find.byType(LinearProgressIndicator), findsNothing);
-    expect(tester.getSize(find.byType(FilledButton)).height, closeTo(130, 0.1));
+    expect(tester.getSize(find.byType(FilledButton)).height, closeTo(48, 0.1));
     final card = tester.getRect(find.byType(UpdateSheet));
     final primary = tester.getRect(find.byType(FilledButton));
-    expect(primary.left, closeTo(card.left + 60, 1));
-    expect(primary.right, closeTo(card.right - 60, 1));
-    expect(primary.bottom, closeTo(card.bottom - 60, 1));
-    expect(card.height, greaterThan(450));
+    expect(primary.left, closeTo(card.left + 20, 1));
+    expect(primary.right, closeTo(card.right - 20, 1));
+    expect(primary.bottom, closeTo(card.bottom - 12, 1));
+    expect(card.height, lessThanOrEqualTo(280));
     expect(
       tester.getTopLeft(find.text('Stable release')).dx,
       closeTo(tester.getTopLeft(find.byTooltip('Close')).dx, 1),
@@ -621,7 +621,7 @@ void main() {
     expect(primary.style?.foregroundColor?.resolve({}), foreground);
     expect(later.style?.foregroundColor?.resolve({}), const Color(0xff3687ed));
     expect(version.style?.color, black);
-    expect(tester.getSize(find.byType(FilledButton)).height, 130);
+    expect(tester.getSize(find.byType(FilledButton)).height, 48);
   });
 
   testWidgets('update card colors stay fixed in a dark custom theme', (
