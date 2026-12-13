@@ -44,6 +44,21 @@ Future<void> showAndroidUpdateSheet(
   );
 }
 
+class AndroidUpdatePresentation implements UpdatePresentationPort {
+  const AndroidUpdatePresentation();
+
+  @override
+  Future<void> showAndroidUpdate(
+    BuildContext context, {
+    required Map<String, dynamic> data,
+    required bool wifiOnly,
+  }) => showAndroidUpdateSheet(
+    context,
+    check: () async => data,
+    wifiOnly: wifiOnly,
+  );
+}
+
 class AndroidUpdateSheet extends ConsumerStatefulWidget {
   const AndroidUpdateSheet({
     super.key,

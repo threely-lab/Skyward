@@ -15,6 +15,7 @@ import 'package:skyward/l10n/l10n.dart';
 import 'package:skyward/models/models.dart';
 import 'package:skyward/providers/providers.dart';
 import 'package:skyward/state.dart';
+import 'package:skyward/views/android_update_sheet.dart';
 import 'package:skyward/views/disclaimer.dart';
 import 'package:skyward/views/navigation.dart';
 import 'package:material_ui/material_ui.dart';
@@ -43,6 +44,7 @@ class Bootstrap {
     windowPort = window;
     trayPort = appTray;
     navigationPort = navigation;
+    updatePresentationPort = const AndroidUpdatePresentation();
     final dynamicColor = await _initDynamicColor();
     return _initData(version, dynamicColor);
   }

@@ -560,9 +560,9 @@ class CommonAction extends _$CommonAction {
       final context = await _readyNavigatorContext();
       if (context == null || !context.mounted) return;
       if (system.isAndroid) {
-        await showAndroidUpdateSheet(
+        await updatePresentationPort?.showAndroidUpdate(
           context,
-          check: () async => data,
+          data: data,
           wifiOnly: preloadWifi,
         );
         return;

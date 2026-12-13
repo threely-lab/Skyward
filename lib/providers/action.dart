@@ -19,8 +19,6 @@ import 'package:skyward/providers/actions/system_exit.dart';
 import 'package:skyward/providers/providers.dart';
 import 'package:skyward/state.dart';
 import 'package:skyward/ui/ui.dart';
-import 'package:skyward/views/android_update_sheet.dart'
-    show showAndroidUpdateSheet;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/services.dart';

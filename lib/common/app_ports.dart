@@ -2,6 +2,7 @@ import 'dart:ui' show Brightness, Color;
 
 import 'package:skyward/common/provider_reader.dart';
 import 'package:skyward/models/models.dart';
+import 'package:flutter/widgets.dart';
 
 abstract interface class WindowPort {
   Future<WindowProps?> captureNormalGeometry(WindowProps current);
@@ -39,6 +40,15 @@ abstract interface class NavigationPort {
   List<NavigationItem> getItems({bool openLogs, bool hasProxies});
 }
 
+abstract interface class UpdatePresentationPort {
+  Future<void> showAndroidUpdate(
+    BuildContext context, {
+    required Map<String, dynamic> data,
+    required bool wifiOnly,
+  });
+}
+
 WindowPort? windowPort;
 TrayPort? trayPort;
 NavigationPort? navigationPort;
+UpdatePresentationPort? updatePresentationPort;
