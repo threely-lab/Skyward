@@ -2,7 +2,7 @@ import 'dart:ui' show Brightness, Color;
 
 import 'package:skyward/common/provider_reader.dart';
 import 'package:skyward/models/models.dart';
-import 'package:flutter/widgets.dart';
+import 'package:flutter/widgets.dart' show BuildContext;
 
 abstract interface class WindowPort {
   Future<WindowProps?> captureNormalGeometry(WindowProps current);

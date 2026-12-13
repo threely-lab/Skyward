@@ -183,9 +183,7 @@ void main() {
       expect(find.byType(WebDAVForm), findsOneWidget);
     });
 
-    testWidgets('shows the bound account and remote actions', (
-      tester,
-    ) async {
+    testWidgets('shows the bound account and remote actions', (tester) async {
       container.read(davSettingProvider.notifier).update((_) => _existing);
 
       await pumpPage(tester);
