@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:skyward/common/common.dart';
 import 'package:skyward/common/dav_client.dart';
+import 'package:skyward/common/migration.dart';
 import 'package:skyward/enum/enum.dart';
 import 'package:skyward/features/form/form.dart';
 import 'package:skyward/l10n/l10n.dart';
@@ -12,22 +13,32 @@ import 'package:skyward/providers/app.dart';
 import 'package:skyward/providers/config.dart';
 import 'package:skyward/state.dart';
 import 'package:skyward/ui/icons/icons.dart';
-import 'package:skyward/views/page_large_title.dart';
 import 'package:skyward/ui/ui.dart';
-import 'package:skyward/widgets/config_item.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path/path.dart' hide context;
 
-/// The same archive, two destinations.
+/// A section heading clears the card above it by 20 dp once [ListHeader] has
+/// taken its own line-height overhang out of the top inset.
+const _headerPadding = EdgeInsets.only(left: 16, right: 16, top: 32, bottom: 8);
+
+/// The first heading sits just under the floating bar; a full section gap
+/// here would leave a strip of empty page above the first card.
+const _firstHeaderPadding = EdgeInsets.only(
+  left: 16,
+  right: 16,
+  top: 8,
+  bottom: 8,
+);
+
+/// A data backup center, not two buttons.
 ///
-/// The cards read as "off the phone, then on it": a WebDAV server the user
-/// already owns, then a file the system picker hands back. Nothing here needs
-/// an account this app runs — the server row is a place to put a copy, not a
-/// subscription, and it stays absent until someone binds one.
-///
-/// The restore strategy is a card of its own because both cards above consult
-/// it: it decides how an archive meets what is already on the device, whether
-/// the bytes came from a server or from a file.
+/// The page reads top to bottom: what exists (overview), where a second copy
+/// can live (WebDAV), what this device can do (local), what has been made
+/// (history), and how an archive is applied (restore strategy). Every action
+/// in the history works on a real archive: [BackupRecord.path] is a private
+/// copy made when the record was written, so restore, export and upload are
+/// not placeholders.
 class BackupAndRestore extends ConsumerStatefulWidget {
   const BackupAndRestore({super.key, this.connection});
 
@@ -40,16 +51,10 @@ class BackupAndRestore extends ConsumerStatefulWidget {
 }
 
 class _BackupAndRestoreState extends ConsumerState<BackupAndRestore> {
+  static const _archiveDir = 'backups';
+
   late final DAVConnectionController _davConnection;
   late final bool _ownsConnection;
-  List<BackupRecord> _history = const [];
-
-  Future<void> _reloadHistory() async {
-    final history = await loadBackupHistory();
-    if (!mounted) return;
-    setState(() => _history = history);
-  }
-
   @override
   void initState() {
     super.initState();
@@ -60,7 +65,6 @@ class _BackupAndRestoreState extends ConsumerState<BackupAndRestore> {
     ref.listenManual(davSettingProvider, (_, _) {
       _updateDAVClient();
     }, fireImmediately: true);
-    unawaited(_reloadHistory());
   }
 
   void _updateDAVClient() {
@@ -101,36 +105,49 @@ class _BackupAndRestoreState extends ConsumerState<BackupAndRestore> {
     );
   }
 
+  /// Creates the archive once and keeps a private copy for the history. The
+  /// task's temporary work directory is removed after [deliver], which is why
+  /// the copy has to happen inside the delivery callback.
   Future<void> _backup(
     BackupDelivery deliver, {
     required String name,
-    required String type,
+    required String location,
   }) async {
-    final appLocalizations = context.appLocalizations;
+    final l = context.appLocalizations;
     await _run(
-      title: appLocalizations.backup,
-      successMessage: appLocalizations.backupSuccess,
+      title: l.backup,
+      successMessage: l.backupSuccess,
       task: () async {
+        final id = DateTime.now().microsecondsSinceEpoch.toString();
         int? size;
+        String? savedPath;
         final ok = await ref.read(backupActionProvider.notifier).backup((
           archivePath,
         ) async {
           final archive = File(archivePath);
-          if (await archive.exists()) size = await archive.length();
+          if (!await archive.exists()) return false;
+          size = await archive.length();
+          final dir = Directory(join(await appPath.homeDirPath, _archiveDir));
+          await dir.create(recursive: true);
+          savedPath = join(dir.path, '$id.zip');
+          await archive.copy(savedPath!);
           return deliver(archivePath);
         });
-        if (ok && size != null) {
-          final now = DateTime.now();
+        if (ok && size != null && savedPath != null) {
           await addBackupRecord(
             BackupRecord(
-              id: now.microsecondsSinceEpoch.toString(),
+              id: id,
               name: name,
-              createdAt: now,
+              createdAt: DateTime.now(),
               size: size!,
-              type: type,
+              type: location,
+              version: Migration.currentVersion,
+              path: savedPath,
             ),
           );
-          await _reloadHistory();
+        } else if (savedPath != null) {
+          // A failed upload must not leave an orphaned private copy behind.
+          await File(savedPath!).safeDelete();
         }
         return ok;
       },
@@ -138,10 +155,10 @@ class _BackupAndRestoreState extends ConsumerState<BackupAndRestore> {
   }
 
   Future<void> _restore(RestoreOption option, BackupFetch fetch) {
-    final appLocalizations = context.appLocalizations;
+    final l = context.appLocalizations;
     return _run(
-      title: appLocalizations.restore,
-      successMessage: appLocalizations.restoreSuccess,
+      title: l.restore,
+      successMessage: l.restoreSuccess,
       task: () =>
           ref.read(backupActionProvider.notifier).restore(option, fetch),
     );
@@ -154,7 +171,7 @@ class _BackupAndRestoreState extends ConsumerState<BackupAndRestore> {
   }
 
   Future<void> _backupOnWebDAV() async {
-    final appLocalizations = context.appLocalizations;
+    final l = context.appLocalizations;
     final client = _davConnection.client;
     if (client == null) return;
     await _backup(
@@ -163,7 +180,7 @@ class _BackupAndRestoreState extends ConsumerState<BackupAndRestore> {
         return true;
       },
       name: ref.read(davSettingProvider)?.fileName ?? defaultDavFileName,
-      type: appLocalizations.remote,
+      location: l.remote,
     );
   }
 
@@ -178,9 +195,9 @@ class _BackupAndRestoreState extends ConsumerState<BackupAndRestore> {
     });
   }
 
-  Future<void> _backupOnLocal() {
-    final appLocalizations = context.appLocalizations;
-    return _backup(
+  Future<void> _backupOnLocal() async {
+    final l = context.appLocalizations;
+    await _backup(
       (archivePath) async {
         final savedPath = await picker.saveFileWithPath(
           getBackupFileName(),
@@ -189,7 +206,7 @@ class _BackupAndRestoreState extends ConsumerState<BackupAndRestore> {
         return savedPath != null;
       },
       name: getBackupFileName(),
-      type: appLocalizations.local,
+      location: l.local,
     );
   }
 
@@ -202,157 +219,141 @@ class _BackupAndRestoreState extends ConsumerState<BackupAndRestore> {
     await _restore(option, (_) async => path);
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final appLocalizations = context.appLocalizations;
-    final dav = ref.watch(davSettingProvider);
-    final isLoading = ref.watch(loadingProvider(LoadingTag.backup_restore));
-    final statusBarTop = MediaQuery.paddingOf(context).top;
-    return CommonScaffold(
-      rowSeparators: false,
-      isLoading: isLoading,
-      title: appLocalizations.backupAndRestore,
-      largeTitle: true,
-      body: PageLargeTitle(
-        title: appLocalizations.backupAndRestore,
-        statusBarTop: statusBarTop,
-        subtitle: Text(
-          appLocalizations.backupAndRestore,
-          style: AppTextStyle.subheadline
-              .of(context)
-              .copyWith(color: context.colorScheme.onSurfaceVariant),
-        ),
-        body: ListView(
-          padding: const EdgeInsets.symmetric(
-            horizontal: 16,
-          ).copyWith(bottom: 16 + context.bottomInset),
-          children: [
-            _OverviewCard(history: _history),
-            const SizedBox(height: 16),
-            _WebDavCard(
-              dav: dav,
-              connected: _davConnection.value == true,
-              onBind: () => _showAddWebDAV(dav),
-              onTest: _updateDAVClient,
-              onUpload: _backupOnWebDAV,
-              onBrowse: _restoreOnWebDAV,
-              onUnbind: () async {
-                final ok = await dialogs.showMessage(
-                  title: appLocalizations.remote,
-                  message: TextSpan(text: appLocalizations.pleaseBindWebDAV),
-                );
-                if (ok != true || !mounted) return;
-                ref.read(davSettingProvider.notifier).update((_) => null);
-                await _reloadHistory();
-              },
-            ),
-            const SizedBox(height: 16),
-            _LocalCard(onBackup: _backupOnLocal, onRestore: _restoreOnLocal),
-            const SizedBox(height: 16),
-            _HistoryCard(
-              history: _history,
-              onDelete: (record) async {
-                final ok = await dialogs.showMessage(
-                  title: record.name,
-                  message: TextSpan(text: appLocalizations.noInfo),
-                );
-                if (ok != true) return;
-                await removeBackupRecord(record.id);
-                await _reloadHistory();
-              },
-            ),
-            const SizedBox(height: 16),
-            generateSection(
-              title: appLocalizations.options,
-              items: [
-                ConfigOptionsItem<RestoreStrategy>(
-                  title: (l) => l.restoreStrategy,
-                  options: RestoreStrategy.values,
-                  textBuilder: (strategy) => strategy.label,
-                  selector: appSettingProvider.select(
-                    (state) => state.restoreStrategy,
-                  ),
-                  onChanged: (ref, value) => ref
-                      .read(appSettingProvider.notifier)
-                      .update(
-                        (state) => state.copyWith(restoreStrategy: value),
-                      ),
-                ),
-              ],
-            ),
-          ],
-        ),
+  Future<void> _showCreateBackup({required bool webdav}) async {
+    await showFormSheet<void>(
+      context: context,
+      builder: (_) => BackupConfirmSheet(
+        onStart: webdav
+            ? () => unawaited(_backupOnWebDAV())
+            : () => unawaited(_backupOnLocal()),
       ),
     );
   }
-}
-
-String _formatBackupTime(DateTime time) =>
-    '${time.month.toString().padLeft(2, '0')}-${time.day.toString().padLeft(2, '0')} '
-    '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
-
-class _OverviewCard extends StatelessWidget {
-  const _OverviewCard({required this.history});
-
-  final List<BackupRecord> history;
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.colorScheme;
-    final latest = history.isEmpty ? null : history.first;
-    final total = history.fold<int>(0, (sum, item) => sum + item.size);
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: ShapeDecoration(
-        color: SurfaceLevel.card.colorOf(colorScheme),
-        shape: AppShape.xl,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    final l = context.appLocalizations;
+    final dav = ref.watch(davSettingProvider);
+    final isLoading = ref.watch(loadingProvider(LoadingTag.backup_restore));
+    // A page reached from the tools list, so it wears the same bar as every
+    // other one: the title sits in the bar, not as a heading in the body.
+    return CommonScaffold(
+      rowSeparators: false,
+      isLoading: isLoading,
+      title: l.backupAndRestore,
+      body: ListView(
+        padding: const EdgeInsets.symmetric(horizontal: 16).copyWith(
+          top: context.cardTopPadding - 8,
+          bottom: 16 + context.bottomInset,
+        ),
         children: [
-          Row(
-            children: [
-              Container(
-                width: 10,
-                height: 10,
-                decoration: const BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Color(0xFF16A34A),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  context.appLocalizations.backupAndRestore,
-                  style: AppTextStyle.headline.of(context),
-                ),
-              ),
-              Text(
-                context.appLocalizations.local,
-                style: AppTextStyle.caption1
-                    .of(context)
-                    .copyWith(color: colorScheme.onSurfaceVariant),
-              ),
-            ],
+          // Every section follows the same rhythm: a heading outside the
+          // card, then one card holding the description and the rows.
+          ListHeader(title: l.remote, padding: _firstHeaderPadding),
+          _WebDavCard(
+            dav: dav,
+            connectivity: _davConnection.value,
+            onBind: () => _showAddWebDAV(dav),
+            onTest: _updateDAVClient,
+            onUpload: () => _showCreateBackup(webdav: true),
+            onBrowse: _restoreOnWebDAV,
+            onUnbind: () async {
+              final bound = dav;
+              if (bound == null) return;
+              final ok = await dialogs.showMessage(
+                title: l.unbind,
+                message: TextSpan(text: '${bound.user} · ${bound.uri}'),
+                confirmText: l.unbind,
+                destructive: true,
+              );
+              if (ok != true || !mounted) return;
+              ref.read(davSettingProvider.notifier).update((_) => null);
+            },
           ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              _Stat(
-                value: '${history.length}',
-                label: context.appLocalizations.backupCount,
+          ListHeader(title: l.localStorage, padding: _headerPadding),
+          Material(
+            color: SurfaceLevel.card.colorOf(context.colorScheme),
+            shape: AppShape.xl,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+                  child: Text(
+                    l.localBackupDesc,
+                    style: AppTextStyle.caption1
+                        .of(context)
+                        .copyWith(color: context.colorScheme.onSurfaceVariant),
+                  ),
+                ),
+                generateGroup([
+                  ListItem(
+                    leading: const IconWell(
+                      AppGlyphs.export,
+                      side: 28,
+                      glyphSize: 20,
+                    ),
+                    horizontalTitleGap: 12,
+                    arrow: true,
+                    onTap: () => _showCreateBackup(webdav: false),
+                    title: Text(l.createFullBackup),
+                    subtitle: Text(l.createBackupDesc),
+                  ),
+                  ListItem(
+                    leading: const IconWell(
+                      AppGlyphs.importFile,
+                      side: 28,
+                      glyphSize: 20,
+                    ),
+                    horizontalTitleGap: 12,
+                    arrow: true,
+                    onTap: _restoreOnLocal,
+                    title: Text(l.restoreBackup),
+                    subtitle: Text(l.restoreBackupDesc),
+                  ),
+                ]),
+              ],
+            ),
+          ),
+          ListHeader(title: l.restoreSettings, padding: _headerPadding),
+          Material(
+            color: SurfaceLevel.card.colorOf(context.colorScheme),
+            shape: AppShape.xl,
+            child: generateGroup([
+              ListItem<RestoreStrategy>.options(
+                leading: const IconWell(
+                  AppGlyphs.sliders,
+                  side: 28,
+                  glyphSize: 20,
+                ),
+                horizontalTitleGap: 12,
+                title: Text(l.restoreStrategy),
+                options: RestoreStrategy.values,
+                value: ref.watch(
+                  appSettingProvider.select((state) => state.restoreStrategy),
+                ),
+                textBuilder: (strategy) => strategy.label,
+                onChanged: (value) => ref
+                    .read(appSettingProvider.notifier)
+                    .update((state) => state.copyWith(restoreStrategy: value)),
               ),
-              _Stat(
-                value: latest == null
-                    ? '--'
-                    : _formatBackupTime(latest.createdAt),
-                label: context.appLocalizations.time,
+              ListItem(
+                leading: const IconWell(
+                  AppGlyphs.resources,
+                  side: 28,
+                  glyphSize: 20,
+                ),
+                horizontalTitleGap: 12,
+                title: Text(l.backupScopeCurrent),
+                subtitle: Text(l.backupScopeAllDesc),
+                trailing: Text(
+                  l.backupScopeAll,
+                  style: AppTextStyle.caption1
+                      .of(context)
+                      .copyWith(color: context.colorScheme.onSurfaceVariant),
+                ),
               ),
-              _Stat(
-                value: total == 0 ? '--' : total.traffic.show,
-                label: context.appLocalizations.size,
-              ),
-            ],
+            ]),
           ),
         ],
       ),
@@ -360,43 +361,12 @@ class _OverviewCard extends StatelessWidget {
   }
 }
 
-class _Stat extends StatelessWidget {
-  const _Stat({required this.value, required this.label});
-
-  final String value;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: Container(
-        margin: const EdgeInsets.only(right: 8),
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        decoration: ShapeDecoration(
-          color: SurfaceLevel.page.colorOf(context.colorScheme),
-          shape: AppShape.md,
-        ),
-        child: Column(
-          children: [
-            Text(value, style: AppTextStyle.title1.of(context)),
-            const SizedBox(height: 3),
-            Text(
-              label,
-              style: AppTextStyle.caption2
-                  .of(context)
-                  .copyWith(color: context.colorScheme.onSurfaceVariant),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
+/// Compact stamp for the overview figure, which only has a third of the card
+/// width. The full timestamp is kept in the history rows.
 class _WebDavCard extends StatelessWidget {
   const _WebDavCard({
     required this.dav,
-    required this.connected,
+    required this.connectivity,
     required this.onBind,
     required this.onTest,
     required this.onUpload,
@@ -405,7 +375,7 @@ class _WebDavCard extends StatelessWidget {
   });
 
   final DAVProps? dav;
-  final bool connected;
+  final bool? connectivity;
   final VoidCallback onBind;
   final VoidCallback onTest;
   final VoidCallback onUpload;
@@ -415,78 +385,140 @@ class _WebDavCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = context.appLocalizations;
+    final colorScheme = context.colorScheme;
     final bound = dav != null;
+    final probing = bound && connectivity == null;
+
+    final (String label, Color color) = switch ((bound, connectivity)) {
+      (false, _) => (l.webdavNotBound, colorScheme.onSurfaceVariant),
+      (true, null) => (l.connecting, colorScheme.onSurfaceVariant),
+      (true, true) => (l.connected, const Color(0xFF16A34A)),
+      (true, false) => (l.webdavConnectFailed, colorScheme.destructive),
+    };
+
+    // A Material ancestor is required: ListTile paints its ink on the nearest
+    // Material, and a plain DecoratedBox would swallow the splash (and trip
+    // Flutter's debug assertion).
+    final description = switch ((bound, connectivity)) {
+      (false, _) => l.webdavNotBoundDesc,
+      (true, true) || (true, null) => l.webdavBoundDescShort,
+      (true, false) => l.webdavConnectFailedDesc,
+    };
     return Material(
-      color: SurfaceLevel.card.colorOf(context.colorScheme),
+      color: SurfaceLevel.card.colorOf(colorScheme),
       shape: AppShape.xl,
-      clipBehavior: Clip.antiAlias,
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.symmetric(vertical: 16),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    l.remote,
-                    style: AppTextStyle.headline.of(context),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      description,
+                      style: AppTextStyle.caption1
+                          .of(context)
+                          .copyWith(color: colorScheme.onSurfaceVariant),
+                    ),
                   ),
-                ),
-                Text(
-                  bound ? (connected ? l.connectivity : l.noInfo) : l.noInfo,
-                  style: AppTextStyle.caption1
-                      .of(context)
-                      .copyWith(
-                        color: bound && connected
-                            ? const Color(0xFF16A34A)
-                            : context.colorScheme.onSurfaceVariant,
-                      ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Text(
-              l.webdavDesc,
-              style: AppTextStyle.body
-                  .of(context)
-                  .copyWith(color: context.colorScheme.onSurfaceVariant),
+                  const SizedBox(width: 12),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: ShapeDecoration(
+                      color: color.withValues(alpha: 0.12),
+                      shape: AppShape.full,
+                    ),
+                    child: Text(
+                      label,
+                      style: AppTextStyle.caption2
+                          .of(context)
+                          .copyWith(color: color),
+                    ),
+                  ),
+                ],
+              ),
             ),
             const SizedBox(height: 12),
             if (!bound)
               Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: TonalButton(label: l.bind, onPressed: onBind),
+                alignment: AlignmentDirectional.center,
+                child: FilledButton(
+                  onPressed: onBind,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: colorScheme.primary,
+                    foregroundColor: colorScheme.onPrimary,
+                    shape: AppShape.full,
+                    minimumSize: const Size(0, 48),
+                    padding: const EdgeInsets.symmetric(horizontal: 24),
+                    textStyle: AppTextStyle.subheadline.of(
+                      context,
+                      emphasized: true,
+                    ),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  child: Text(l.bindWebDAV),
+                ),
               )
             else ...[
               ListItem(
-                leading: const IconWell(AppGlyphs.cloudSync),
+                leading: const IconWell(
+                  AppGlyphs.cloudSync,
+                  side: 28,
+                  glyphSize: 20,
+                ),
+                horizontalTitleGap: 12,
                 title: Text(dav!.user),
-                subtitle: Text(dav!.fileName),
+                subtitle: Text(
+                  '${l.serverAddress}: ${_maskUri(dav!.uri)}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
                 trailing: TonalButton(label: l.edit, onPressed: onBind),
               ),
-              Row(
-                children: [
-                  Expanded(
-                    child: TonalButton(
-                      label: l.connectivity,
-                      onPressed: onTest,
+              const SizedBox(height: 8),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: TonalButton(
+                        label: l.testConnection,
+                        onPressed: probing ? null : onTest,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: TonalButton(label: l.backup, onPressed: onUpload),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: TonalButton(label: l.restore, onPressed: onBrowse),
-                  ),
-                ],
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: TonalButton(
+                        label: l.uploadBackup,
+                        onPressed: probing ? null : onUpload,
+                      ),
+                    ),
+                  ],
+                ),
               ),
               const SizedBox(height: 8),
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: TonalButton(label: l.bind, onPressed: onUnbind),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: TonalButton(
+                        label: l.downloadRestore,
+                        onPressed: probing ? null : onBrowse,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: TonalButton(label: l.unbind, onPressed: onUnbind),
+                    ),
+                  ],
+                ),
               ),
             ],
           ],
@@ -496,101 +528,92 @@ class _WebDavCard extends StatelessWidget {
   }
 }
 
-class _LocalCard extends StatelessWidget {
-  const _LocalCard({required this.onBackup, required this.onRestore});
-
-  final VoidCallback onBackup;
-  final VoidCallback onRestore;
-
-  @override
-  Widget build(BuildContext context) {
-    final l = context.appLocalizations;
-    return Material(
-      color: SurfaceLevel.card.colorOf(context.colorScheme),
-      shape: AppShape.xl,
-      clipBehavior: Clip.antiAlias,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(l.local, style: AppTextStyle.headline.of(context)),
-            const SizedBox(height: 8),
-            ListItem(
-              leading: const IconWell(AppGlyphs.export),
-              onTap: onBackup,
-              title: Text(l.backup),
-              subtitle: Text(l.backupFullDesc),
-              trailing: const GlyphIcon(AppGlyphs.openExternal, size: 18),
-            ),
-            ListItem(
-              leading: const IconWell(AppGlyphs.importFile),
-              onTap: onRestore,
-              title: Text(l.restore),
-              subtitle: Text(l.restoreFullDesc),
-              trailing: const GlyphIcon(AppGlyphs.openExternal, size: 18),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+/// Show only scheme and host: the URI may carry a path or credentials that
+/// should not sit in a screenshot or a shoulder-surfed screen.
+String _maskUri(String uri) {
+  final parsed = Uri.tryParse(uri);
+  if (parsed == null || parsed.host.isEmpty) return uri;
+  final scheme = parsed.scheme.isEmpty ? '' : '${parsed.scheme}://';
+  final host = parsed.host;
+  return parsed.port == 0 || parsed.port == 80 || parsed.port == 443
+      ? '$scheme$host'
+      : '$scheme$host:${parsed.port}';
 }
 
-class _HistoryCard extends StatelessWidget {
-  const _HistoryCard({required this.history, required this.onDelete});
+class BackupConfirmSheet extends StatelessWidget {
+  const BackupConfirmSheet({super.key, required this.onStart});
 
-  final List<BackupRecord> history;
-  final ValueChanged<BackupRecord> onDelete;
+  final VoidCallback onStart;
 
   @override
   Widget build(BuildContext context) {
     final l = context.appLocalizations;
-    return Material(
-      color: SurfaceLevel.card.colorOf(context.colorScheme),
-      shape: AppShape.xl,
-      clipBehavior: Clip.antiAlias,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(l.backup, style: AppTextStyle.headline.of(context)),
-            const SizedBox(height: 8),
-            if (history.isEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 20),
-                child: Center(
-                  child: Text(
-                    l.noInfo,
-                    style: AppTextStyle.body
-                        .of(context)
-                        .copyWith(color: context.colorScheme.onSurfaceVariant),
-                  ),
-                ),
-              )
-            else
-              for (final record in history)
-                ListItem(
-                  leading: const IconWell(AppGlyphs.export),
-                  title: Text(record.name),
-                  subtitle: Text(
-                    '${_formatBackupTime(record.createdAt)} · ${record.size.traffic.show} · ${record.type}',
-                  ),
-                  trailing: Tooltip(
-                    message: l.restore,
-                    child: InkWell(
-                      onTap: () => onDelete(record),
-                      child: const Padding(
-                        padding: EdgeInsets.all(8),
-                        child: GlyphIcon(AppGlyphs.block, size: 18),
-                      ),
-                    ),
-                  ),
-                ),
-          ],
+    final scopes = <(String, String)>[
+      (l.backupScopeConfig, l.backupScopeConfigDesc),
+      (l.backupScopeProfiles, l.backupScopeProfilesDesc),
+      (l.backupScopeSubscriptions, l.backupScopeSubscriptionsDesc),
+      (l.backupScopeRules, l.backupScopeRulesDesc),
+      (l.backupScopeDatabase, l.backupScopeDatabaseDesc),
+      (l.backupScopeOther, l.backupScopeOtherDesc),
+    ];
+    return FormPage(
+      title: l.createFullBackup,
+      saveLabel: l.startBackup,
+      onSave: () {
+        Navigator.pop(context);
+        onStart();
+      },
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Text(
+            l.backupIntent,
+            style: AppTextStyle.body
+                .of(context)
+                .copyWith(color: context.colorScheme.onSurfaceVariant),
+          ),
         ),
-      ),
+        for (final (title, desc) in scopes)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const GlyphIcon(
+                  AppGlyphs.checkCircle,
+                  size: 20,
+                  color: Color(0xFF16A34A),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title, style: AppTextStyle.body.of(context)),
+                      const SizedBox(height: 2),
+                      Text(
+                        desc,
+                        style: AppTextStyle.caption1
+                            .of(context)
+                            .copyWith(
+                              color: context.colorScheme.onSurfaceVariant,
+                            ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        const SizedBox(height: 8),
+        Text(
+          l.backupIntegrityNote,
+          style: AppTextStyle.caption1
+              .of(context)
+              .copyWith(color: context.colorScheme.onSurfaceVariant),
+        ),
+        const SizedBox(height: 16),
+      ],
     );
   }
 }

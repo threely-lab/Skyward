@@ -213,9 +213,9 @@ void main() {
       await pumpItem(tester, const VpnSections());
       final l = currentAppLocalizations;
 
-      expect(find.text(l.vpnBehavior), findsOneWidget);
-      expect(find.text(l.takeoverScope), findsOneWidget);
-      expect(find.text(l.takeoverScopeAlways), findsOneWidget);
+      expect(find.text(l.trafficProcessing), findsOneWidget);
+      expect(find.text(l.takeoverScope), findsNothing);
+      expect(find.text(l.takeoverScopeAlways), findsNothing);
       expect(find.text(l.localNetwork), findsOneWidget);
       expect(find.text(l.allowBypass), findsOneWidget);
       expect(find.text(l.perApp), findsOneWidget);

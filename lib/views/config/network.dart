@@ -1,9 +1,13 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:skyward/common/common.dart';
 import 'package:skyward/enum/enum.dart';
 import 'package:skyward/features/form/form.dart';
+import 'package:skyward/l10n/l10n.dart';
 import 'package:skyward/models/models.dart';
+import 'package:skyward/providers/action.dart';
+import 'package:skyward/providers/app.dart';
 import 'package:skyward/providers/config.dart';
 import 'package:skyward/views/access.dart';
 import 'package:skyward/views/config/override.dart';
@@ -69,10 +73,42 @@ class VPNItem extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, ref) {
-    return _vpnToggle(
-      title: (l) => 'VPN',
-      select: (state) => state.enable,
-      update: (state, value) => state.copyWith(enable: value),
+    final appLocalizations = context.appLocalizations;
+    final enabled = ref.watch(
+      vpnSettingProvider.select((state) => state.enable),
+    );
+    // The row names the switch and states whether the tunnel is up; the
+    // caption underneath says what the switch cannot: the scope it takes.
+    return ListItem.toggle(
+      title: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 8,
+        children: [
+          const Text('VPN'),
+          if (enabled) _StatusBadge(label: appLocalizations.running),
+        ],
+      ),
+      subtitle: Text(appLocalizations.takeoverScopeDesc),
+      value: enabled,
+      onChanged: (value) => ref
+          .read(vpnSettingProvider.notifier)
+          .update((state) => state.copyWith(enable: value)),
+    );
+  }
+}
+
+class _StatusBadge extends StatelessWidget {
+  const _StatusBadge({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = context.colorScheme;
+    return TonalChip(
+      label: label,
+      color: colorScheme.successContainer,
+      foregroundColor: colorScheme.onSuccessContainer,
     );
   }
 }
@@ -173,6 +209,7 @@ class VpnSystemProxyItem extends ConsumerWidget {
   Widget build(BuildContext context, ref) {
     return _vpnToggle(
       title: (l) => l.systemProxy,
+      subtitle: (l) => l.systemProxyDesc,
       select: (state) => state.systemProxy,
       update: (state, value) => state.copyWith(systemProxy: value),
     );
@@ -225,6 +262,7 @@ class DNSHijackingItem extends ConsumerWidget {
   Widget build(BuildContext context, ref) {
     return _vpnToggle(
       title: (l) => l.dnsHijacking,
+      subtitle: (l) => l.dnsHijackingDesc,
       select: (state) => state.dnsHijacking,
       update: (state, value) => state.copyWith(dnsHijacking: value),
     );
@@ -236,6 +274,30 @@ class TunStackItem extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (system.isAndroid) {
+      final appLocalizations = context.appLocalizations;
+      // The restart tag belongs to the row it describes, not to the gap above
+      // it: a floating label reads as a separate section rather than as a hint.
+      return ListItem<TunStack>.options(
+        title: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 6,
+          children: [
+            Text(appLocalizations.stackMode),
+            _RestartBadge(label: appLocalizations.restartTag),
+          ],
+        ),
+        subtitle: Text(appLocalizations.stackModeShortDesc),
+        options: TunStack.values,
+        value: ref.watch(
+          patchClashConfigProvider.select((state) => state.tun.stack),
+        ),
+        textBuilder: (stack) => stack.name,
+        onChanged: (value) => ref
+            .read(patchClashConfigProvider.notifier)
+            .update((state) => state.copyWith.tun(stack: value)),
+      );
+    }
     final stack = ref.watch(
       patchClashConfigProvider.select((state) => state.tun.stack),
     );
@@ -265,6 +327,39 @@ class WebrtcGuardItem extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (system.isAndroid) {
+      final appLocalizations = context.appLocalizations;
+      final current = ref.watch(
+        appSettingProvider.select((state) => state.webrtcGuard),
+      );
+      void select(WebrtcGuard value) => ref
+          .read(appSettingProvider.notifier)
+          .update((state) => state.copyWith(webrtcGuard: value));
+      // The title, the choices and the explanation are one thought, so they
+      // share one card; three separate surfaces make them read as three rows.
+      return ListItem(
+        title: Text(appLocalizations.webrtcGuard),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 12,
+          children: [
+            Text(appLocalizations.webrtcGuardShortDesc),
+            SegmentedControl<WebrtcGuard>(
+              segments: [
+                for (final guard in WebrtcGuard.values)
+                  (guard, _guardLabel(appLocalizations, guard)),
+              ],
+              value: current,
+              onChanged: select,
+            ),
+            Text(
+              _guardDesc(appLocalizations, current),
+              style: AppTextStyle.caption1.of(context),
+            ),
+          ],
+        ),
+      );
+    }
     return ConfigOptionsItem<WebrtcGuard>(
       title: (l) => l.webrtcGuard,
       options: WebrtcGuard.values,
@@ -276,6 +371,18 @@ class WebrtcGuardItem extends ConsumerWidget {
     );
   }
 }
+
+String _guardLabel(AppLocalizations l, WebrtcGuard guard) => switch (guard) {
+  WebrtcGuard.block => l.webrtcGuardBlock,
+  WebrtcGuard.proxy => l.webrtcGuardProxy,
+  WebrtcGuard.off => l.webrtcGuardOff,
+};
+
+String _guardDesc(AppLocalizations l, WebrtcGuard guard) => switch (guard) {
+  WebrtcGuard.block => l.webrtcBlockedSafe,
+  WebrtcGuard.proxy => l.webrtcProxyUdp,
+  WebrtcGuard.off => l.webrtcFollowRules,
+};
 
 class InterfaceNameModeItem extends ConsumerWidget {
   const InterfaceNameModeItem({super.key});
@@ -411,6 +518,7 @@ class _NumberItem extends ConsumerWidget {
       subtitle: Text(
         isSeconds ? appLocalizations.secondsCount(value) : '$value',
       ),
+      arrow: system.isAndroid,
       dialogTitle: label,
       value: '$value',
       resetValue: '${select(defaultClashConfig)}',
@@ -442,13 +550,16 @@ class _NumberItem extends ConsumerWidget {
 // same keys as overrides, so a profile's own values apply unless picked.
 List<Widget> tunItems({required bool isMipsStack}) {
   return [
-    _NumberItem(
-      title: (l) => 'MTU',
-      min: minTunMtu,
-      max: maxTunMtu,
-      select: (state) => state.tun.mtu,
-      update: (state, value) => state.copyWith.tun(mtu: value),
-    ),
+    if (system.isAndroid)
+      const _MtuItem()
+    else
+      _NumberItem(
+        title: (l) => 'MTU',
+        min: minTunMtu,
+        max: maxTunMtu,
+        select: (state) => state.tun.mtu,
+        update: (state, value) => state.copyWith.tun(mtu: value),
+      ),
     if (isMipsStack)
       ConfigOptionsItem<String>(
         title: (l) => l.congestionController,
@@ -602,23 +713,15 @@ class VpnSections extends ConsumerWidget {
     );
     return Column(
       children: [
+        // The switch carries the tunnel state beside its name and the scope
+        // underneath, so one row says both what is on and what it covers.
+        generateSection(items: const [VPNItem()], leadingGap: false),
         generateSection(
-          items: const [VPNItem()],
-          footer: appLocalizations.vpnEnableDesc,
-          leadingGap: false,
-        ),
-        generateSection(
-          title: appLocalizations.vpnBehavior,
+          title: appLocalizations.trafficProcessing,
           items: const [
-            TakeoverScopeItem(),
             LocalNetworkItem(),
             AllowBypassItem(),
             PerAppItem(),
-          ],
-        ),
-        generateSection(
-          title: 'VPN',
-          items: const [
             VpnSystemProxyItem(),
             BypassDomainItem(),
             Ipv6Item(),
@@ -627,7 +730,6 @@ class VpnSections extends ConsumerWidget {
           footer: [
             if (authenticationEnable)
               appLocalizations.authenticationSystemProxyDesc,
-            appLocalizations.bypassDomainDesc,
             appLocalizations.ipv6InboundDesc,
           ].join('\n'),
         ),
@@ -688,13 +790,13 @@ class NetworkListView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (system.isAndroid) return const _AndroidNetworkListView();
     return ListView(
       padding: const EdgeInsets.symmetric(horizontal: 16).copyWith(
         top: context.contentTopPadding,
         bottom: 16 + context.bottomInset,
       ),
       children: [
-        if (system.isAndroid) const VpnSections(),
         if (system.isDesktop) const SystemProxySection(),
         const NetworkOptionsSection(),
         TunSection(
@@ -715,6 +817,264 @@ class NetworkListView extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _MtuItem extends ConsumerWidget {
+  const _MtuItem();
+
+  static const _suggestedMin = 1280;
+  static const _suggestedMax = 1500;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final appLocalizations = context.appLocalizations;
+    final colorScheme = context.colorScheme;
+    final value = ref.watch(patchClashConfigProvider.select((s) => s.tun.mtu));
+    final outOfSuggested = value < _suggestedMin || value > _suggestedMax;
+    final hintColor = outOfSuggested
+        ? colorScheme.warning
+        : colorScheme.onSurfaceVariant;
+    return ListItem.input(
+      title: const Text('MTU'),
+      subtitle: Text(
+        appLocalizations.mtuRangeHint,
+        style: AppTextStyle.caption1.of(context).copyWith(color: hintColor),
+      ),
+      dialogTitle: 'MTU',
+      value: '$value',
+      resetValue: '$defaultTunMtu',
+      maxLength: TextInputLimits.number,
+      keyboardType: TextInputType.number,
+      // The value reads on the right, as every other numeric row does; the
+      // input row puts it in the subtitle, which the target layout does not.
+      trailing: Text(
+        '$value',
+        style: context.listTitleStyle.copyWith(
+          color: colorScheme.onSurfaceVariant,
+        ),
+      ),
+      validator: (input) {
+        final number = int.tryParse(input?.trim() ?? '');
+        if (number == null) return appLocalizations.numberTip('MTU');
+        return number < minTunMtu || number > maxTunMtu
+            ? appLocalizations.numberRangeTip('MTU', '$minTunMtu', '$maxTunMtu')
+            : null;
+      },
+      onChanged: (input) {
+        if (input == null) return;
+        ref
+            .read(patchClashConfigProvider.notifier)
+            .update(
+              (state) => state.copyWith.tun(mtu: int.parse(input.trim())),
+            );
+      },
+    );
+  }
+}
+
+class _RestartBadge extends StatelessWidget {
+  const _RestartBadge({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = context.colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: ShapeDecoration(
+        color: colorScheme.primaryContainer,
+        shape: AppShape.full,
+      ),
+      child: Text(
+        label,
+        style: AppTextStyle.caption2
+            .of(context)
+            .copyWith(color: colorScheme.primary),
+      ),
+    );
+  }
+}
+
+class _AndroidNetworkListView extends ConsumerStatefulWidget {
+  const _AndroidNetworkListView();
+
+  @override
+  ConsumerState<_AndroidNetworkListView> createState() =>
+      _AndroidNetworkListViewState();
+}
+
+class _AndroidNetworkListViewState
+    extends ConsumerState<_AndroidNetworkListView> {
+  /// The state before the first pending edit. Counting against it keeps an
+  /// edit repeated on one row at one setting, and lets reverting a row clear
+  /// the banner without touching unrelated settings.
+  PatchClashConfig? _baselineConfig;
+  bool? _baselineDnsHijacking;
+  var _restartKeys = <String>{};
+  var _restartBannerRegistered = false;
+  late final NetworkRestartBannerCount _banners;
+
+  @override
+  void initState() {
+    super.initState();
+    _banners = ref.read(networkRestartBannerCountProvider.notifier);
+    ref.listenManual(patchClashConfigProvider, (previous, next) {
+      _baselineConfig ??= previous;
+      _syncRestartKeys();
+    });
+    ref.listenManual(vpnSettingProvider, (previous, next) {
+      _baselineDnsHijacking ??= previous?.dnsHijacking;
+      _syncRestartKeys();
+    });
+  }
+
+  /// The keys this page can change that differ from what was last applied,
+  /// named so the banner can count settings rather than edits.
+  void _syncRestartKeys() {
+    final b = ref.read(patchClashConfigProvider).tun;
+    final a = _baselineConfig?.tun ?? b;
+    final dns = _baselineDnsHijacking;
+    final keys = <String>{
+      if (a.stack != b.stack) 'stack',
+      if (a.mtu != b.mtu) 'mtu',
+      if (a.congestionController != b.congestionController) 'congestion',
+      if (a.routeAddress != b.routeAddress) 'routeAddress',
+      if (a.routeExcludeAddress != b.routeExcludeAddress) 'routeExclude',
+      if (dns != null && dns != ref.read(vpnSettingProvider).dnsHijacking)
+        'dnsHijacking',
+    };
+    _setRestartBannerRegistered(keys.isNotEmpty);
+    if (!mounted) return;
+    setState(() => _restartKeys = keys);
+  }
+
+  void _setRestartBannerRegistered(bool registered) {
+    if (_restartBannerRegistered == registered) return;
+    _restartBannerRegistered = registered;
+    if (registered) {
+      _banners.register();
+    } else {
+      _banners.unregister();
+    }
+  }
+
+  Future<void> _applyAndRestart() async {
+    final setup = ref.read(setupActionProvider.notifier);
+    await setup.applyProfile(force: true);
+    await setup.restartVpn();
+    if (!mounted) return;
+    _setRestartBannerRegistered(false);
+    setState(() {
+      _restartKeys = {};
+      _baselineConfig = null;
+      _baselineDnsHijacking = null;
+    });
+  }
+
+  @override
+  void dispose() {
+    if (_restartBannerRegistered) scheduleMicrotask(_banners.unregister);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final appLocalizations = context.appLocalizations;
+    final isMipsStack = ref.watch(
+      patchClashConfigProvider.select(
+        (state) => state.tun.stack == TunStack.mips,
+      ),
+    );
+
+    return ListView(
+      padding: const EdgeInsets.symmetric(horizontal: 16).copyWith(
+        top: context.contentTopPadding,
+        bottom: 16 + context.bottomInset,
+      ),
+      children: [
+        if (_restartKeys.isNotEmpty)
+          _RestartBanner(count: _restartKeys.length, onApply: _applyAndRestart),
+        const VpnSections(),
+        generateSection(
+          title: appLocalizations.privacy,
+          items: const [WebrtcGuardItem()],
+        ),
+        _AdvancedSection(
+          children: [
+            const TunStackItem(),
+            ...tunItems(isMipsStack: isMipsStack),
+          ],
+        ),
+        generateSection(
+          title: appLocalizations.outbound,
+          items: outboundItems(isDesktop: false, isLinux: false),
+        ),
+      ],
+    );
+  }
+}
+
+class _AdvancedSection extends StatelessWidget {
+  const _AdvancedSection({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    // A plain section title, exactly like privacy and traffic processing;
+    // the rows below are always visible and share one card.
+    return Column(
+      children: [
+        ListHeader(title: context.appLocalizations.advanced),
+        generateGroup(children),
+      ],
+    );
+  }
+}
+
+class _RestartBanner extends StatelessWidget {
+  const _RestartBanner({required this.count, required this.onApply});
+
+  /// How many settings are waiting; the banner names the number, as the
+  /// settings page does elsewhere, so it is clear what the button applies.
+  final int count;
+  final VoidCallback onApply;
+
+  @override
+  Widget build(BuildContext context) {
+    final appLocalizations = context.appLocalizations;
+    final colorScheme = context.colorScheme;
+    // Inverse surface: the one banner on the page that outranks the cards
+    // around it, which is why it reads as a slab rather than another row.
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Material(
+        color: colorScheme.inverseSurface,
+        shape: AppShape.xl,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  appLocalizations.restartPendingCount(count),
+                  style: AppTextStyle.subheadline
+                      .of(context)
+                      .copyWith(color: colorScheme.onInverseSurface),
+                ),
+              ),
+              const SizedBox(width: 12),
+              TonalButton(
+                label: appLocalizations.applyRestartVpn,
+                onPressed: onApply,
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

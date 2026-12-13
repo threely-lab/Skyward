@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:skyward/common/common.dart';
 import 'package:skyward/enum/enum.dart';
 import 'package:skyward/providers/providers.dart';
+import 'package:skyward/ui/icons/android_settings_glyphs.dart';
 import 'package:skyward/ui/icons/icons.dart';
 import 'package:skyward/ui/ui.dart';
 import 'package:material_ui/material_ui.dart';
@@ -29,7 +30,11 @@ class _AboutViewState extends ConsumerState<AboutView> {
       leading: IconWell(glyph),
       title: Text(title),
       subtitle: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
-      trailing: const GlyphIcon(AppGlyphs.openExternal),
+      trailing: GlyphIcon(
+        system.isAndroid
+            ? AndroidSettingsGlyphs.openExternal
+            : AppGlyphs.openExternal,
+      ),
       onTap: () {
         dialogs.openUrl(url);
       },
@@ -49,12 +54,16 @@ class _AboutViewState extends ConsumerState<AboutView> {
       // its own rounded ends and a transparent background, so it is
       // shown unclipped.
       leading: SizedBox.square(
-        dimension: 36,
+        dimension: system.isAndroid ? 44 : 36,
         child: Image.asset(asset, fit: BoxFit.contain),
       ),
       title: Text(title),
       subtitle: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
-      trailing: const GlyphIcon(AppGlyphs.openExternal),
+      trailing: GlyphIcon(
+        system.isAndroid
+            ? AndroidSettingsGlyphs.openExternal
+            : AppGlyphs.openExternal,
+      ),
       onTap: () {
         dialogs.openUrl(url);
       },
@@ -94,13 +103,17 @@ class _AboutViewState extends ConsumerState<AboutView> {
         generateSection(
           items: [
             _buildLinkItem(
-              glyph: AppGlyphs.code,
+              glyph: system.isAndroid
+                  ? AndroidSettingsGlyphs.code
+                  : AppGlyphs.code,
               title: appLocalizations.project,
               url: 'https://github.com/$repository',
               label: 'github.com/$repository',
             ),
             _buildLinkItem(
-              glyph: AppGlyphs.cpu,
+              glyph: system.isAndroid
+                  ? AndroidSettingsGlyphs.cpu
+                  : AppGlyphs.cpu,
               title: appLocalizations.core,
               // Link the repository root so this follows the default branch
               // instead of naming a branch that can be renamed or removed.
@@ -108,7 +121,9 @@ class _AboutViewState extends ConsumerState<AboutView> {
               label: 'github.com/threely-lab/skyward-core',
             ),
             _buildLinkItem(
-              glyph: AppGlyphs.gavel,
+              glyph: system.isAndroid
+                  ? AndroidSettingsGlyphs.gavel
+                  : AppGlyphs.gavel,
               title: appLocalizations.disclaimerLicenseTitle,
               url: 'https://github.com/$repository/blob/main/LICENSE',
               label: 'GPL-3.0',
@@ -116,12 +131,18 @@ class _AboutViewState extends ConsumerState<AboutView> {
             // The terms are a page of their own, reached from this row: read
             // here in full, they were a scroll few ever finished.
             ListItem.open(
-              leading: const IconWell(AppGlyphs.rules),
+              leading: IconWell(
+                system.isAndroid
+                    ? AndroidSettingsGlyphs.rules
+                    : AppGlyphs.rules,
+              ),
               title: Text(appLocalizations.disclaimer),
               widget: const DisclaimerView(),
             ),
             ListItem.open(
-              leading: const IconWell(AppGlyphs.info),
+              leading: IconWell(
+                system.isAndroid ? AndroidSettingsGlyphs.info : AppGlyphs.info,
+              ),
               title: Text(appLocalizations.privacyPolicy),
               widget: const PrivacyPolicyView(),
             ),
@@ -142,7 +163,9 @@ class _AboutViewState extends ConsumerState<AboutView> {
               label: 'github.com/concord-net/FlClash',
             ),
             _buildLinkItem(
-              glyph: AppGlyphs.cpu,
+              glyph: system.isAndroid
+                  ? AndroidSettingsGlyphs.cpu
+                  : AppGlyphs.cpu,
               title: 'mihomo (Clash.Meta)',
               url: 'https://github.com/MetaCubeX/mihomo',
               label: 'github.com/MetaCubeX/mihomo',

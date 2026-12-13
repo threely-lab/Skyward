@@ -1,5 +1,8 @@
 import 'dart:async';
 
+import 'package:skyward/views/android_update_sheet.dart'
+    show showAndroidUpdateSheet;
+
 import 'package:skyward/common/common.dart';
 import 'package:skyward/features/features.dart';
 import 'package:skyward/models/models.dart';
@@ -19,6 +22,7 @@ Future<void> showUpdateSheet(
   BuildContext context, {
   required Future<Map<String, dynamic>?> Function() check,
 }) {
+  if (system.isAndroid) return showAndroidUpdateSheet(context, check: check);
   return showSheet<void>(
     context: context,
     props: const SheetProps(detents: [0.74]),

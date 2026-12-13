@@ -27,9 +27,13 @@ class DownloadPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
     /// the same download does not open a second installer window.
     private var installerOpenedForDownloadId: Long? = null
 
+    /// The unknown-sources settings page was already shown for this download;
+    /// avoid opening it again while the reader is granting the permission.
+    private var settingsOpenedForDownloadId: Long? = null
+
     /// Expected SHA-256 per download, from the hash the release published
-    /// for its APK asset. Kept in memory only: entries are dropped after
-    /// the download is handled or cancelled.
+    /// for its APK asset. Kept in memory only: keep the hash for retries until
+    /// the next download starts or the current download is cancelled.
     private val expectedSha256 = mutableMapOf<Long, String>()
 
     override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
@@ -89,12 +93,19 @@ class DownloadPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
                 val downloadId = call.argument<Number>("downloadId")?.toLong()
                 if (downloadId == null) {
                     result.error("bad_arguments", "downloadId is required", null)
-                } else if (installerOpenedForDownloadId == downloadId) {
+                } else if (installerOpenedForDownloadId == downloadId &&
+                    call.argument<Boolean>("reopen") != true
+                ) {
                     // The complete receiver already opened the installer (or
                     // the unknown-sources settings) for this download.
                     result.success(false)
                 } else {
-                    result.success(handleDownloadComplete(downloadId))
+                    result.success(
+                        handleDownloadComplete(
+                            downloadId,
+                            reopen = call.argument<Boolean>("reopen") == true,
+                        ),
+                    )
                 }
             }
             else -> result.notImplemented()
@@ -115,13 +126,21 @@ class DownloadPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
             .setDescription(fileName)
             .setMimeType("application/vnd.android.package-archive")
             .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-            .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName)
+            // The release asset keeps the same name across builds. DownloadManager
+            // fails a repeat download when the destination already exists, so
+            // give each one a unique name (keeping the .apk extension) rather
+            // than relying on an API that is not available at compile time.
+            .setDestinationInExternalPublicDir(
+                Environment.DIRECTORY_DOWNLOADS,
+                "${System.currentTimeMillis()}-${fileName}",
+            )
             // A hands-free download (auto-install / Wi-Fi pre-download) is
             // restricted to unmetered Wi-Fi so it cannot spend mobile data;
             // the manual, user-confirmed path keeps the old permissive rule.
             .setAllowedOverMetered(!wifiOnly)
             .setAllowedOverRoaming(!wifiOnly)
         val downloadId = manager.enqueue(request)
+        expectedSha256.clear()
         if (!sha256.isNullOrBlank()) {
             expectedSha256[downloadId] = sha256
         }
@@ -185,7 +204,9 @@ class DownloadPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
                     return
                 }
                 unregisterDownloadReceiver()
-                handleDownloadComplete(downloadId)
+                if (installerOpenedForDownloadId != downloadId) {
+                    handleDownloadComplete(downloadId)
+                }
             }
         }
         downloadReceiver = receiver
@@ -214,7 +235,10 @@ class DownloadPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
     /// itself is always the last step; if the app is gone by the time the
     /// download finishes, the download manager's own notification still
     /// opens the same installer when tapped.
-    private fun handleDownloadComplete(downloadId: Long): Boolean {
+    private fun handleDownloadComplete(
+        downloadId: Long,
+        reopen: Boolean = false,
+    ): Boolean {
         val manager = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
         val cursor = manager.query(DownloadManager.Query().setFilterById(downloadId))
             ?: return false
@@ -234,8 +258,9 @@ class DownloadPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         // match before anything opens an installer for it. A mismatch means
         // tampering or corruption: delete the file and refuse to install.
         // Without a published hash (older releases) this step is skipped.
-        val expected = expectedSha256.remove(downloadId)
+        val expected = expectedSha256[downloadId]
         if (expected != null && !verifySha256(manager, downloadId, expected)) {
+            expectedSha256.remove(downloadId)
             manager.remove(downloadId)
             return false
         }
@@ -249,8 +274,13 @@ class DownloadPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
                 ).apply {
                     flags = Intent.FLAG_ACTIVITY_NEW_TASK
                 }
-                context.startActivity(settings)
-                installerOpenedForDownloadId = downloadId
+                if (reopen || settingsOpenedForDownloadId != downloadId) {
+                    context.startActivity(settings)
+                    settingsOpenedForDownloadId = downloadId
+                }
+                // Do NOT mark the installer as opened here: after the reader
+                // grants the permission and returns, the Dart-side fallback
+                // install() must still be able to open the installer.
                 return true
             }
             val uri = manager.getUriForDownloadedFile(downloadId) ?: return false
