@@ -83,13 +83,14 @@ void main() {
   }
 
   Future<void> pumpPage(WidgetTester tester) async {
+    final connection = _offlineController();
+    addTearDown(connection.dispose);
+    await connection.update(container.read(davSettingProvider));
     sizeView(tester);
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: TestApp(
-          child: BackupAndRestore(connection: _offlineController()),
-        ),
+        child: TestApp(child: BackupAndRestore(connection: connection)),
       ),
     );
     await tester.pumpAndSettle();
@@ -167,12 +168,12 @@ void main() {
   });
 
   group('BackupAndRestore', () {
-    testWidgets('offers a binding action while nothing is bound', (
+    testWidgets('offers a WebDAV binding action while nothing is bound', (
       tester,
     ) async {
       await pumpPage(tester);
 
-      final bind = find.widgetWithText(TonalButton, 'Bind');
+      final bind = find.text('Bind WebDAV');
       expect(bind, findsOneWidget);
       // The cloud rows only exist once there is a server to point them at.
       expect(find.text('Edit'), findsNothing);
@@ -182,7 +183,7 @@ void main() {
       expect(find.byType(WebDAVForm), findsOneWidget);
     });
 
-    testWidgets('shows the bound account, file name and both directions', (
+    testWidgets('shows the bound account and remote actions', (
       tester,
     ) async {
       container.read(davSettingProvider.notifier).update((_) => _existing);
@@ -191,11 +192,19 @@ void main() {
 
       expect(find.text('alice'), findsOneWidget);
       expect(find.text('Edit'), findsOneWidget);
-      expect(find.text('custom.zip'), findsOneWidget);
-      expect(find.widgetWithText(TonalButton, 'Backup'), findsOneWidget);
-      expect(find.widgetWithText(TonalButton, 'Restore'), findsOneWidget);
-      expect(find.widgetWithText(ListItem, 'Backup'), findsOneWidget);
-      expect(find.widgetWithText(ListItem, 'Restore'), findsOneWidget);
+      expect(find.text('Connected'), findsOneWidget);
+      expect(
+        find.text('Server address: https://dav.example.com'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('/remote'), findsNothing);
+      expect(find.text('custom.zip'), findsNothing);
+      expect(find.text('Test connection'), findsOneWidget);
+      expect(find.text('Upload backup'), findsOneWidget);
+      expect(find.text('Download & restore'), findsOneWidget);
+      expect(find.text('Unbind'), findsOneWidget);
+      expect(find.text('Create full backup'), findsOneWidget);
+      expect(find.text('Restore backup'), findsOneWidget);
     });
   });
 
