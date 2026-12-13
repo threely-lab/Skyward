@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:skyward/common/common.dart';
 import 'package:skyward/ui/icons/icons.dart';
 import 'package:skyward/ui/ui.dart';
+import 'package:skyward/views/dashboard/style.dart';
 import 'package:skyward/views/speed_test/style.dart';
 import 'package:skyward/widgets/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -143,8 +144,6 @@ class _SpeedTestViewState extends ConsumerState<SpeedTestView> {
     final running = run.state == _RunState.running;
     final down = _figure(live.down, result?.downloadMbps);
     final up = _figure(live.up, result?.uploadMbps);
-    // The gauge's arrow follows the phase; both speeds share one accent so
-    // direction, not hue, tells upload from download.
     final gaugePhase = running
         ? (phase ?? SpeedPhase.latency)
         : SpeedPhase.download;
@@ -155,9 +154,9 @@ class _SpeedTestViewState extends ConsumerState<SpeedTestView> {
       _RunState.running => live.down,
       _ => 0.0,
     };
-    final gaugeColor = gaugePhase == SpeedPhase.latency
-        ? SpeedColors.muted
-        : SpeedColors.accent;
+    final gaugeColor = gaugePhase == SpeedPhase.upload
+        ? cs.tertiary
+        : cs.primary;
 
     final body = Builder(
       builder: (context) => Padding(
@@ -183,8 +182,6 @@ class _SpeedTestViewState extends ConsumerState<SpeedTestView> {
                 up: up,
                 downActive: running && phase == SpeedPhase.download,
                 upActive: running && phase == SpeedPhase.upload,
-                downBytes: result?.downloadBytes,
-                upBytes: result?.uploadBytes,
               ),
             ),
             const SizedBox(height: 12),
@@ -201,23 +198,15 @@ class _SpeedTestViewState extends ConsumerState<SpeedTestView> {
                 ),
               ),
             const SizedBox(height: 12),
-            _StartButton(
-              state: run.state,
-              onStart: _start,
-              onStop: _stop,
-              zh: zh,
-            ),
+            _StartButton(state: run.state, onStart: _start, onStop: _stop),
           ],
         ),
       ),
     );
 
     return CommonScaffold(
-      titleWidget: Text(
-        zh ? '连接测速' : 'Speed test',
-        style: SpeedType.barTitle(context),
-      ),
-      backgroundColor: SpeedColors.page,
+      title: context.appLocalizations.speedTest,
+      backgroundColor: DashboardColors.of(context).page,
       body: body,
     );
   }
@@ -230,8 +219,6 @@ class _SpeedTestViewState extends ConsumerState<SpeedTestView> {
 
 enum _StepState { pending, active, done, skipped }
 
-/// The gauge in a card, with the three stage steps along its bottom edge:
-/// each step lights up while it runs and keeps its measured value after.
 class _GaugeCard extends StatelessWidget {
   const _GaugeCard({
     required this.value,
@@ -246,8 +233,6 @@ class _GaugeCard extends StatelessWidget {
     required this.up,
     required this.downActive,
     required this.upActive,
-    required this.downBytes,
-    required this.upBytes,
   });
 
   final double value;
@@ -262,8 +247,6 @@ class _GaugeCard extends StatelessWidget {
   final String up;
   final bool downActive;
   final bool upActive;
-  final int? downBytes;
-  final int? upBytes;
 
   _StepState _step(SpeedPhase step, bool supported) {
     if (!supported) return _StepState.skipped;
@@ -279,15 +262,11 @@ class _GaugeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Gauge, three-step summary, the two speed tiles and the measured facts
-    // are one card: the same figures no longer appear on three surfaces.
+    final colors = DashboardColors.of(context);
     return DecoratedBox(
-      decoration: const ShapeDecoration(
-        color: SpeedColors.card,
-        shape: AppShape.xl,
-      ),
+      decoration: ShapeDecoration(color: colors.card, shape: AppShape.xl),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
@@ -300,46 +279,34 @@ class _GaugeCard extends StatelessWidget {
               zh: zh,
             ),
             Row(
+              spacing: 8,
               children: [
                 _Step(
                   label: zh ? '延迟' : 'Ping',
-                  value: result?.latencyMs == null
-                      ? null
-                      : '${result!.latencyMs} ms',
                   state: _step(SpeedPhase.latency, endpoint.ping != null),
-                  color: SpeedColors.muted,
+                  color: context.colorScheme.primary,
                 ),
-                _StepDivider(),
                 _Step(
                   label: context.appLocalizations.download,
-                  value: result?.downloadMbps == null
-                      ? null
-                      : result!.downloadMbps!.toStringAsFixed(1),
                   state: _step(SpeedPhase.download, true),
-                  color: SpeedColors.accent,
+                  color: context.colorScheme.primary,
                 ),
-                _StepDivider(),
                 _Step(
                   label: context.appLocalizations.upload,
-                  value: result?.uploadMbps == null
-                      ? null
-                      : result!.uploadMbps!.toStringAsFixed(1),
                   state: _step(SpeedPhase.upload, endpoint.upload != null),
-                  color: SpeedColors.accent,
+                  color: context.colorScheme.tertiary,
                 ),
               ],
             ),
-            const _SectionRule(),
             _ReadoutRow(
               down: down,
               up: up,
               downActive: downActive,
               upActive: upActive,
-              downBytes: downBytes,
-              upBytes: upBytes,
+              downBytes: result?.downloadBytes,
+              upBytes: result?.uploadBytes,
               zh: zh,
             ),
-            const _SectionRule(),
             _StatsStrip(result: result, zh: zh),
           ],
         ),
@@ -348,62 +315,37 @@ class _GaugeCard extends StatelessWidget {
   }
 }
 
-class _SectionRule extends StatelessWidget {
-  const _SectionRule();
-
-  @override
-  Widget build(BuildContext context) => const Padding(
-    padding: EdgeInsets.symmetric(vertical: 3),
-    child: Divider(height: 1, color: SpeedColors.line),
-  );
-}
-
-class _StepDivider extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    return Container(width: 1, height: 28, color: SpeedColors.line);
-  }
-}
-
 class _Step extends StatelessWidget {
-  const _Step({
-    required this.label,
-    required this.value,
-    required this.state,
-    required this.color,
-  });
+  const _Step({required this.label, required this.state, required this.color});
 
   final String label;
-  final String? value;
   final _StepState state;
   final Color color;
 
   @override
   Widget build(BuildContext context) {
-    final (dotColor, textColor) = switch (state) {
-      _StepState.active => (color, SpeedColors.ink),
-      _StepState.done => (color, SpeedColors.ink),
-      _StepState.pending => (SpeedColors.line, SpeedColors.muted),
-      _StepState.skipped => (SpeedColors.line, SpeedColors.muted),
-    };
+    final lit = state == _StepState.active || state == _StepState.done;
+    final textColor = lit
+        ? context.colorScheme.onSurface
+        : context.colorScheme.onSurfaceVariant;
     return Expanded(
       child: Column(
         children: [
+          Container(
+            height: 4,
+            decoration: ShapeDecoration(
+              color: lit ? color : DashboardColors.of(context).tone2,
+              shape: AppShape.full,
+            ),
+          ),
+          const SizedBox(height: 6),
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (state == _StepState.done)
-                GlyphIcon(AppGlyphs.checkCircle, size: 13, color: color)
-              else
-                Container(
-                  width: 8,
-                  height: 8,
-                  decoration: BoxDecoration(
-                    color: dotColor,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-              const SizedBox(width: 5),
+              if (state == _StepState.done) ...[
+                GlyphIcon(AppGlyphs.checkCircle, size: 13, color: color),
+                const SizedBox(width: 4),
+              ],
               Flexible(
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
@@ -416,15 +358,6 @@ class _Step extends StatelessWidget {
                 ),
               ),
             ],
-          ),
-          const SizedBox(height: 3),
-          Text(
-            state == _StepState.skipped
-                ? '—'
-                : (value ?? (state == _StepState.active ? '···' : '—')),
-            style: AppTextStyle.footnote
-                .of(context, emphasized: true)
-                .copyWith(color: textColor),
           ),
         ],
       ),
@@ -467,23 +400,29 @@ class _Gauge extends StatelessWidget {
       height: 170,
       child: CustomPaint(
         painter: _GaugePainter(
-          fraction: _logFraction(value),
+          fraction: _GaugePainter.fractionFor(value),
           color: color,
-          track: SpeedColors.track,
-          tick: SpeedColors.muted,
-          tickLabel: SpeedType.tick(context),
+          track: DashboardColors.of(context).tone2,
+          tick: context.colorScheme.outline,
+          tickLabel: SpeedType.small(context),
         ),
         child: Align(
-          alignment: const Alignment(0, 0.45),
+          alignment: const Alignment(0, 0.68),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               if (measuringLatency)
                 GlyphIcon(AppGlyphs.wifi, color: color, size: 40)
               else
-                Text(
-                  value > 0 ? value.toStringAsFixed(1) : '0.0',
-                  style: SpeedType.gaugeValue(context),
+                FractionallySizedBox(
+                  widthFactor: 0.53,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      value > 0 ? value.toStringAsFixed(1) : '0.0',
+                      style: SpeedType.gaugeValue(context),
+                    ),
+                  ),
                 ),
               const SizedBox(height: 2),
               Row(
@@ -508,7 +447,13 @@ class _Gauge extends StatelessWidget {
               const SizedBox(height: 5),
               Text(
                 label,
-                style: AppTextStyle.footnote.of(context).copyWith(color: color),
+                style: AppTextStyle.footnote
+                    .of(context, emphasized: running)
+                    .copyWith(
+                      color: done
+                          ? context.colorScheme.success
+                          : context.colorScheme.onSurfaceVariant,
+                    ),
               ),
             ],
           ),
@@ -516,12 +461,6 @@ class _Gauge extends StatelessWidget {
       ),
     );
   }
-}
-
-double _logFraction(double mbps) {
-  if (mbps <= 0) return 0;
-  final clamped = mbps.clamp(1.0, 1000.0);
-  return (math.log(clamped) / math.log(1000)).clamp(0.0, 1.0).toDouble();
 }
 
 class _GaugePainter extends CustomPainter {
@@ -539,17 +478,20 @@ class _GaugePainter extends CustomPainter {
   final Color tick;
   final TextStyle tickLabel;
 
-  static const _ticks = <String>[
-    '0',
-    '5',
-    '10',
-    '50',
-    '100',
-    '250',
-    '500',
-    '750',
-    '1k',
-  ];
+  static const _ticks = [0, 5, 10, 50, 100, 250, 500, 750, 1000];
+
+  static double fractionFor(double speed) {
+    if (speed <= 0) return 0;
+    for (var i = 1; i < _ticks.length; i++) {
+      if (speed <= _ticks[i]) {
+        final lower = _ticks[i - 1];
+        final part = (speed - lower) / (_ticks[i] - lower);
+        return (i - 1 + part) / (_ticks.length - 1);
+      }
+    }
+    return 1;
+  }
+
   static const _start = math.pi;
   static const _sweep = math.pi;
 
@@ -558,13 +500,14 @@ class _GaugePainter extends CustomPainter {
     // Leave room on both sides for the labels: they sit past the arc, not on
     // it, and each is anchored to the tick it names.
     final center = Offset(size.width / 2, size.height * 0.9);
-    final radius = math.min(size.width / 2 - 42, size.height * 0.74);
+    final radius = math.min(size.width / 2 - 39, size.height * 0.70);
     final rect = Rect.fromCircle(center: center, radius: radius);
     final stroke = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 12
+      ..strokeWidth = 10
       ..strokeCap = StrokeCap.round;
     canvas.drawArc(rect, _start, _sweep, false, stroke..color = track);
+    final marker = Paint()..color = color;
     if (fraction > 0) {
       canvas.drawArc(
         rect,
@@ -574,6 +517,10 @@ class _GaugePainter extends CustomPainter {
         stroke..color = color,
       );
     }
+    final tip =
+        center + Offset.fromDirection(_start + _sweep * fraction, radius);
+    canvas.drawCircle(tip, 7, marker);
+    canvas.drawCircle(tip, 3, marker..color = track);
     final textPainter = TextPainter(textDirection: TextDirection.ltr);
     for (var i = 0; i < _ticks.length; i++) {
       final angle = _start + _sweep * i / (_ticks.length - 1);
@@ -594,7 +541,10 @@ class _GaugePainter extends CustomPainter {
         center.dy + (radius + 24) * sin,
       );
       textPainter
-        ..text = TextSpan(text: _ticks[i], style: tickLabel)
+        ..text = TextSpan(
+          text: i == _ticks.length - 1 ? '1k' : '${_ticks[i]}',
+          style: tickLabel,
+        )
         ..layout();
       // At the ends the label hugs its tick; in the middle it is centred.
       final dx = cos > 0.3
@@ -604,6 +554,7 @@ class _GaugePainter extends CustomPainter {
           : -textPainter.width / 2;
       textPainter.paint(canvas, labelPos + Offset(dx, -textPainter.height / 2));
     }
+    textPainter.dispose();
   }
 
   @override
@@ -640,6 +591,7 @@ class _ReadoutRow extends StatelessWidget {
       children: [
         Expanded(
           child: _ReadoutCard(
+            color: context.colorScheme.primary,
             icon: AppGlyphs.arrowDown,
             label: context.appLocalizations.download,
             value: down,
@@ -651,6 +603,7 @@ class _ReadoutRow extends StatelessWidget {
         const SizedBox(width: 10),
         Expanded(
           child: _ReadoutCard(
+            color: context.colorScheme.tertiary,
             icon: AppGlyphs.arrowUp,
             label: context.appLocalizations.upload,
             value: up,
@@ -666,6 +619,7 @@ class _ReadoutRow extends StatelessWidget {
 
 class _ReadoutCard extends StatelessWidget {
   const _ReadoutCard({
+    required this.color,
     required this.icon,
     required this.label,
     required this.value,
@@ -674,6 +628,7 @@ class _ReadoutCard extends StatelessWidget {
     required this.zh,
   });
 
+  final Color color;
   final Glyph icon;
   final String label;
   final String value;
@@ -683,16 +638,10 @@ class _ReadoutCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // One accent for both directions; the arrow is the only difference.
     return DecoratedBox(
       decoration: ShapeDecoration(
-        color: SpeedColors.track,
-        shape: active
-            ? const RoundedSuperellipseBorder(
-                borderRadius: AppRadius.lg,
-                side: BorderSide(color: SpeedColors.accent, width: 1.5),
-              )
-            : AppShape.lg,
+        color: DashboardColors.of(context).tone,
+        shape: AppShape.lg,
       ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 9, 12, 8),
@@ -701,7 +650,7 @@ class _ReadoutCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                GlyphIcon(icon, color: SpeedColors.accent, size: 15),
+                GlyphIcon(icon, color: color, size: 18),
                 const SizedBox(width: 5),
                 Expanded(
                   child: FittedBox(
@@ -710,29 +659,39 @@ class _ReadoutCard extends StatelessWidget {
                     child: Text(label, style: SpeedType.headline(context)),
                   ),
                 ),
-                const SizedBox(width: 6),
-                Text(
-                  context.appLocalizations.speedTestMbps,
-                  style: SpeedType.small(context),
-                ),
               ],
             ),
-            const SizedBox(height: 2),
-            Text(
-              value,
-              style: AppTextStyle.custom(
-                context,
-                size: 26,
-                leading: 30,
-                weight: FontWeight.w700,
-              ).copyWith(color: SpeedColors.ink),
+            const SizedBox(height: 6),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                spacing: 5,
+                children: [
+                  Text(
+                    value,
+                    style: AppTextStyle.title1
+                        .of(context, emphasized: true)
+                        .copyWith(
+                          color: active ? color : context.colorScheme.onSurface,
+                        ),
+                  ),
+                  Text(
+                    context.appLocalizations.speedTestMbps,
+                    style: SpeedType.small(context),
+                  ),
+                ],
+              ),
             ),
-            Text(
-              bytes == null
-                  ? ' '
-                  : '${zh ? '传输' : 'Transferred'} ${_formatBytes(bytes!)}',
-              style: SpeedType.small(context),
-            ),
+            if (bytes != null)
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  '${zh ? '传输' : 'Transferred'} ${_formatBytes(bytes!)}',
+                  style: SpeedType.small(context),
+                ),
+              ),
           ],
         ),
       ),
@@ -795,7 +754,7 @@ class _StatItem extends StatelessWidget {
             value,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: SpeedType.value(context),
+            style: SpeedType.headline(context),
           ),
         ],
       ),
@@ -858,11 +817,9 @@ class _QualityIcons extends StatelessWidget {
         jitter == null ? 0 : _byLatency(jitter, [100, 60, 30, 15, 8]),
       ),
     ];
-    // Each activity reads as a card: a name, a state line and a five-step
-    // bar instead of unexplained dots. The whole tile is a >=48dp target.
     return DecoratedBox(
-      decoration: const ShapeDecoration(
-        color: SpeedColors.card,
+      decoration: ShapeDecoration(
+        color: DashboardColors.of(context).card,
         shape: AppShape.xl,
       ),
       child: Padding(
@@ -906,19 +863,22 @@ class _ScenarioTile extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 4),
       child: SizedBox(
-        height: 72,
+        height: 64,
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Row(
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 GlyphIcon(
                   icon,
-                  color: dots > 0 ? SpeedColors.accent : SpeedColors.muted,
+                  color: dots > 0
+                      ? context.colorScheme.primary
+                      : context.colorScheme.onSurfaceVariant,
                   size: 16,
                 ),
                 const SizedBox(width: 4),
-                Expanded(
+                Flexible(
                   child: Text(
                     label,
                     maxLines: 1,
@@ -930,7 +890,7 @@ class _ScenarioTile extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             Text(
-              untested ? (zh ? '待测试' : 'Not tested') : ' ',
+              untested ? (zh ? '待测试' : 'Not tested') : '$dots / 5',
               style: SpeedType.small(context),
             ),
             const SizedBox(height: 6),
@@ -943,8 +903,8 @@ class _ScenarioTile extends StatelessWidget {
                       height: 4,
                       decoration: ShapeDecoration(
                         color: i < dots
-                            ? SpeedColors.accent
-                            : SpeedColors.track,
+                            ? context.colorScheme.primary
+                            : DashboardColors.of(context).tone2,
                         shape: AppShape.full,
                       ),
                     ),
@@ -963,12 +923,10 @@ class _StartButton extends StatelessWidget {
     required this.state,
     required this.onStart,
     required this.onStop,
-    required this.zh,
   });
   final _RunState state;
   final VoidCallback onStart;
   final VoidCallback onStop;
-  final bool zh;
 
   @override
   Widget build(BuildContext context) {
@@ -978,8 +936,12 @@ class _StartButton extends StatelessWidget {
       height: 56,
       child: FilledButton.icon(
         style: FilledButton.styleFrom(
-          backgroundColor: SpeedColors.accent,
-          foregroundColor: SpeedColors.onAccent,
+          backgroundColor: running
+              ? context.colorScheme.error
+              : context.colorScheme.primary,
+          foregroundColor: running
+              ? context.colorScheme.onError
+              : context.colorScheme.onPrimary,
           shape: AppShape.full,
           textStyle: SpeedType.headline(context),
         ),

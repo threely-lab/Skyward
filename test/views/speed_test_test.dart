@@ -3,7 +3,7 @@ import 'package:skyward/providers/providers.dart';
 import 'package:skyward/state.dart';
 import 'package:skyward/ui/ui.dart';
 import 'package:skyward/views/speed_test/speed_test.dart';
-import 'package:skyward/views/speed_test/style.dart';
+import 'package:skyward/views/dashboard/style.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -45,6 +45,8 @@ void main() {
         UncontrolledProviderScope(
           container: container,
           child: TestApp(
+            themeMode: viewport.bottom == 0 ? ThemeMode.dark : ThemeMode.light,
+            darkTheme: ThemeData.dark(),
             locale: viewport.locale,
             child: const FloatingBarScope(inset: 0, child: SpeedTestView()),
           ),
@@ -58,14 +60,23 @@ void main() {
 
       void checkLayout({bool running = false, bool failed = false}) {
         expect(tester.takeException(), isNull);
+        final context = tester.element(find.byType(SpeedTestView));
+        final colors = DashboardColors.of(context);
+        final scheme = context.colorScheme;
+        final action = tester.widget<FilledButton>(
+          find.byWidgetPredicate((widget) => widget is FilledButton),
+        );
+        expect(
+          action.style?.backgroundColor?.resolve({}),
+          running ? scheme.error : scheme.primary,
+        );
         final cards = find.descendant(
           of: find.byType(SpeedTestView),
           matching: find.byWidgetPredicate(
             (widget) =>
                 widget is DecoratedBox &&
                 widget.decoration is ShapeDecoration &&
-                (widget.decoration as ShapeDecoration).color ==
-                    SpeedColors.card &&
+                (widget.decoration as ShapeDecoration).color == colors.card &&
                 (widget.decoration as ShapeDecoration).shape == AppShape.xl,
           ),
         );
@@ -122,6 +133,8 @@ void main() {
       );
       await tester.pumpAndSettle();
       checkLayout();
+      expect(find.text('52.6'), findsOneWidget);
+      expect(find.text('28 ms'), findsOneWidget);
 
       run.fail('The connection timed out while measuring the upload speed.');
       await tester.pumpAndSettle();

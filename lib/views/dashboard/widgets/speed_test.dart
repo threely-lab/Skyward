@@ -118,14 +118,14 @@ class _SpeedTestCardState extends ConsumerState<SpeedTestCard> {
                 child: CustomPaint(
                   painter: _MiniGauge(
                     fraction: _fraction(_mbps),
-                    color: scheme.warning,
+                    color: scheme.primary,
                     track: scheme.surfaceContainerHighest,
                   ),
                   child: Center(
                     child: GlyphIcon(
                       AppGlyphs.speed,
                       size: 22,
-                      color: scheme.warning,
+                      color: scheme.primary,
                     ),
                   ),
                 ),
@@ -149,8 +149,8 @@ class _SpeedTestCardState extends ConsumerState<SpeedTestCard> {
               ),
               FilledButton(
                 style: FilledButton.styleFrom(
-                  backgroundColor: scheme.warning,
-                  foregroundColor: scheme.onPrimary,
+                  backgroundColor: _running ? scheme.error : scheme.primary,
+                  foregroundColor: _running ? scheme.onError : scheme.onPrimary,
                   shape: AppShape.all(20),
                   minimumSize: const Size(72, 40),
                 ),
@@ -159,8 +159,9 @@ class _SpeedTestCardState extends ConsumerState<SpeedTestCard> {
                   _running
                       ? appLocalizations.speedTestStop
                       : appLocalizations.speedTestStart,
-                  style: DashboardText.label(context)
-                      .copyWith(color: scheme.onPrimary),
+                  style: DashboardText.label(context).copyWith(
+                    color: _running ? scheme.onError : scheme.onPrimary,
+                  ),
                 ),
               ),
             ],
