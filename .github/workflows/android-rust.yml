@@ -425,7 +425,7 @@ jobs:
         run: |
           set -euo pipefail
           # Keep the signing props written by the keystore step; append SDK paths.
-          echo "flutter.sdk=$FLUTTER_ROOT" >> android/local.properties
+          printf '\nflutter.sdk=%s\n' "$FLUTTER_ROOT" >> android/local.properties
           echo "sdk.dir=$ANDROID_HOME" >> android/local.properties
           wrapper="$FLUTTER_ROOT/bin/cache/artifacts/gradle_wrapper"
           test -d "$wrapper" || flutter precache
