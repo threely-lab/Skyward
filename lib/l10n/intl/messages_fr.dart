@@ -388,56 +388,61 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m146(count) =>
       "${Intl.plural(count, one: 'Il choisit parmi ${count} serveur de ce groupe.', other: 'Il choisit parmi les ${count} serveurs de ce groupe.')}";
 
-  static String m147(count) => "${count} règles correspondantes";
+  static String m147(count) =>
+      "${count} réglages modifiés ; un redémarrage du VPN est requis";
 
-  static String m148(count, upload, download) =>
+  static String m148(count) => "${count} règles correspondantes";
+
+  static String m149(count, upload, download) =>
       "${count} · ↑ ${upload} ↓ ${download}";
 
-  static String m149(percent, count) =>
+  static String m150(percent, count) =>
       "${percent} du trafic correspondant · ${count}";
 
-  static String m150(count, label) =>
+  static String m151(count, label) =>
       "${Intl.plural(count, one: '1 règle', other: '${label} règles')}";
 
-  static String m151(appName) => "${appName} (mode sans échec)";
+  static String m152(appName) => "${appName} (mode sans échec)";
 
-  static String m152(count) =>
+  static String m153(count) =>
       "${Intl.plural(count, one: '1 seconde', other: '${count} secondes')}";
 
-  static String m153(count) => "${count} actifs";
+  static String m154(count) => "${count} actifs";
 
-  static String m154(count) =>
+  static String m155(count) =>
       "${Intl.plural(count, one: '1 problème', other: '${count} problèmes')}";
 
-  static String m155(time) => "Vérifié à ${time}";
+  static String m156(time) => "Vérifié à ${time}";
 
-  static String m156(count) =>
+  static String m157(count) =>
       "${Intl.plural(count, one: '1 réglage', other: '${count} réglages')}";
 
-  static String m157(link) => "Aucun proxy n’a pu être lu dans ${link}";
+  static String m158(link) => "Aucun proxy n’a pu être lu dans ${link}";
 
-  static String m158(label) => "${label} doit être un seul élément";
+  static String m159(label) => "${label} doit être un seul élément";
 
-  static String m159(value) => "Pic ${value}";
+  static String m160(value) => "Pic ${value}";
 
-  static String m160(date, value) => "Pic ${date} · ${value}";
+  static String m161(date, value) => "Pic ${date} · ${value}";
 
-  static String m161(hour, value) => "Pic ${hour}:00 · ${value}";
+  static String m162(hour, value) => "Pic ${hour}:00 · ${value}";
 
-  static String m162(value) => "Total ${value}";
+  static String m163(value) => "Total ${value}";
 
-  static String m163(transport) => "En-têtes ${transport}";
+  static String m164(transport) => "En-têtes ${transport}";
 
-  static String m164(label) => "${label} doit être une URL";
+  static String m165(version) => "Version installée : ${version}";
 
-  static String m165(week, year) => "Semaine ${week} de ${year}";
+  static String m166(label) => "${label} doit être une URL";
 
-  static String m166(month, day) => "Semaine du ${month}/${day}";
+  static String m167(week, year) => "Semaine ${week} de ${year}";
 
-  static String m167(count) =>
+  static String m168(month, day) => "Semaine du ${month}/${day}";
+
+  static String m169(count) =>
       "${Intl.plural(count, one: 'il y a 1 an', other: 'il y a ${count} ans')}";
 
-  static String m168(count) =>
+  static String m170(count) =>
       "${Intl.plural(count, other: 'il y a ${count} a')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
@@ -513,12 +518,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "addressTip": MessageLookupByLibrary.simpleMessage(
       "Veuillez saisir une adresse WebDAV valide",
     ),
+    "advanced": MessageLookupByLibrary.simpleMessage("Advanced"),
     "advancedConfig": MessageLookupByLibrary.simpleMessage(
       "Configuration avancée",
     ),
     "advancedConfigDesc": MessageLookupByLibrary.simpleMessage(
       "La configuration avancée regroupe le DNS, les règles ajoutées et les scripts.",
     ),
+    "advancedHint": MessageLookupByLibrary.simpleMessage("Advanced users only"),
     "ageEncryptedProfile": MessageLookupByLibrary.simpleMessage(
       "Profil chiffré",
     ),
@@ -527,6 +534,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Ce profil est chiffré avec age et nécessite une clé secrète age pour être déchiffré",
     ),
     "agree": MessageLookupByLibrary.simpleMessage("Accepter"),
+    "allRecords": MessageLookupByLibrary.simpleMessage("Tous les historiques"),
     "allReferencedProxies": MessageLookupByLibrary.simpleMessage(
       "Tous les proxys référencés",
     ),
@@ -556,6 +564,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "appearance": MessageLookupByLibrary.simpleMessage("Appearance"),
     "appendSystemDns": MessageLookupByLibrary.simpleMessage(
       "Ajouter le DNS du système",
+    ),
+    "applyRestartVpn": MessageLookupByLibrary.simpleMessage(
+      "Apply & restart VPN",
     ),
     "authentication": MessageLookupByLibrary.simpleMessage("Authentification"),
     "authenticationDesc": MessageLookupByLibrary.simpleMessage(
@@ -608,7 +619,63 @@ class MessageLookup extends MessageLookupByLibrary {
     "backupFullDesc": MessageLookupByLibrary.simpleMessage(
       "Exporter config, noeuds, abonnements, regles et base de donnees",
     ),
+    "backupIntegrityNote": MessageLookupByLibrary.simpleMessage(
+      "L\'intégrité est vérifiée avant la création de l\'archive.",
+    ),
+    "backupIntent": MessageLookupByLibrary.simpleMessage(
+      "Les données suivantes seront empaquetées et enregistrées.",
+    ),
+    "backupName": MessageLookupByLibrary.simpleMessage("Nom de la sauvegarde"),
+    "backupRecords": MessageLookupByLibrary.simpleMessage(
+      "Historique des sauvegardes",
+    ),
+    "backupScopeAll": MessageLookupByLibrary.simpleMessage(
+      "Toutes les données",
+    ),
+    "backupScopeAllDesc": MessageLookupByLibrary.simpleMessage(
+      "Réglages, profils, abonnements, règles et base de données",
+    ),
+    "backupScopeConfig": MessageLookupByLibrary.simpleMessage(
+      "Réglages de l\'application",
+    ),
+    "backupScopeConfigDesc": MessageLookupByLibrary.simpleMessage(
+      "Préférences et paramètres de configuration",
+    ),
+    "backupScopeCurrent": MessageLookupByLibrary.simpleMessage(
+      "Portée de la sauvegarde",
+    ),
+    "backupScopeDatabase": MessageLookupByLibrary.simpleMessage(
+      "Base de données principale",
+    ),
+    "backupScopeDatabaseDesc": MessageLookupByLibrary.simpleMessage(
+      "Base de données persistante de l\'application",
+    ),
+    "backupScopeOther": MessageLookupByLibrary.simpleMessage(
+      "Autres données persistantes",
+    ),
+    "backupScopeOtherDesc": MessageLookupByLibrary.simpleMessage(
+      "Autres données nécessaires à la restauration",
+    ),
+    "backupScopeProfiles": MessageLookupByLibrary.simpleMessage("Profils"),
+    "backupScopeProfilesDesc": MessageLookupByLibrary.simpleMessage(
+      "Configuration des profils et données associées",
+    ),
+    "backupScopeRules": MessageLookupByLibrary.simpleMessage("Règles"),
+    "backupScopeRulesDesc": MessageLookupByLibrary.simpleMessage(
+      "Ensembles de règles et règles personnalisées",
+    ),
+    "backupScopeSubscriptions": MessageLookupByLibrary.simpleMessage(
+      "Abonnements",
+    ),
+    "backupScopeSubscriptionsDesc": MessageLookupByLibrary.simpleMessage(
+      "Paramètres d\'abonnement et données enregistrées",
+    ),
+    "backupSize": MessageLookupByLibrary.simpleMessage(
+      "Taille de la sauvegarde",
+    ),
     "backupSuccess": MessageLookupByLibrary.simpleMessage("Sauvegarde réussie"),
+    "backupTime": MessageLookupByLibrary.simpleMessage("Date de la sauvegarde"),
+    "backupType": MessageLookupByLibrary.simpleMessage("Type de sauvegarde"),
     "basicInfo": MessageLookupByLibrary.simpleMessage("Infos de base"),
     "basicStrategy": MessageLookupByLibrary.simpleMessage("Stratégies de base"),
     "batchAdd": MessageLookupByLibrary.simpleMessage("Ajout groupé"),
@@ -630,14 +697,21 @@ class MessageLookup extends MessageLookupByLibrary {
       "Ignorer l’optimisation de la batterie maintient l’app active en arrière-plan.",
     ),
     "bind": MessageLookupByLibrary.simpleMessage("Lier"),
+    "bindWebDAV": MessageLookupByLibrary.simpleMessage("Lier WebDAV"),
     "blacklistMode": MessageLookupByLibrary.simpleMessage("Mode liste noire"),
     "blockConnection": MessageLookupByLibrary.simpleMessage(
       "Bloquer la connexion",
     ),
     "brightness": MessageLookupByLibrary.simpleMessage("Luminosité"),
+    "browseRemote": MessageLookupByLibrary.simpleMessage(
+      "Parcourir les sauvegardes distantes",
+    ),
     "bypassDomain": MessageLookupByLibrary.simpleMessage("Domaines contournés"),
     "bypassDomainDesc": MessageLookupByLibrary.simpleMessage(
       "Les domaines contournés ne s’appliquent que si le proxy système est activé.",
+    ),
+    "bypassDomainRequiresSystemProxy": MessageLookupByLibrary.simpleMessage(
+      "Enable system proxy first",
     ),
     "bypassPrivateRoute": MessageLookupByLibrary.simpleMessage(
       "Contourner les adresses privées",
@@ -790,6 +864,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "crashDetectedTip": m7,
     "crashTest": MessageLookupByLibrary.simpleMessage("Test de plantage"),
     "create": MessageLookupByLibrary.simpleMessage("Créer"),
+    "createBackupDesc": MessageLookupByLibrary.simpleMessage(
+      "Exporter configuration, nœuds, abonnements, règles et base de données",
+    ),
+    "createFullBackup": MessageLookupByLibrary.simpleMessage(
+      "Créer une sauvegarde complète",
+    ),
     "createProfileFromUrlTip": m8,
     "creationTime": MessageLookupByLibrary.simpleMessage("Date de création"),
     "currentOutboundDesc": MessageLookupByLibrary.simpleMessage(
@@ -838,6 +918,10 @@ class MessageLookup extends MessageLookupByLibrary {
       "Séparer la pile",
     ),
     "data": MessageLookupByLibrary.simpleMessage("Data"),
+    "dataBackupCenter": MessageLookupByLibrary.simpleMessage(
+      "Centre de sauvegarde des données",
+    ),
+    "dataVersion": MessageLookupByLibrary.simpleMessage("Version des données"),
     "database": MessageLookupByLibrary.simpleMessage("Base de données"),
     "databaseWriteFailedTip": MessageLookupByLibrary.simpleMessage(
       "Échec de l’enregistrement de la modification ; elle a été annulée",
@@ -859,6 +943,12 @@ class MessageLookup extends MessageLookupByLibrary {
       "Délai d’expiration du test de latence",
     ),
     "delete": MessageLookupByLibrary.simpleMessage("Supprimer"),
+    "deleteBackup": MessageLookupByLibrary.simpleMessage(
+      "Supprimer l\'historique",
+    ),
+    "deleteBackupConfirm": MessageLookupByLibrary.simpleMessage(
+      "Supprimer cet historique ? Le fichier local ne sera pas supprimé.",
+    ),
     "deleteMultipTip": m23,
     "deleteTip": m24,
     "desc": MessageLookupByLibrary.simpleMessage(
@@ -1001,6 +1091,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "Sans cette entrée, TUN détourne toutes les requêtes DNS vers le port 53 (any:53).",
     ),
     "dnsHijacking": MessageLookupByLibrary.simpleMessage("Détournement DNS"),
+    "dnsHijackingDesc": MessageLookupByLibrary.simpleMessage(
+      "Skyward résout le DNS du tunnel",
+    ),
     "dnsLeakAdvice": MessageLookupByLibrary.simpleMessage(
       "Pour les points en échec, activez le VPN et le détournement DNS dans « Avancé → Réseau », désactivez le DNS privé dans les réglages système et remplacez les amonts en clair par DoH dans les substitutions DNS.",
     ),
@@ -1062,6 +1155,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "download": MessageLookupByLibrary.simpleMessage("Réception"),
     "downloadBandwidth": MessageLookupByLibrary.simpleMessage(
       "Bande passante de réception",
+    ),
+    "downloadRestore": MessageLookupByLibrary.simpleMessage(
+      "Télécharger et restaurer",
     ),
     "duration": MessageLookupByLibrary.simpleMessage("Durée"),
     "durationDays": m28,
@@ -1132,6 +1228,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "expireTime": MessageLookupByLibrary.simpleMessage("Date d’expiration"),
     "exportFile": MessageLookupByLibrary.simpleMessage("Exporter le fichier"),
     "exportLogs": MessageLookupByLibrary.simpleMessage("Exporter les journaux"),
+    "exportOrUpload": MessageLookupByLibrary.simpleMessage(
+      "Exporter / téléverser",
+    ),
     "exportSuccess": MessageLookupByLibrary.simpleMessage(
       "Exportation réussie",
     ),
@@ -1496,6 +1595,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "loading": MessageLookupByLibrary.simpleMessage("Chargement…"),
     "local": MessageLookupByLibrary.simpleMessage("Local"),
+    "localBackupDesc": MessageLookupByLibrary.simpleMessage(
+      "Enregistre toutes les données actuelles de Skyward.",
+    ),
     "localImage": MessageLookupByLibrary.simpleMessage("Image locale"),
     "localNetwork": MessageLookupByLibrary.simpleMessage("Proxy LAN"),
     "localNetworkDeniedTip": MessageLookupByLibrary.simpleMessage(
@@ -1505,6 +1607,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Désactivé, les adresses du réseau local, de bouclage et de multidiffusion ne passent pas par l\'interface virtuelle.",
     ),
     "localProxies": MessageLookupByLibrary.simpleMessage("Proxys locaux"),
+    "localStorage": MessageLookupByLibrary.simpleMessage("Stockage local"),
     "locationPermission": MessageLookupByLibrary.simpleMessage(
       "Autorisation de localisation",
     ),
@@ -1535,6 +1638,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "Exemption de bouclage UWP",
     ),
     "loose": MessageLookupByLibrary.simpleMessage("Aérée"),
+    "manageYourData": MessageLookupByLibrary.simpleMessage(
+      "Gérez vos données Skyward",
+    ),
     "matchCase": MessageLookupByLibrary.simpleMessage("Respecter la casse"),
     "matchSourceIp": MessageLookupByLibrary.simpleMessage(
       "Faire correspondre l’IP source",
@@ -1595,6 +1701,10 @@ class MessageLookup extends MessageLookupByLibrary {
       "Plus d\'options de thème",
     ),
     "motionSection": MessageLookupByLibrary.simpleMessage("Animation"),
+    "mtuFarAboveHint": MessageLookupByLibrary.simpleMessage(
+      "La valeur actuelle dépasse largement les 1500 habituels et peut provoquer des coupures ou des saccades.",
+    ),
+    "mtuRangeHint": MessageLookupByLibrary.simpleMessage("Suggested 1280–1500"),
     "name": MessageLookupByLibrary.simpleMessage("Nom"),
     "navigationBarStyle": MessageLookupByLibrary.simpleMessage(
       "Barre inférieure",
@@ -1638,6 +1748,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "nextMatch": MessageLookupByLibrary.simpleMessage("Résultat suivant"),
     "nextPeriod": MessageLookupByLibrary.simpleMessage("Suivant"),
     "no": MessageLookupByLibrary.simpleMessage("Non"),
+    "noBackupRecords": MessageLookupByLibrary.simpleMessage(
+      "Aucun historique pour l\'instant",
+    ),
+    "noBackupRecordsDesc": MessageLookupByLibrary.simpleMessage(
+      "Les historiques apparaîtront ici après une sauvegarde.",
+    ),
     "noData": MessageLookupByLibrary.simpleMessage("Aucune donnée"),
     "noInfo": MessageLookupByLibrary.simpleMessage("Aucune information"),
     "noLongerRemind": MessageLookupByLibrary.simpleMessage(
@@ -1767,6 +1883,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "preview": MessageLookupByLibrary.simpleMessage("Aperçu"),
     "previousMatch": MessageLookupByLibrary.simpleMessage("Résultat précédent"),
     "previousPeriod": MessageLookupByLibrary.simpleMessage("Précédent"),
+    "privacy": MessageLookupByLibrary.simpleMessage("Privacy"),
     "privacyPolicy": MessageLookupByLibrary.simpleMessage("Privacy Policy"),
     "privacyPolicyContactContent": MessageLookupByLibrary.simpleMessage(
       "If you have questions about this privacy policy, please open an issue at https://github.com/threely-lab/Skyward.",
@@ -2529,8 +2646,12 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "rcxWouldServers": m146,
     "rcxYaml": MessageLookupByLibrary.simpleMessage("YAML"),
+    "recentBackup": MessageLookupByLibrary.simpleMessage("Dernière sauvegarde"),
     "recentRequests": MessageLookupByLibrary.simpleMessage("Requêtes récentes"),
     "recommendedIcons": MessageLookupByLibrary.simpleMessage("Suggestions"),
+    "recordOnlyMetadata": MessageLookupByLibrary.simpleMessage(
+      "Cet historique ne contient que des métadonnées ; restaurez depuis le fichier d\'origine.",
+    ),
     "recordType": MessageLookupByLibrary.simpleMessage("Type d’enregistrement"),
     "redirPort": MessageLookupByLibrary.simpleMessage("Port Redir"),
     "redo": MessageLookupByLibrary.simpleMessage("Rétablir"),
@@ -2585,15 +2706,36 @@ class MessageLookup extends MessageLookupByLibrary {
     "restartCoreTip": MessageLookupByLibrary.simpleMessage(
       "Voulez-vous vraiment redémarrer le cœur ?",
     ),
+    "restartPending": MessageLookupByLibrary.simpleMessage(
+      "Changes require applying and restarting VPN",
+    ),
+    "restartPendingCount": m147,
+    "restartTag": MessageLookupByLibrary.simpleMessage("Restart VPN"),
     "restore": MessageLookupByLibrary.simpleMessage("Restaurer"),
     "restoreAllData": MessageLookupByLibrary.simpleMessage(
       "Restaurer toutes les données",
     ),
+    "restoreBackup": MessageLookupByLibrary.simpleMessage(
+      "Restaurer la sauvegarde",
+    ),
+    "restoreBackupDesc": MessageLookupByLibrary.simpleMessage(
+      "Importer toutes les données depuis un fichier local",
+    ),
+    "restoreConfirmDesc": MessageLookupByLibrary.simpleMessage(
+      "La restauration écrase les données actuelles et ne peut pas être annulée. Assurez-vous d\'avoir une sauvegarde.",
+    ),
+    "restoreConfirmTitle": MessageLookupByLibrary.simpleMessage(
+      "Confirmer la restauration",
+    ),
+    "restoreDefault": MessageLookupByLibrary.simpleMessage("Restore default"),
     "restoreFullDesc": MessageLookupByLibrary.simpleMessage(
       "Importer les donnees completes depuis un fichier local",
     ),
     "restoreOnlyConfig": MessageLookupByLibrary.simpleMessage(
       "Restaurer uniquement les profils",
+    ),
+    "restoreSettings": MessageLookupByLibrary.simpleMessage(
+      "Paramètres de restauration",
     ),
     "restoreStrategy": MessageLookupByLibrary.simpleMessage(
       "Stratégie de restauration",
@@ -2736,9 +2878,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "Correspond à l’ID d’utilisateur Linux",
     ),
     "ruleEmpty": MessageLookupByLibrary.simpleMessage("La règle est vide"),
-    "ruleHitCount": m147,
-    "ruleHitDetail": m148,
-    "ruleHitShare": m149,
+    "ruleHitCount": m148,
+    "ruleHitDetail": m149,
+    "ruleHitShare": m150,
     "ruleHits": MessageLookupByLibrary.simpleMessage(
       "Correspondances de règles",
     ),
@@ -2781,14 +2923,14 @@ class MessageLookup extends MessageLookupByLibrary {
       "La règle doit commencer par un type pris en charge, par exemple DOMAIN,example.com,DIRECT",
     ),
     "rules": MessageLookupByLibrary.simpleMessage("Règles"),
-    "rulesCount": m150,
+    "rulesCount": m151,
     "runTime": MessageLookupByLibrary.simpleMessage("Durée d’exécution"),
     "running": MessageLookupByLibrary.simpleMessage("En cours d’exécution"),
     "runtimeConfig": MessageLookupByLibrary.simpleMessage(
       "Configuration d’exécution",
     ),
     "safeMode": MessageLookupByLibrary.simpleMessage("Mode sans échec"),
-    "safeModeAppTitle": m151,
+    "safeModeAppTitle": m152,
     "saturation": MessageLookupByLibrary.simpleMessage("Saturation"),
     "save": MessageLookupByLibrary.simpleMessage("Enregistrer"),
     "saveChanges": MessageLookupByLibrary.simpleMessage(
@@ -2806,9 +2948,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "Rechercher pages, nœuds, outils et réglages",
     ),
     "seconds": MessageLookupByLibrary.simpleMessage("secondes"),
-    "secondsCount": m152,
+    "secondsCount": m153,
     "secretKey": MessageLookupByLibrary.simpleMessage("Clé"),
-    "sectionsInEffect": m153,
+    "sectionsInEffect": m154,
     "select": MessageLookupByLibrary.simpleMessage("Sélectionner"),
     "selectAll": MessageLookupByLibrary.simpleMessage("Tout sélectionner"),
     "selectRuleSet": MessageLookupByLibrary.simpleMessage(
@@ -2846,7 +2988,8 @@ class MessageLookup extends MessageLookupByLibrary {
       "Scannez le code avec l\'appareil photo du téléphone, puis collez le lien dans la page qui s\'ouvre. Les deux appareils doivent être sur le même réseau.",
     ),
     "server": MessageLookupByLibrary.simpleMessage("Serveur"),
-    "serviceAbnormalCount": m154,
+    "serverAddress": MessageLookupByLibrary.simpleMessage("Adresse du serveur"),
+    "serviceAbnormalCount": m155,
     "serviceAllAvailable": MessageLookupByLibrary.simpleMessage(
       "Tout est disponible",
     ),
@@ -2854,7 +2997,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "serviceBlocked": MessageLookupByLibrary.simpleMessage("Bloqué"),
     "serviceCheck": MessageLookupByLibrary.simpleMessage("Vérifier"),
     "serviceCheckAll": MessageLookupByLibrary.simpleMessage("Tout vérifier"),
-    "serviceCheckedAt": m155,
+    "serviceCheckedAt": m156,
     "serviceComingSoon": MessageLookupByLibrary.simpleMessage(
       "Bientôt disponible",
     ),
@@ -2882,8 +3025,8 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "settingEntries": MessageLookupByLibrary.simpleMessage("réglages"),
     "settings": MessageLookupByLibrary.simpleMessage("Paramètres"),
-    "settingsCount": m156,
-    "shareLinkUnreadable": m157,
+    "settingsCount": m157,
+    "shareLinkUnreadable": m158,
     "shareLinksInvalid": MessageLookupByLibrary.simpleMessage(
       "Aucun proxy n’a pu être lu dans les liens",
     ),
@@ -2914,7 +3057,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "singleShareLinkOnly": MessageLookupByLibrary.simpleMessage(
       "Saisissez un seul lien ici ; pour en modifier plusieurs, utilisez la modification rapide de la liste",
     ),
-    "singleValueTip": m158,
+    "singleValueTip": m159,
     "size": MessageLookupByLibrary.simpleMessage("Taille"),
     "skipCertVerify": MessageLookupByLibrary.simpleMessage(
       "Ignorer la vérification du certificat",
@@ -2985,6 +3128,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "Hybride : TCP via la pile noyau du système, UDP via gVisor. Redémarrez le VPN après le changement.",
     ),
     "stackMode": MessageLookupByLibrary.simpleMessage("Mode de pile"),
+    "stackModeShortDesc": MessageLookupByLibrary.simpleMessage(
+      "Network stack; usually keep default",
+    ),
     "stackSystemDesc": MessageLookupByLibrary.simpleMessage(
       "TCP est traité par la pile noyau du système, UDP est transféré par le noyau. Redémarrez le VPN après le changement.",
     ),
@@ -2994,6 +3140,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "Mode standard : ajoute des règles par-dessus le profil",
     ),
     "start": MessageLookupByLibrary.simpleMessage("Démarrer"),
+    "startBackup": MessageLookupByLibrary.simpleMessage(
+      "Démarrer la sauvegarde",
+    ),
     "startFromScratch": MessageLookupByLibrary.simpleMessage("Partir de zéro"),
     "startVpn": MessageLookupByLibrary.simpleMessage("Démarrage du VPN…"),
     "startupAndBackground": MessageLookupByLibrary.simpleMessage(
@@ -3006,6 +3155,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "stop": MessageLookupByLibrary.simpleMessage("Arrêter"),
     "stopVpn": MessageLookupByLibrary.simpleMessage("Arrêt du VPN…"),
     "storage": MessageLookupByLibrary.simpleMessage("Stockage"),
+    "storageLocation": MessageLookupByLibrary.simpleMessage(
+      "Emplacement de stockage",
+    ),
     "strategy": MessageLookupByLibrary.simpleMessage("Stratégie"),
     "strictRoute": MessageLookupByLibrary.simpleMessage("Route stricte"),
     "strictRouteDesc": MessageLookupByLibrary.simpleMessage(
@@ -3025,6 +3177,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "system": MessageLookupByLibrary.simpleMessage("Système"),
     "systemApp": MessageLookupByLibrary.simpleMessage("Apps système"),
     "systemProxy": MessageLookupByLibrary.simpleMessage("Proxy système"),
+    "systemProxyDesc": MessageLookupByLibrary.simpleMessage(
+      "Définir le proxy HTTP du système",
+    ),
     "tab": MessageLookupByLibrary.simpleMessage("Onglet"),
     "tabAnimation": MessageLookupByLibrary.simpleMessage(
       "Animation des onglets",
@@ -3045,6 +3200,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "target": MessageLookupByLibrary.simpleMessage("Cible"),
     "tcpConcurrent": MessageLookupByLibrary.simpleMessage("TCP simultané"),
     "temporary": MessageLookupByLibrary.simpleMessage("Fichiers temporaires"),
+    "testConnection": MessageLookupByLibrary.simpleMessage(
+      "Tester la connexion",
+    ),
     "testInterval": MessageLookupByLibrary.simpleMessage("Intervalle de test"),
     "testUrl": MessageLookupByLibrary.simpleMessage("URL de test"),
     "testWhenUsed": MessageLookupByLibrary.simpleMessage(
@@ -3080,17 +3238,20 @@ class MessageLookup extends MessageLookupByLibrary {
     "tproxyPort": MessageLookupByLibrary.simpleMessage("Port TProxy"),
     "traffic": MessageLookupByLibrary.simpleMessage("Trafic"),
     "trafficOverview": MessageLookupByLibrary.simpleMessage("Aperçu du trafic"),
-    "trafficPeak": m159,
-    "trafficPeakDateLine": m160,
-    "trafficPeakLine": m161,
+    "trafficPeak": m160,
+    "trafficPeakDateLine": m161,
+    "trafficPeakLine": m162,
+    "trafficProcessing": MessageLookupByLibrary.simpleMessage(
+      "Traffic processing",
+    ),
     "trafficRanking": MessageLookupByLibrary.simpleMessage(
       "Classement du trafic",
     ),
-    "trafficTotal": m162,
+    "trafficTotal": m163,
     "trafficTrend": MessageLookupByLibrary.simpleMessage("Tendance du trafic"),
     "trafficUsage": MessageLookupByLibrary.simpleMessage("Trafic utilisé"),
     "transport": MessageLookupByLibrary.simpleMessage("Transport"),
-    "transportHeaders": m163,
+    "transportHeaders": m164,
     "tun": MessageLookupByLibrary.simpleMessage("TUN"),
     "tunAuthorizationFailed": MessageLookupByLibrary.simpleMessage(
       "TUN n’a pas pu être autorisé et a donc été désactivé.",
@@ -3117,6 +3278,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Le délai UDP est en secondes et ne fonctionne qu’avec les piles gvisor, system et mixed.",
     ),
     "ultra": MessageLookupByLibrary.simpleMessage("Ultra"),
+    "unbind": MessageLookupByLibrary.simpleMessage("Délier"),
     "undo": MessageLookupByLibrary.simpleMessage("Annuler"),
     "unifiedDelay": MessageLookupByLibrary.simpleMessage("Délai unifié"),
     "unknown": MessageLookupByLibrary.simpleMessage("Inconnu"),
@@ -3129,12 +3291,89 @@ class MessageLookup extends MessageLookupByLibrary {
       "Désépingler la fenêtre",
     ),
     "update": MessageLookupByLibrary.simpleMessage("Mettre à jour"),
+    "updateAndroidInstallDescription": MessageLookupByLibrary.simpleMessage(
+      "Continuez dans le programme d’installation Android. Si nécessaire, autorisez Skyward à installer des applications.",
+    ),
+    "updateAutoInstallDesktop": MessageLookupByLibrary.simpleMessage(
+      "Installation automatique (ordinateur)",
+    ),
+    "updateAutomaticInstallAllow": MessageLookupByLibrary.simpleMessage(
+      "Autoriser automatiquement",
+    ),
+    "updateAutomaticInstallDescription": MessageLookupByLibrary.simpleMessage(
+      "Skyward peut installer les mises à jour stables vérifiées sans demander à chaque fois. Votre VPN ne sera jamais déconnecté. Android peut toutefois demander une confirmation.",
+    ),
+    "updateAutomaticInstallManual": MessageLookupByLibrary.simpleMessage(
+      "Garder l’installation manuelle",
+    ),
+    "updateAutomaticInstallTitle": MessageLookupByLibrary.simpleMessage(
+      "Autoriser l’installation automatique ?",
+    ),
+    "updateChannel": MessageLookupByLibrary.simpleMessage(
+      "Canal de mise à jour",
+    ),
+    "updateCheckAgain": MessageLookupByLibrary.simpleMessage(
+      "Vérifier à nouveau",
+    ),
+    "updateCheckFailedDescription": MessageLookupByLibrary.simpleMessage(
+      "Impossible de rechercher des mises à jour. Vérifiez votre connexion et réessayez.",
+    ),
+    "updateCheckingDescription": MessageLookupByLibrary.simpleMessage(
+      "Connexion au service de mise à jour…",
+    ),
+    "updateDownloadComplete": MessageLookupByLibrary.simpleMessage(
+      "Téléchargement terminé",
+    ),
+    "updateDownloadFailed": MessageLookupByLibrary.simpleMessage(
+      "Échec du téléchargement",
+    ),
+    "updateDownloadFailedDescription": MessageLookupByLibrary.simpleMessage(
+      "Impossible de télécharger la mise à jour. Vérifiez votre connexion et réessayez.",
+    ),
+    "updateDownloadInBackground": MessageLookupByLibrary.simpleMessage(
+      "Continuer en arrière-plan",
+    ),
+    "updateDownloadWifiOnly": MessageLookupByLibrary.simpleMessage(
+      "Télécharger uniquement en Wi-Fi",
+    ),
+    "updateDownloadingDescription": MessageLookupByLibrary.simpleMessage(
+      "Vous pouvez fermer ce panneau, le téléchargement continuera.",
+    ),
+    "updateGotIt": MessageLookupByLibrary.simpleMessage("Compris"),
+    "updateInstall": MessageLookupByLibrary.simpleMessage("Installer"),
+    "updateInstallAndRestart": MessageLookupByLibrary.simpleMessage(
+      "Installer et redémarrer",
+    ),
+    "updateInstalledVersion": m165,
+    "updateLater": MessageLookupByLibrary.simpleMessage("Plus tard"),
+    "updateLatestDescription": MessageLookupByLibrary.simpleMessage(
+      "Vous utilisez la dernière version. Aucune mise à jour nécessaire.",
+    ),
+    "updateNotifyOnUpdate": MessageLookupByLibrary.simpleMessage(
+      "Afficher les nouvelles versions",
+    ),
+    "updatePreferencesTitle": MessageLookupByLibrary.simpleMessage(
+      "Préférences de mise à jour",
+    ),
+    "updatePrereleaseChannel": MessageLookupByLibrary.simpleMessage(
+      "Préversion",
+    ),
+    "updateReadyDescription": MessageLookupByLibrary.simpleMessage(
+      "La mise à jour est prête. Installez-la et redémarrez Skyward quand vous le souhaitez.",
+    ),
+    "updateReleaseNotes": MessageLookupByLibrary.simpleMessage("Nouveautés"),
+    "updateStableChannel": MessageLookupByLibrary.simpleMessage(
+      "Version stable",
+    ),
     "upload": MessageLookupByLibrary.simpleMessage("Envoi"),
+    "uploadBackup": MessageLookupByLibrary.simpleMessage(
+      "Téléverser la sauvegarde",
+    ),
     "uploadBandwidth": MessageLookupByLibrary.simpleMessage(
       "Bande passante d’envoi",
     ),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
-    "urlTip": m164,
+    "urlTip": m166,
     "usageDetails": MessageLookupByLibrary.simpleMessage(
       "Détails d’utilisation",
     ),
@@ -3180,8 +3419,30 @@ class MessageLookup extends MessageLookupByLibrary {
     "webDAVConfiguration": MessageLookupByLibrary.simpleMessage(
       "Configuration WebDAV",
     ),
+    "webdavBoundDesc": MessageLookupByLibrary.simpleMessage(
+      "Une fois lié, téléchargez des sauvegardes et parcourez les fichiers distants.",
+    ),
+    "webdavBoundDescShort": MessageLookupByLibrary.simpleMessage(
+      "Lié. Téléversez et téléchargez des sauvegardes manuellement.",
+    ),
+    "webdavConnectFailed": MessageLookupByLibrary.simpleMessage(
+      "Échec de connexion",
+    ),
+    "webdavConnectFailedDesc": MessageLookupByLibrary.simpleMessage(
+      "Serveur inaccessible. Vérifiez l\'adresse et le réseau, puis réessayez.",
+    ),
     "webdavDesc": MessageLookupByLibrary.simpleMessage(
       "Stocker les sauvegardes sur votre serveur WebDAV, upload et download manuels",
+    ),
+    "webdavNotBound": MessageLookupByLibrary.simpleMessage("Non lié"),
+    "webdavNotBoundDesc": MessageLookupByLibrary.simpleMessage(
+      "Liez votre propre serveur WebDAV pour téléverser des sauvegardes, parcourir les fichiers distants et restaurer.",
+    ),
+    "webrtcBlockedSafe": MessageLookupByLibrary.simpleMessage(
+      "Safest; some calls may fail",
+    ),
+    "webrtcFollowRules": MessageLookupByLibrary.simpleMessage(
+      "Don\'t intervene; follow rules",
     ),
     "webrtcGuard": MessageLookupByLibrary.simpleMessage("WebRTC"),
     "webrtcGuardBlock": MessageLookupByLibrary.simpleMessage("Bloquer"),
@@ -3190,6 +3451,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "webrtcGuardOff": MessageLookupByLibrary.simpleMessage("Laisser passer"),
     "webrtcGuardProxy": MessageLookupByLibrary.simpleMessage("Via le proxy"),
+    "webrtcGuardShortDesc": MessageLookupByLibrary.simpleMessage(
+      "Controls whether browsers can bypass proxy and expose real IP",
+    ),
     "webrtcLeakAdvice": MessageLookupByLibrary.simpleMessage(
       "En mode « Bloquer », l’absence d’adresse réfléchie est normale. Pour tester une fuite réelle, passez temporairement WebRTC sur « Laisser passer » dans « Avancé → Réseau », vérifiez, puis rétablissez le réglage.",
     ),
@@ -3221,9 +3485,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "webrtcLeakStunUnresolved": MessageLookupByLibrary.simpleMessage(
       "Hôte STUN introuvable : réseau indisponible",
     ),
+    "webrtcProxyUdp": MessageLookupByLibrary.simpleMessage(
+      "Needs UDP-capable node",
+    ),
     "week": MessageLookupByLibrary.simpleMessage("Semaine"),
-    "weekOfYear": m165,
-    "weeklyRange": m166,
+    "weekOfYear": m167,
+    "weeklyRange": m168,
     "whitelistMode": MessageLookupByLibrary.simpleMessage("Mode liste blanche"),
     "writeToSystem": MessageLookupByLibrary.simpleMessage(
       "Écrire dans le système",
@@ -3231,8 +3498,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "writeToSystemDesc": MessageLookupByLibrary.simpleMessage(
       "Écrire dans le système règle aussi l’horloge système ; Android l’ignore.",
     ),
-    "yearsAgo": m167,
-    "yearsAgoShort": m168,
+    "yearsAgo": m169,
+    "yearsAgoShort": m170,
     "yes": MessageLookupByLibrary.simpleMessage("Oui"),
     "zhCN": MessageLookupByLibrary.simpleMessage("Chinois simplifié"),
   };
