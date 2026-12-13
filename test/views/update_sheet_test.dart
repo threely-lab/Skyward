@@ -247,27 +247,24 @@ void main() {
     final close = tester.getRect(find.byTooltip('Close'));
     final title = tester.getRect(find.byKey(const ValueKey('update-title')));
     final settings = tester.getRect(find.byTooltip('Settings'));
+    final headerButtons = tester.widgetList<IconButton>(
+      find.byType(IconButton),
+    );
+    final closeButton = headerButtons.singleWhere(
+      (button) => button.tooltip == 'Close',
+    );
+    final settingsButton = headerButtons.singleWhere(
+      (button) => button.tooltip == 'Settings',
+    );
     expect(title.center.dx, closeTo(card.center.dx, 1));
     expect(title.center.dy, closeTo(close.center.dy, 1));
     expect(
-      tester
-          .widget<IconButton>(find.byTooltip('Close'))
-          .style
-          ?.backgroundColor
-          ?.resolve({}),
+      closeButton.style?.backgroundColor?.resolve({}),
       Colors.white.withValues(alpha: 0.72),
     );
     expect(
-      tester
-          .widget<IconButton>(find.byTooltip('Settings'))
-          .style
-          ?.backgroundColor
-          ?.resolve({}),
-      tester
-          .widget<IconButton>(find.byTooltip('Close'))
-          .style
-          ?.backgroundColor
-          ?.resolve({}),
+      settingsButton.style?.backgroundColor?.resolve({}),
+      closeButton.style?.backgroundColor?.resolve({}),
     );
     expect(close.left, closeTo(card.left + 60, 1));
     expect(settings.right, closeTo(card.right - 60, 1));
