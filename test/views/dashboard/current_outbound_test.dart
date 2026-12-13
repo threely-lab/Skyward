@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:skyward/common/common.dart';
 import 'package:skyward/common/ip_quality.dart';
 import 'package:skyward/common/service_probe.dart'
@@ -725,6 +727,40 @@ void main() {
       );
       expect(find.text(context.appLocalizations.suspended), findsOneWidget);
       expect(find.byGlyph(AppGlyphs.wifiOff), findsOneWidget);
+    });
+
+    testWidgets('the glass edge opens into nine petals and closes on stop', (
+      tester,
+    ) async {
+      container = containerWith();
+      await pumpCard(tester, glass: true);
+      await tester.pumpAndSettle();
+
+      int petals() {
+        final glass = tester.widget<LiquidGlass>(
+          find.descendant(
+            of: startButton(),
+            matching: find.byType(LiquidGlass),
+          ),
+        );
+        final path = glass.clipper!.getClip(const Size.square(100));
+        bool inside(int degree) => path.contains(
+          const Offset(50, 50) +
+              Offset.fromDirection(degree * math.pi / 180, 47),
+        );
+        return List.generate(
+          360,
+          (i) => i,
+        ).where((i) => inside(i) && !inside(i + 1)).length;
+      }
+
+      expect(petals(), 0);
+      await tester.tap(startButton());
+      await tester.pumpAndSettle();
+      expect(petals(), 9);
+      await tester.tap(startButton());
+      await tester.pumpAndSettle();
+      expect(petals(), 0);
     });
 
     testWidgets('swells under a press and on glass bends within its shape', (

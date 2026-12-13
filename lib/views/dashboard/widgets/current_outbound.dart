@@ -905,12 +905,7 @@ class _Placeholder extends StatelessWidget {
 const _morphDuration = Duration(milliseconds: 450);
 const _stateDuration = Duration(milliseconds: 150);
 
-/// A circle in both states. It grew into the cookie-9 of a running tunnel
-/// once, the way the M3 Expressive loader morphs between shapes, but at the
-/// 88 dp this card gives it the nine lobes read as a button whose outline came
-/// out wrong rather than as motion. What changes with the tunnel here is the
-/// glyph: play when stopped, pause while running.
-final _startMorph = Morph(MaterialShapes.circle, MaterialShapes.circle);
+final _startMorph = Morph(MaterialShapes.circle, MaterialShapes.cookie9Sided);
 
 Path _morphPath(double progress) => _startMorph.toPath(
   progress: progress,
@@ -918,12 +913,6 @@ Path _morphPath(double progress) => _startMorph.toPath(
   rotationPivotY: 0.5,
 );
 
-/// No turn. An outline that holds its shape has nothing to turn with, and a
-/// turning tinted glass would slide its highlight around the button on every
-/// start and stop.
-double _morphTurn(double progress) => 0;
-
-/// A circle with a play glyph while stopped and a pause glyph while running.
 class _StartToggle extends ConsumerStatefulWidget {
   const _StartToggle({
     required this.size,
@@ -1123,16 +1112,12 @@ class _MorphPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    // Both axes take the same length: the path is a circle in a unit square,
-    // and scaling by width and height separately draws one of them as the
-    // other's ellipse the moment the two differ.
     final side = size.shortestSide;
     final path = _morphPath(progress);
     final color = this.color;
     canvas
       ..save()
       ..translate(size.width / 2, size.height / 2)
-      ..rotate(_morphTurn(progress))
       ..scale(side, side)
       ..translate(-0.5, -0.5);
     if (shadow.a > 0) {
@@ -1185,7 +1170,6 @@ class _MorphClipper extends CustomClipper<Path> {
     final side = size.shortestSide;
     final transform =
         Matrix4.translationValues(size.width / 2, size.height / 2, 0)
-          ..rotateZ(_morphTurn(progress))
           ..scaleByDouble(side, side, 1, 1)
           ..translateByDouble(-0.5, -0.5, 0, 1);
     return _morphPath(progress).transform(transform.storage);
