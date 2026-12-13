@@ -314,9 +314,10 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
             largeText ||
             constraints.maxWidth < 320 ||
             constraints.maxHeight < 460;
+        final maxHeight = largeText ? constraints.maxHeight : 360.0;
         return _UpdateGlassSurface(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxHeight: 360),
+            constraints: BoxConstraints(maxHeight: maxHeight),
             child: SafeArea(
               bottom: false,
               child: Column(
