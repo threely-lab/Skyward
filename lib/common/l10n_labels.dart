@@ -1,4 +1,5 @@
 import 'package:skyward/enum/enum.dart';
+import 'package:skyward/l10n/l10n.dart';
 import 'package:skyward/ui/color.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -38,8 +39,9 @@ extension DnsQueryInitiatorL10n on DnsQueryInitiator {
 }
 
 extension ModeL10n on Mode {
-  String get label {
-    final appLocalizations = currentAppLocalizations;
+  String get label => labelFor(currentAppLocalizations);
+
+  String labelFor(AppLocalizations appLocalizations) {
     return switch (this) {
       Mode.rule => appLocalizations.rule,
       Mode.global => appLocalizations.global,

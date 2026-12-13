@@ -38,8 +38,10 @@ Glyph _glyphOf(Mode? mode) => switch (mode) {
   );
 }
 
-String _labelOf(BuildContext context, Mode? mode) =>
-    mode?.label ?? context.appLocalizations.rcxModeScenario;
+String _labelOf(BuildContext context, Mode? mode) {
+  final l10n = context.appLocalizations;
+  return mode?.labelFor(l10n) ?? l10n.rcxModeScenario;
+}
 
 void _changeMode(WidgetRef ref, Mode? mode, Mode? selected) {
   if (mode == selected) return;

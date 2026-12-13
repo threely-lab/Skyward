@@ -32,11 +32,13 @@ void main() {
     double width = 360,
     double textScale = 1,
     ThemeData? theme,
+    Locale? locale,
   }) async {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
         child: TestApp(
+          locale: locale,
           theme: theme,
           child: Scaffold(
             body: Align(
@@ -56,6 +58,26 @@ void main() {
     );
     await tester.pump();
   }
+
+  testWidgets('mode labels follow app locale changes on the mounted selector', (
+    tester,
+  ) async {
+    const selector = OutboundModeSelector();
+    const english = Locale('en');
+    await pump(tester, selector, locale: english);
+    final original = tester.element(find.byType(OutboundModeSelector));
+    await pump(tester, selector, locale: const Locale('zh', 'CN'));
+    await tester.pumpAndSettle();
+    for (final label in ['规则', '全局', '直连']) {
+      expect(find.text(label), findsOneWidget);
+    }
+    await pump(tester, selector, locale: english);
+    await tester.pumpAndSettle();
+    expect(tester.element(find.byType(OutboundModeSelector)), same(original));
+    for (final label in ['Rule', 'Global', 'Direct']) {
+      expect(find.text(label), findsOneWidget);
+    }
+  });
 
   Finder buttonOf(Mode mode) => find
       .ancestor(of: find.text(mode.label), matching: find.byType(InkWell))
