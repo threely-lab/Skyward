@@ -73,7 +73,7 @@ void main() {
     globalState.packageInfo = PackageInfo(
       appName: 'Skyward',
       packageName: 'com.threely.skyward.rust',
-      version: '1.0.3.25',
+      version: '1.0.3.56',
       buildNumber: '294',
     );
     container = ProviderContainer(
@@ -184,15 +184,12 @@ void main() {
             final primary = tester.getRect(find.byType(FilledButton));
             expect(primary.left, greaterThanOrEqualTo(card.left));
             expect(primary.right, lessThanOrEqualTo(card.right));
-            expect(primary.bottom, closeTo(card.bottom - 12, 1));
+            expect(primary.bottom, closeTo(card.bottom - 60, 1));
             if (!found) {
-              final content = tester.getRect(
-                find.byKey(const ValueKey('update-content')),
-              );
-              final caption = tester.getRect(
+              expect(
                 find.byKey(const ValueKey('update-caption')),
+                findsNothing,
               );
-              expect(caption.bottom, lessThanOrEqualTo(content.bottom + 0.01));
             }
           }
           await capture(tester, name);
@@ -220,7 +217,7 @@ void main() {
           final backdrop = tester.widget<Image>(
             find.byKey(const ValueKey('update-backdrop')),
           );
-          expect(backdrop.alignment, const Alignment(0.5, 0));
+          expect(backdrop.alignment, Alignment.center);
           expect(
             (backdrop.image as AssetImage).assetName,
             'assets/images/update_backdrop.jpg',
@@ -228,24 +225,57 @@ void main() {
           final backdropSize = tester.getSize(
             find.byKey(const ValueKey('update-backdrop')),
           );
-          expect(backdropSize.width, closeTo(card.width, 0.01));
-          expect(backdropSize.height, closeTo(card.height, 0.01));
+          expect(backdropSize.width, closeTo(card.width * 0.85, 0.01));
+          expect(backdropSize.aspectRatio, closeTo(1.5, 0.01));
+          expect(
+            tester
+                .getBottomRight(find.byKey(const ValueKey('update-backdrop')))
+                .dx,
+            closeTo(card.right, 0.01),
+          );
         }
       },
     );
   }
 
-  testWidgets('system padding adds no space above the update header', (
+  testWidgets('header controls keep the same card inset with system padding', (
     tester,
   ) async {
     await open(tester, topInset: 44);
     final card = tester.getRect(find.byType(UpdateSheet));
     expect(card.center.dy, closeTo((844 + 44 - 24) / 2, 1));
+    final close = tester.getRect(find.byTooltip('Close'));
+    final title = tester.getRect(find.byKey(const ValueKey('update-title')));
+    final settings = tester.getRect(find.byTooltip('Settings'));
+    expect(title.center.dx, closeTo(card.center.dx, 1));
+    expect(title.center.dy, closeTo(close.center.dy, 1));
+    expect(
+      tester
+          .widget<IconButton>(find.byTooltip('Close'))
+          .style
+          ?.backgroundColor
+          ?.resolve({}),
+      Colors.white.withValues(alpha: 0.72),
+    );
+    expect(
+      tester
+          .widget<IconButton>(find.byTooltip('Settings'))
+          .style
+          ?.backgroundColor
+          ?.resolve({}),
+      tester
+          .widget<IconButton>(find.byTooltip('Close'))
+          .style
+          ?.backgroundColor
+          ?.resolve({}),
+    );
+    expect(close.left, closeTo(card.left + 60, 1));
+    expect(settings.right, closeTo(card.right - 60, 1));
     for (final tooltip in ['Close', 'Settings']) {
       final button = tester.getRect(find.byTooltip(tooltip));
-      expect(button.top, closeTo(card.top, 1));
-      expect(button.left, greaterThanOrEqualTo(card.left + 16));
-      expect(button.right, lessThanOrEqualTo(card.right - 16));
+      expect(button.top, closeTo(card.top + 60, 1));
+      expect(button.left, greaterThanOrEqualTo(card.left + 60));
+      expect(button.right, lessThanOrEqualTo(card.right - 60));
       expect(button.size.shortestSide, greaterThanOrEqualTo(48));
     }
     expect(tester.takeException(), isNull);
@@ -272,13 +302,37 @@ void main() {
     result.complete(null);
     await tester.pumpAndSettle();
     expect(find.text('Up to date'), findsOneWidget);
-    expect(find.textContaining('No update needed'), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.text('Up to date')).style?.color,
+      const Color(0xff188038),
+    );
+    expect(find.textContaining('No update needed'), findsNothing);
+    expect(find.byKey(const ValueKey('update-caption')), findsNothing);
     final version = tester.widget<Text>(
       find.byKey(const ValueKey('update-version')),
     );
     expect(version.data, globalState.packageInfo.labeledVersion);
+    expect(version.style?.color, const Color(0xff000000));
+    expect(
+      tester
+          .widget<FilledButton>(find.byType(FilledButton))
+          .style
+          ?.backgroundColor
+          ?.resolve({}),
+      const Color(0xff000000),
+    );
     expect(find.byType(LinearProgressIndicator), findsNothing);
-    expect(tester.getSize(find.byType(FilledButton)).height, closeTo(48, 0.1));
+    expect(tester.getSize(find.byType(FilledButton)).height, closeTo(130, 0.1));
+    final card = tester.getRect(find.byType(UpdateSheet));
+    final primary = tester.getRect(find.byType(FilledButton));
+    expect(primary.left, closeTo(card.left + 60, 1));
+    expect(primary.right, closeTo(card.right - 60, 1));
+    expect(primary.bottom, closeTo(card.bottom - 60, 1));
+    expect(card.height, greaterThan(450));
+    expect(
+      tester.getTopLeft(find.text('Stable release')).dx,
+      closeTo(tester.getTopLeft(find.byTooltip('Close')).dx, 1),
+    );
     for (final button in find.byType(IconButton).evaluate()) {
       expect(
         tester.getSize(find.byWidget(button.widget)).shortestSide,
@@ -529,12 +583,12 @@ void main() {
       locale: const Locale('zh', 'CN'),
     );
     expect(find.text('已是最新版本'), findsOneWidget);
-    expect(find.text('当前已是最新版本，无需更新'), findsOneWidget);
+    expect(find.text('当前已是最新版本，无需更新'), findsNothing);
     expect(find.text('知道了'), findsOneWidget);
     await capture(tester, 'latest-dark-zh');
   });
 
-  testWidgets('large text keeps latest status and description visible', (
+  testWidgets('large text keeps latest status visible without a description', (
     tester,
   ) async {
     await open(
@@ -543,15 +597,10 @@ void main() {
       scale: 2,
       locale: const Locale('zh', 'CN'),
     );
-    final content = tester.getRect(
-      find.byKey(const ValueKey('update-content')),
-    );
     final status = tester.getRect(find.text('已是最新版本'));
-    final caption = tester.getRect(find.text('当前已是最新版本，无需更新'));
     final action = tester.getRect(find.byType(FilledButton));
-    expect(status.top, greaterThanOrEqualTo(content.top));
     expect(status.bottom, lessThanOrEqualTo(action.top));
-    expect(caption.bottom, lessThanOrEqualTo(action.top));
+    expect(find.text('当前已是最新版本，无需更新'), findsNothing);
     expect(tester.takeException(), isNull);
     await capture(tester, 'latest-large-text-zh');
   });
@@ -575,7 +624,7 @@ void main() {
     expect(primary.style?.foregroundColor?.resolve({}), foreground);
     expect(later.style?.foregroundColor?.resolve({}), const Color(0xff3687ed));
     expect(version.style?.color, black);
-    expect(tester.getSize(find.byType(FilledButton)).height, 48);
+    expect(tester.getSize(find.byType(FilledButton)).height, 130);
   });
 
   testWidgets('update card colors stay fixed in a dark custom theme', (
@@ -596,12 +645,10 @@ void main() {
     final heading = tester.widget<Text>(
       find.byKey(const ValueKey('update-title')),
     );
-    final caption = tester.widget<Text>(
-      find.byKey(const ValueKey('update-caption')),
-    );
+    final channel = tester.widget<Text>(find.text('Stable release'));
     expect(decoration.color, const Color(0xfff4f5f8));
     expect(backdrop.opacity, isNull);
     expect(heading.style?.color, const Color(0xff1c1b1f));
-    expect(caption.style?.color, const Color(0xff5f636b));
+    expect(channel.style?.color, const Color(0xff5f636b));
   });
 }
