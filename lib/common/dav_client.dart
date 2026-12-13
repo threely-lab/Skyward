@@ -62,7 +62,7 @@ class DAVConnectionController extends ValueNotifier<bool?> {
 
   DAVClient? client;
 
-  Future<void> update(DAVProps? props, {bool force = false}) async {
+  Future<void> update(DAVProps? props) async {
     final nextClient = props == null ? null : _createClient(props);
     client = nextClient;
 
@@ -71,7 +71,7 @@ class DAVConnectionController extends ValueNotifier<bool?> {
     final isSameCredentials = _hasUpdated && rawProps == rawLastProps;
     _lastProps = props;
     _hasUpdated = true;
-    if (!force && isSameCredentials) {
+    if (isSameCredentials) {
       return;
     }
 
