@@ -46,6 +46,10 @@ on:
           - ours
           - upstream
         default: ours
+      private_only:
+        description: Require a private Telegram chat for delivery
+        type: boolean
+        default: false
   workflow_call:
     inputs:
       ref:
@@ -431,29 +435,16 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           set -euo pipefail
-          base="${VERSION%.*}"
           shopt -s nullglob
-          for file in dist/*; do
-            name="$(basename "$file")"
-            case "$name" in
-              *"-${VERSION}-"*) ;;
-              *"-${base}-"*)
-                mv "$file" "dist/${name/-${base}-/-${VERSION}-}"
-                ;;
-              *)
-                echo "::error::${name} carries neither ${base} nor ${VERSION}"
-                exit 1
-                ;;
-            esac
-          done
-          # The packaging names the files after the upstream project; this fork
-          # ships under its own name.
-          for file in dist/*; do
-            name="$(basename "$file")"
-            case "$name" in
-              FlClash-*) mv "$file" "dist/Skyward-${name#FlClash-}" ;;
-            esac
-          done
+          apks=(dist/*.apk)
+          if [ "${#apks[@]}" -ne 1 ]; then
+            echo "::error::expected one APK, found ${#apks[@]}"
+            exit 1
+          fi
+          target="dist/Skyward-${VERSION}-android-arm64-v8a.apk"
+          if [ "${apks[0]}" != "$target" ]; then
+            mv "${apks[0]}" "$target"
+          fi
           ls -l dist
 
       # `--arch arm64` has to actually limit the APK, not merely prefer arm64: a
@@ -559,7 +550,7 @@ jobs:
         # Send whenever a token is present and at least one target chat is
         # configured. The preview-specific chat takes priority; the public one
         # is the fallback, so the step still runs if only that is set.
-        if: env.TELEGRAM_BOT_TOKEN != '' && (env.TELEGRAM_PREVIEW_CHAT_ID != '' || env.TELEGRAM_CHAT_ID != '')
+        if: inputs.private_only || (env.TELEGRAM_BOT_TOKEN != '' && (env.TELEGRAM_PREVIEW_CHAT_ID != '' || env.TELEGRAM_CHAT_ID != ''))
         env:
           VERSION: ${{ steps.version.outputs.version }}
           BASE_NUMBER: ${{ steps.version.outputs.build_number }}
@@ -567,8 +558,14 @@ jobs:
           REF: ${{ inputs.ref || github.ref_name }}
           APPLICATION_ID: ${{ inputs.package == 'upstream' && 'com.follow.clash' || 'com.threely.skyward' }}
           CHANGELOG: ${{ steps.changelog.outputs.entries }}
+          PRIVATE_ONLY: ${{ inputs.private_only }}
         run: |
           set -euo pipefail
+          if [ "$PRIVATE_ONLY" = true ] && { [ -z "$TELEGRAM_PREVIEW_CHAT_ID" ] || [ -z "$TELEGRAM_BOT_TOKEN" ]; }; then
+            echo "::error::private Telegram delivery is not configured"
+            exit 1
+          fi
+          chat_id="${TELEGRAM_PREVIEW_CHAT_ID:-$TELEGRAM_CHAT_ID}"
           api="http://localhost:8081/bot${TELEGRAM_BOT_TOKEN}"
 
           # A container without TELEGRAM_API_ID/TELEGRAM_API_HASH exits at
@@ -584,6 +581,13 @@ jobs:
           if [ -z "$up" ] || ! grep -q '"ok":true' /tmp/getme.json; then
             echo "::error::telegram-bot-api never answered on localhost:8081 — check TELEGRAM_API_ID/TELEGRAM_API_HASH (container log above) and TELEGRAM_BOT_TOKEN"
             exit 1
+          fi
+          if [ "$PRIVATE_ONLY" = true ]; then
+            curl -fsS --max-time 15 --data-urlencode "chat_id=${chat_id}" "${api}/getChat" \
+              | jq -e '.ok and .result.type == "private"' > /dev/null || {
+                echo "::error::Telegram did not confirm a private chat"
+                exit 1
+              }
           fi
 
           # A caption is capped at 1024 characters. The entries are already
@@ -608,9 +612,6 @@ jobs:
           shopt -s nullglob
           for apk in dist/*.apk; do
             echo "uploading $(basename "${apk}") ($(du -h "${apk}" | cut -f1))..."
-            # Prefer the preview-only chat; fall back to the public one when it
-            # is not configured.
-            chat_id="${TELEGRAM_PREVIEW_CHAT_ID:-$TELEGRAM_CHAT_ID}"
             response="$(curl -fsS --max-time 900 \
               -F "chat_id=${chat_id}" \
               -F "document=@${apk}" \
