@@ -566,6 +566,36 @@ void main() {
       matching: find.text(text),
     );
 
+    testWidgets(
+      'Rust heap separates estimates from runtime and unknown modules',
+      (tester) async {
+        final rust = CoreMemoryStats.fromJson({
+          'heapInuse': 8 * 1024 * 1024,
+          'budget': 1024,
+          'heapModules': {
+            'geoSite': 0,
+            'ruleProviders': 5 * 1024 * 1024,
+            'future': 2048,
+          },
+        });
+        await openSheet(
+          tester,
+          reader: () async => MemorySnapshot.resolve(
+            rss: 20 * 1024 * 1024,
+            core: rust,
+            coreInProcess: true,
+          ),
+        );
+        expect(inSheet('GeoSite (not loaded)'), findsOneWidget);
+        expect(inSheet('Rule providers'), findsOneWidget);
+        expect(inSheet('Unclassified heap'), findsOneWidget);
+        expect(inSheet('3 MB'), findsOneWidget);
+        expect(inSheet('Goroutine stacks'), findsNothing);
+        expect(find.textContaining('GOGC'), findsNothing);
+        await tester.pumpWidget(const SizedBox.shrink());
+      },
+    );
+
     testWidgets('tapping the card lists the Core breakdown', (tester) async {
       await openSheet(
         tester,

@@ -1233,10 +1233,18 @@ class MessageLookup extends MessageLookupByLibrary {
     "memoryEstimateSharedDesc": MessageLookupByLibrary.simpleMessage(
       "内核与应用运行在同一进程，内核部分按运行时统计估算，其余计入应用及共享内存。",
     ),
+    "memoryGeoSiteMissing": MessageLookupByLibrary.simpleMessage(
+      "GeoSite（未加载）",
+    ),
+    "memoryHeapModules": MessageLookupByLibrary.simpleMessage("Rust 堆内存分项估算"),
     "memoryInfo": MessageLookupByLibrary.simpleMessage("内存信息"),
     "memoryInfoDesc": MessageLookupByLibrary.simpleMessage("应用与内核占用的内存"),
     "memoryReleased": MessageLookupByLibrary.simpleMessage("内存已释放"),
     "memoryReleasedSize": m52,
+    "memoryRuntimeEstimate": MessageLookupByLibrary.simpleMessage(
+      "线程栈和运行时（估算）",
+    ),
+    "memoryUnclassified": MessageLookupByLibrary.simpleMessage("未归类堆内存"),
     "messageTest": MessageLookupByLibrary.simpleMessage("消息测试"),
     "messageTestTip": MessageLookupByLibrary.simpleMessage("这是一条消息。"),
     "mine": MessageLookupByLibrary.simpleMessage("我的"),

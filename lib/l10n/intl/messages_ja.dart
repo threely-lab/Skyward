@@ -1338,10 +1338,20 @@ class MessageLookup extends MessageLookupByLibrary {
     "memoryEstimateSharedDesc": MessageLookupByLibrary.simpleMessage(
       "コアはアプリと同じプロセスで動作します。コア分はランタイム統計から推定し、残りはアプリと共有メモリとして計上します。",
     ),
+    "memoryGeoSiteMissing": MessageLookupByLibrary.simpleMessage(
+      "GeoSite（未読み込み）",
+    ),
+    "memoryHeapModules": MessageLookupByLibrary.simpleMessage(
+      "Rust ヒープの内訳（推定）",
+    ),
     "memoryInfo": MessageLookupByLibrary.simpleMessage("メモリ情報"),
     "memoryInfoDesc": MessageLookupByLibrary.simpleMessage("アプリとコアが使用するメモリ"),
     "memoryReleased": MessageLookupByLibrary.simpleMessage("メモリを解放しました"),
     "memoryReleasedSize": m52,
+    "memoryRuntimeEstimate": MessageLookupByLibrary.simpleMessage(
+      "スタックとランタイム（推定）",
+    ),
+    "memoryUnclassified": MessageLookupByLibrary.simpleMessage("未分類のヒープ"),
     "messageTest": MessageLookupByLibrary.simpleMessage("メッセージテスト"),
     "messageTestTip": MessageLookupByLibrary.simpleMessage("これはメッセージです。"),
     "mine": MessageLookupByLibrary.simpleMessage("マイページ"),

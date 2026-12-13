@@ -395,6 +395,29 @@ class _MemoryDetailSheetState extends ConsumerState<MemoryDetailSheet>
       return [ListItem(title: Text(appLocalizations.memoryCoreNotRunning))];
     }
     final total = snapshot.coreTotal;
+    if (core.heapModules != null) {
+      return [
+        _MemoryRow(
+          label: appLocalizations.memoryCoreHeapInuse,
+          bytes: core.heapInuse,
+          total: total,
+          showBytes: true,
+        ),
+        _MemoryRow(
+          label: appLocalizations.memoryRuntimeEstimate,
+          bytes: core.stackInuse + core.runtimeOther,
+          total: total,
+          showBytes: true,
+        ),
+        if (snapshot.coreOther > 0)
+          _MemoryRow(
+            label: appLocalizations.other,
+            bytes: snapshot.coreOther,
+            total: total,
+            showBytes: true,
+          ),
+      ];
+    }
     return [
       _MemoryRow(
         label: appLocalizations.memoryCoreHeapInuse,
@@ -444,6 +467,55 @@ class _MemoryDetailSheetState extends ConsumerState<MemoryDetailSheet>
     ];
   }
 
+  Widget _heapSection(
+    AppLocalizations l10n,
+    int heap,
+    Map<String, int> modules,
+  ) {
+    final labels = {
+      'ruleProviders': l10n.ruleProviders,
+      'rules': l10n.rules,
+      'proxies': l10n.proxies,
+      'geoIp': 'GeoIP',
+      'geoSite': modules['geoSite'] == 0
+          ? l10n.memoryGeoSiteMissing
+          : 'GeoSite',
+      'mmdb': 'GEOIP.metadb',
+      'asn': 'ASN.mmdb',
+      'dns': 'DNS',
+      'fakeIp': 'Fake-IP',
+      'tun': l10n.tun,
+    };
+    var remaining = heap;
+    final rows = <Widget>[];
+    for (final entry in labels.entries) {
+      final bytes = modules[entry.key];
+      if (bytes == null || bytes < 0) continue;
+      remaining -= bytes;
+      rows.add(
+        _MemoryRow(
+          label: entry.value,
+          bytes: bytes,
+          total: heap,
+          showBytes: true,
+        ),
+      );
+    }
+    rows.add(
+      _MemoryRow(
+        label: l10n.memoryUnclassified,
+        bytes: max(0, remaining),
+        total: heap,
+        showBytes: true,
+      ),
+    );
+    return _MemorySection(
+      title: l10n.memoryHeapModules,
+      bytes: heap,
+      items: rows,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final appLocalizations = context.appLocalizations;
@@ -479,6 +551,11 @@ class _MemoryDetailSheetState extends ConsumerState<MemoryDetailSheet>
             contentKey: ValueKey(_snapshot.core != null),
             items: _coreItems(appLocalizations, _snapshot),
           ),
+          if (_snapshot.core case CoreMemoryStats(
+            :final heapInuse,
+            heapModules: final modules?,
+          ))
+            _heapSection(appLocalizations, heapInuse, modules),
         ],
       ),
     );
@@ -661,12 +738,14 @@ class _MemoryBar extends StatelessWidget {
 
 class _MemoryRow extends StatelessWidget {
   const _MemoryRow({
+    this.showBytes = false,
     required this.label,
     required this.bytes,
     required this.total,
   });
 
   final String label;
+  final bool showBytes;
   final int bytes;
   final int total;
 
@@ -680,7 +759,7 @@ class _MemoryRow extends StatelessWidget {
         children: [
           Flexible(child: Text(label)),
           Text(
-            '${percent.fixed(decimals: 1)}%',
+            showBytes ? _formatBytes(bytes) : '${percent.fixed(decimals: 1)}%',
             style: AppTextStyle.subheadline
                 .of(context)
                 .copyWith(color: context.colorScheme.onSurfaceVariant),

@@ -1615,6 +1615,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "memoryEstimateSharedDesc": MessageLookupByLibrary.simpleMessage(
       "Ядро работает в процессе приложения. Его доля оценивается по статистике среды выполнения, остальное относится к приложению и общей памяти.",
     ),
+    "memoryGeoSiteMissing": MessageLookupByLibrary.simpleMessage(
+      "GeoSite (не загружен)",
+    ),
+    "memoryHeapModules": MessageLookupByLibrary.simpleMessage(
+      "Куча Rust по модулям (оценка)",
+    ),
     "memoryInfo": MessageLookupByLibrary.simpleMessage("Память"),
     "memoryInfoDesc": MessageLookupByLibrary.simpleMessage(
       "Память приложения и ядра",
@@ -1623,6 +1629,12 @@ class MessageLookup extends MessageLookupByLibrary {
       "Память освобождена",
     ),
     "memoryReleasedSize": m52,
+    "memoryRuntimeEstimate": MessageLookupByLibrary.simpleMessage(
+      "Стеки и среда выполнения (оценка)",
+    ),
+    "memoryUnclassified": MessageLookupByLibrary.simpleMessage(
+      "Неучтённая часть кучи",
+    ),
     "messageTest": MessageLookupByLibrary.simpleMessage("Тест сообщения"),
     "messageTestTip": MessageLookupByLibrary.simpleMessage("Это сообщение."),
     "mine": MessageLookupByLibrary.simpleMessage("Мой"),

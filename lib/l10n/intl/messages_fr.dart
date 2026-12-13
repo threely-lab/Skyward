@@ -1664,12 +1664,24 @@ class MessageLookup extends MessageLookupByLibrary {
     "memoryEstimateSharedDesc": MessageLookupByLibrary.simpleMessage(
       "Le cœur s’exécute dans le processus de l’app. Sa part est estimée à partir des statistiques du runtime, et le reste compte comme mémoire de l’app et partagée.",
     ),
+    "memoryGeoSiteMissing": MessageLookupByLibrary.simpleMessage(
+      "GeoSite (non chargé)",
+    ),
+    "memoryHeapModules": MessageLookupByLibrary.simpleMessage(
+      "Tas Rust par module (estimation)",
+    ),
     "memoryInfo": MessageLookupByLibrary.simpleMessage("Infos mémoire"),
     "memoryInfoDesc": MessageLookupByLibrary.simpleMessage(
       "Mémoire utilisée par l’app et le cœur",
     ),
     "memoryReleased": MessageLookupByLibrary.simpleMessage("Mémoire libérée"),
     "memoryReleasedSize": m52,
+    "memoryRuntimeEstimate": MessageLookupByLibrary.simpleMessage(
+      "Piles et environnement (estimation)",
+    ),
+    "memoryUnclassified": MessageLookupByLibrary.simpleMessage(
+      "Tas non classé",
+    ),
     "messageTest": MessageLookupByLibrary.simpleMessage("Test de message"),
     "messageTestTip": MessageLookupByLibrary.simpleMessage(
       "Ceci est un message.",

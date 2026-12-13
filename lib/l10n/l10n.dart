@@ -3761,6 +3761,46 @@ class AppLocalizations {
     );
   }
 
+  /// `Estimated Rust heap by module`
+  String get memoryHeapModules {
+    return Intl.message(
+      'Estimated Rust heap by module',
+      name: 'memoryHeapModules',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Unclassified heap`
+  String get memoryUnclassified {
+    return Intl.message(
+      'Unclassified heap',
+      name: 'memoryUnclassified',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `GeoSite (not loaded)`
+  String get memoryGeoSiteMissing {
+    return Intl.message(
+      'GeoSite (not loaded)',
+      name: 'memoryGeoSiteMissing',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Stacks and runtime (estimated)`
+  String get memoryRuntimeEstimate {
+    return Intl.message(
+      'Stacks and runtime (estimated)',
+      name: 'memoryRuntimeEstimate',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Heap idle`
   String get memoryCoreHeapIdle {
     return Intl.message(
