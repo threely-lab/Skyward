@@ -18,12 +18,43 @@ import java.net.Inet6Address
 import java.net.InetAddress
 import java.util.concurrent.ConcurrentHashMap
 
-private data class NetworkInfo(
+internal class NetworkAvailability {
+    private var suspended = false
+    private var blocked = false
+    private var validated = false
+    private var interrupted = false
+    val unavailable get() = suspended || blocked
+    val penalty get() = if (unavailable) 200 else if (!validated) 30 else 0
+
+    fun capabilities(suspended: Boolean, validated: Boolean): Boolean {
+        val changed = this.suspended != suspended || this.validated != validated
+        this.suspended = suspended
+        this.validated = validated
+        if (suspended) interrupted = true
+        return changed
+    }
+
+    fun blocked(value: Boolean): Boolean {
+        if (blocked == value) return false
+        blocked = value
+        if (blocked) interrupted = true
+        return true
+    }
+
+    fun consumeRecovery(): Boolean {
+        if (unavailable || !interrupted) return false
+        interrupted = false
+        return true
+    }
+}
+
+private class NetworkInfo(
     @Volatile var losingUntilMillis: Long = 0,
     @Volatile var dnsList: List<InetAddress> = emptyList(),
 ) {
+    val availability = NetworkAvailability()
     val priorityPenalty: Int
-        get() = if (losingUntilMillis > System.currentTimeMillis()) 10 else 0
+        get() = availability.penalty + if (losingUntilMillis > System.currentTimeMillis()) 10 else 0
 }
 
 // Outlives every service run: the Core also tests delays and updates providers
@@ -38,7 +69,7 @@ object NetworkObserver {
         Handler(HandlerThread("NetworkObserve").apply { start() }.looper)
     }
     private var currentDnsList = listOf<String>()
-    private var currentNetwork: Network? = null
+    private var currentNetwork: NetworkInfo? = null
     private var started = false
 
     private val request = NetworkRequest.Builder().apply {
@@ -54,6 +85,23 @@ object NetworkObserver {
         override fun onAvailable(network: Network) {
             networkInfos[network] = NetworkInfo()
             scheduleUpdateDns()
+        }
+
+        override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
+            val info = networkInfos[network] ?: return
+            val suspended = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
+                !capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_SUSPENDED)
+            val validated = capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+            handler.post {
+                if (info.availability.capabilities(suspended, validated)) scheduleUpdateDns()
+            }
+        }
+
+        override fun onBlockedStatusChanged(network: Network, blocked: Boolean) {
+            val info = networkInfos[network] ?: return
+            handler.post {
+                if (info.availability.blocked(blocked)) scheduleUpdateDns()
+            }
         }
 
         override fun onLosing(network: Network, maxMsToLive: Int) {
@@ -129,10 +177,10 @@ object NetworkObserver {
             currentDnsList = dnsList
             Core.updateDNS(dnsList.joinToString(","))
         }
-        val network = preferred?.key ?: return
-        // Sockets protected onto the network we left stay bound to it; closing
-        // them makes apps reconnect now instead of after a TCP timeout.
-        if (currentNetwork != null && currentNetwork != network) {
+        val network = preferred?.value ?: return
+        if (network.availability.unavailable) return
+        val recovered = network.availability.consumeRecovery()
+        if (currentNetwork != null && (currentNetwork !== network || recovered)) {
             Core.resetNetwork()
         }
         currentNetwork = network

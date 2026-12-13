@@ -432,6 +432,7 @@ jobs:
           cd android
           cp -R "$wrapper/." .
           chmod +x gradlew
+          ./gradlew :service:testDebugUnitTest -Ptarget-platform=android-arm64
           cd ..
           dart setup.dart android --env stable --arch arm64 -v
 
