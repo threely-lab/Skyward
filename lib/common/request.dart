@@ -249,10 +249,12 @@ class Request {
           isPreBuild: globalState.isPre,
         ) ==
         UpdateChannel.pre) {
+      if (system.isAndroid) throw StateError('Update service unavailable');
       return null;
     }
     final release = await latestRelease();
     final remoteVersion = release['tag_name'] as String;
+    if (system.isAndroid && _isRustTag(remoteVersion)) return null;
     final version = globalState.packageInfo.displayVersion;
     final hasUpdate = shouldOfferUpdate(
       remoteVersion: releaseVersionOf(
@@ -413,6 +415,7 @@ class Request {
     );
     return releases.where((release) {
       if (release is! Map) return false;
+      if (system.isAndroid && _isRustTag(release['tag_name'])) return false;
       final prerelease =
           release['prerelease'] == true ||
           _isPrereleaseTag(release['tag_name']);
@@ -426,6 +429,9 @@ class Request {
       return true;
     }).toList();
   }
+
+  bool _isRustTag(Object? tag) =>
+      tag is String && (tag.startsWith('rust-test-') || tag.contains('-rust'));
 
   /// True for the tag shapes that only a prerelease build uses.
   bool _isPrereleaseTag(Object? tag) {

@@ -128,6 +128,26 @@ class _DiagnosticsViewState extends ConsumerState<DiagnosticsView> {
             : appLocalizations.disabled,
       ),
     ];
+    if (system.isAndroid) {
+      return BaseScaffold(
+        title: appLocalizations.diagnostics,
+        body: ListView(
+          padding: const EdgeInsets.symmetric(horizontal: 16).copyWith(
+            top: context.cardTopPadding,
+            bottom: 16 + context.bottomInset,
+          ),
+          children: [
+            _OverviewCard(
+              version: 'v${globalState.packageInfo.labeledVersion}',
+            ),
+            const SizedBox(height: 12),
+            _FactGrid(facts: facts),
+            const SizedBox(height: 16),
+            const DnsLeakCheck(),
+          ],
+        ),
+      );
+    }
     return CommonScaffold(
       title: appLocalizations.diagnostics,
       largeTitle: true,
@@ -237,6 +257,29 @@ class _FactGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (system.isAndroid) {
+      const gap = 12.0;
+      // IntrinsicHeight gives each row a bounded height, so the two tiles can
+      // stretch to match without eating the rows below in a scrolling list.
+      return Column(
+        spacing: gap,
+        children: [
+          for (var i = 0; i < facts.length; i += 2)
+            IntrinsicHeight(
+              child: Row(
+                spacing: gap,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final fact in facts.skip(i).take(2))
+                    Expanded(child: _FactCard(fact: fact)),
+                  if (facts.skip(i).take(2).length == 1)
+                    const Expanded(child: SizedBox()),
+                ],
+              ),
+            ),
+        ],
+      );
+    }
     const gap = 10.0;
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -279,6 +322,41 @@ class _FactGrid extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+}
+
+class _FactCard extends StatelessWidget {
+  const _FactCard({required this.fact});
+
+  final (String, String) fact;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: ShapeDecoration(
+        color: SurfaceLevel.card.colorOf(context.colorScheme),
+        shape: AppShape.xl,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            fact.$1,
+            style: AppTextStyle.caption1
+                .of(context)
+                .copyWith(color: context.colorScheme.onSurfaceVariant),
+          ),
+          const SizedBox(height: 5),
+          Text(
+            fact.$2,
+            style: AppTextStyle.subheadline.of(context),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
+      ),
     );
   }
 }

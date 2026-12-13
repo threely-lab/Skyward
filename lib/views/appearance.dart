@@ -43,14 +43,15 @@ class AppearanceView extends ConsumerWidget {
       title: appLocalizations.preferences,
       body: ListView(
         padding: EdgeInsets.only(
-          // The first _Section adds its own 16 above the group, so start at
-          // the bar inset alone; cardTopPadding would double that gap.
+          // The first section brings its own top gap; don't stack a second
+          // one here (cardTopPadding = appBarInset + 16 would add to it).
           top: context.appBarInset,
           bottom: 24 + context.bottomInset,
         ),
         children: [
-          const _Section(
-            items: [
+          _Section(
+            top: system.isAndroid ? 4 : 16,
+            items: const [
               _LiquidGlassItem(),
               _LanguageItem(),
               _ThemeModeItem(),
@@ -67,13 +68,15 @@ class AppearanceView extends ConsumerWidget {
                   onPressed: () => _resetColors(context, ref),
                 ),
             ],
-            items: const [
-              Padding(
-                padding: EdgeInsets.only(bottom: 8),
-                child: ThemeColorItem(),
-              ),
-              ColorStyleItem(),
-            ],
+            items: system.isAndroid
+                ? const [ThemeColorItem(), ColorStyleItem()]
+                : const [
+                    Padding(
+                      padding: EdgeInsets.only(bottom: 8),
+                      child: ThemeColorItem(),
+                    ),
+                    ColorStyleItem(),
+                  ],
           ),
           _Section(
             title: appLocalizations.navigationSection,
@@ -104,16 +107,22 @@ class AppearanceView extends ConsumerWidget {
 /// One card of rows, set in from the page edge, with an optional title that
 /// also carries the section's action.
 class _Section extends StatelessWidget {
-  const _Section({this.title, this.actions = const [], required this.items});
+  const _Section({
+    this.title,
+    this.actions = const [],
+    this.top = 16,
+    required this.items,
+  });
 
   final String? title;
   final List<IconButtonData> actions;
+  final double top;
   final List<Widget> items;
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(top: 16),
+      padding: EdgeInsets.only(top: top),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16),
         child: generateSection(

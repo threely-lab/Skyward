@@ -12868,6 +12868,973 @@ class AppLocalizations {
   String get backupCount {
     return Intl.message('Backups', name: 'backupCount', desc: '', args: []);
   }
+
+  /// `Connecting to the update service…`
+  String get updateCheckingDescription {
+    return Intl.message(
+      'Connecting to the update service…',
+      name: 'updateCheckingDescription',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `You're running the latest version. No update needed.`
+  String get updateLatestDescription {
+    return Intl.message(
+      'You\'re running the latest version. No update needed.',
+      name: 'updateLatestDescription',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Installed: {version}`
+  String updateInstalledVersion(Object version) {
+    return Intl.message(
+      'Installed: $version',
+      name: 'updateInstalledVersion',
+      desc: '',
+      args: [version],
+    );
+  }
+
+  /// `You can close this panel while the download continues.`
+  String get updateDownloadingDescription {
+    return Intl.message(
+      'You can close this panel while the download continues.',
+      name: 'updateDownloadingDescription',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Download complete`
+  String get updateDownloadComplete {
+    return Intl.message(
+      'Download complete',
+      name: 'updateDownloadComplete',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Continue in the Android installer. If prompted, allow Skyward to install apps.`
+  String get updateAndroidInstallDescription {
+    return Intl.message(
+      'Continue in the Android installer. If prompted, allow Skyward to install apps.',
+      name: 'updateAndroidInstallDescription',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Your update is ready. Install it and restart Skyward when convenient.`
+  String get updateReadyDescription {
+    return Intl.message(
+      'Your update is ready. Install it and restart Skyward when convenient.',
+      name: 'updateReadyDescription',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Unable to check for updates. Check your connection and try again.`
+  String get updateCheckFailedDescription {
+    return Intl.message(
+      'Unable to check for updates. Check your connection and try again.',
+      name: 'updateCheckFailedDescription',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Download failed`
+  String get updateDownloadFailed {
+    return Intl.message(
+      'Download failed',
+      name: 'updateDownloadFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The update could not be downloaded. Check your connection and retry.`
+  String get updateDownloadFailedDescription {
+    return Intl.message(
+      'The update could not be downloaded. Check your connection and retry.',
+      name: 'updateDownloadFailedDescription',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Continue in background`
+  String get updateDownloadInBackground {
+    return Intl.message(
+      'Continue in background',
+      name: 'updateDownloadInBackground',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Install`
+  String get updateInstall {
+    return Intl.message('Install', name: 'updateInstall', desc: '', args: []);
+  }
+
+  /// `Install and restart`
+  String get updateInstallAndRestart {
+    return Intl.message(
+      'Install and restart',
+      name: 'updateInstallAndRestart',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Check again`
+  String get updateCheckAgain {
+    return Intl.message(
+      'Check again',
+      name: 'updateCheckAgain',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Got it`
+  String get updateGotIt {
+    return Intl.message('Got it', name: 'updateGotIt', desc: '', args: []);
+  }
+
+  /// `What's new`
+  String get updateReleaseNotes {
+    return Intl.message(
+      'What\'s new',
+      name: 'updateReleaseNotes',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Not now`
+  String get updateLater {
+    return Intl.message('Not now', name: 'updateLater', desc: '', args: []);
+  }
+
+  /// `Pre-release`
+  String get updatePrereleaseChannel {
+    return Intl.message(
+      'Pre-release',
+      name: 'updatePrereleaseChannel',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Stable release`
+  String get updateStableChannel {
+    return Intl.message(
+      'Stable release',
+      name: 'updateStableChannel',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Update preferences`
+  String get updatePreferencesTitle {
+    return Intl.message(
+      'Update preferences',
+      name: 'updatePreferencesTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Download over Wi-Fi only`
+  String get updateDownloadWifiOnly {
+    return Intl.message(
+      'Download over Wi-Fi only',
+      name: 'updateDownloadWifiOnly',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Pop up on new version`
+  String get updateNotifyOnUpdate {
+    return Intl.message(
+      'Pop up on new version',
+      name: 'updateNotifyOnUpdate',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Auto install (desktop)`
+  String get updateAutoInstallDesktop {
+    return Intl.message(
+      'Auto install (desktop)',
+      name: 'updateAutoInstallDesktop',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Update channel`
+  String get updateChannel {
+    return Intl.message(
+      'Update channel',
+      name: 'updateChannel',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Allow automatic installation?`
+  String get updateAutomaticInstallTitle {
+    return Intl.message(
+      'Allow automatic installation?',
+      name: 'updateAutomaticInstallTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Skyward may install verified, eligible stable updates without asking each time. It will never disconnect your VPN. Android may still ask you to confirm an installation.`
+  String get updateAutomaticInstallDescription {
+    return Intl.message(
+      'Skyward may install verified, eligible stable updates without asking each time. It will never disconnect your VPN. Android may still ask you to confirm an installation.',
+      name: 'updateAutomaticInstallDescription',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Allow automatic`
+  String get updateAutomaticInstallAllow {
+    return Intl.message(
+      'Allow automatic',
+      name: 'updateAutomaticInstallAllow',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Keep manual`
+  String get updateAutomaticInstallManual {
+    return Intl.message(
+      'Keep manual',
+      name: 'updateAutomaticInstallManual',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Data Backup Center`
+  String get dataBackupCenter {
+    return Intl.message(
+      'Data Backup Center',
+      name: 'dataBackupCenter',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Manage your Skyward data`
+  String get manageYourData {
+    return Intl.message(
+      'Manage your Skyward data',
+      name: 'manageYourData',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Local storage`
+  String get localStorage {
+    return Intl.message(
+      'Local storage',
+      name: 'localStorage',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Recent backup`
+  String get recentBackup {
+    return Intl.message(
+      'Recent backup',
+      name: 'recentBackup',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Backup size`
+  String get backupSize {
+    return Intl.message('Backup size', name: 'backupSize', desc: '', args: []);
+  }
+
+  /// `Bind WebDAV`
+  String get bindWebDAV {
+    return Intl.message('Bind WebDAV', name: 'bindWebDAV', desc: '', args: []);
+  }
+
+  /// `Once bound, upload backups and browse remote files to restore.`
+  String get webdavBoundDesc {
+    return Intl.message(
+      'Once bound, upload backups and browse remote files to restore.',
+      name: 'webdavBoundDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Server address`
+  String get serverAddress {
+    return Intl.message(
+      'Server address',
+      name: 'serverAddress',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Test connection`
+  String get testConnection {
+    return Intl.message(
+      'Test connection',
+      name: 'testConnection',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Upload backup`
+  String get uploadBackup {
+    return Intl.message(
+      'Upload backup',
+      name: 'uploadBackup',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Browse remote backups`
+  String get browseRemote {
+    return Intl.message(
+      'Browse remote backups',
+      name: 'browseRemote',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Unbind`
+  String get unbind {
+    return Intl.message('Unbind', name: 'unbind', desc: '', args: []);
+  }
+
+  /// `Create full backup`
+  String get createFullBackup {
+    return Intl.message(
+      'Create full backup',
+      name: 'createFullBackup',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Export config, nodes, subscriptions, rules and database`
+  String get createBackupDesc {
+    return Intl.message(
+      'Export config, nodes, subscriptions, rules and database',
+      name: 'createBackupDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Save all current Skyward data.`
+  String get localBackupDesc {
+    return Intl.message(
+      'Save all current Skyward data.',
+      name: 'localBackupDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Restore backup`
+  String get restoreBackup {
+    return Intl.message(
+      'Restore backup',
+      name: 'restoreBackup',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Import full data from a local file`
+  String get restoreBackupDesc {
+    return Intl.message(
+      'Import full data from a local file',
+      name: 'restoreBackupDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The following data will be packed and saved.`
+  String get backupIntent {
+    return Intl.message(
+      'The following data will be packed and saved.',
+      name: 'backupIntent',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `App settings`
+  String get backupScopeConfig {
+    return Intl.message(
+      'App settings',
+      name: 'backupScopeConfig',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Preferences and configuration parameters`
+  String get backupScopeConfigDesc {
+    return Intl.message(
+      'Preferences and configuration parameters',
+      name: 'backupScopeConfigDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Profiles`
+  String get backupScopeProfiles {
+    return Intl.message(
+      'Profiles',
+      name: 'backupScopeProfiles',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Profile configuration and related data`
+  String get backupScopeProfilesDesc {
+    return Intl.message(
+      'Profile configuration and related data',
+      name: 'backupScopeProfilesDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Subscriptions`
+  String get backupScopeSubscriptions {
+    return Intl.message(
+      'Subscriptions',
+      name: 'backupScopeSubscriptions',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Subscription settings and saved data`
+  String get backupScopeSubscriptionsDesc {
+    return Intl.message(
+      'Subscription settings and saved data',
+      name: 'backupScopeSubscriptionsDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Rules`
+  String get backupScopeRules {
+    return Intl.message('Rules', name: 'backupScopeRules', desc: '', args: []);
+  }
+
+  /// `Rule sets and custom rules`
+  String get backupScopeRulesDesc {
+    return Intl.message(
+      'Rule sets and custom rules',
+      name: 'backupScopeRulesDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Core database`
+  String get backupScopeDatabase {
+    return Intl.message(
+      'Core database',
+      name: 'backupScopeDatabase',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The app's persistent database`
+  String get backupScopeDatabaseDesc {
+    return Intl.message(
+      'The app\'s persistent database',
+      name: 'backupScopeDatabaseDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Other persistent data`
+  String get backupScopeOther {
+    return Intl.message(
+      'Other persistent data',
+      name: 'backupScopeOther',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Other data needed to restore the app`
+  String get backupScopeOtherDesc {
+    return Intl.message(
+      'Other data needed to restore the app',
+      name: 'backupScopeOtherDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Data integrity is checked before the archive is created.`
+  String get backupIntegrityNote {
+    return Intl.message(
+      'Data integrity is checked before the archive is created.',
+      name: 'backupIntegrityNote',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Start backup`
+  String get startBackup {
+    return Intl.message(
+      'Start backup',
+      name: 'startBackup',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Backup records`
+  String get backupRecords {
+    return Intl.message(
+      'Backup records',
+      name: 'backupRecords',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `All records`
+  String get allRecords {
+    return Intl.message('All records', name: 'allRecords', desc: '', args: []);
+  }
+
+  /// `No backup records yet`
+  String get noBackupRecords {
+    return Intl.message(
+      'No backup records yet',
+      name: 'noBackupRecords',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Records appear here once you create a backup.`
+  String get noBackupRecordsDesc {
+    return Intl.message(
+      'Records appear here once you create a backup.',
+      name: 'noBackupRecordsDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Backup name`
+  String get backupName {
+    return Intl.message('Backup name', name: 'backupName', desc: '', args: []);
+  }
+
+  /// `Backup time`
+  String get backupTime {
+    return Intl.message('Backup time', name: 'backupTime', desc: '', args: []);
+  }
+
+  /// `Backup type`
+  String get backupType {
+    return Intl.message('Backup type', name: 'backupType', desc: '', args: []);
+  }
+
+  /// `Data version`
+  String get dataVersion {
+    return Intl.message(
+      'Data version',
+      name: 'dataVersion',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Storage location`
+  String get storageLocation {
+    return Intl.message(
+      'Storage location',
+      name: 'storageLocation',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Delete backup record`
+  String get deleteBackup {
+    return Intl.message(
+      'Delete backup record',
+      name: 'deleteBackup',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Delete this backup record? The local backup file is not deleted.`
+  String get deleteBackupConfirm {
+    return Intl.message(
+      'Delete this backup record? The local backup file is not deleted.',
+      name: 'deleteBackupConfirm',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Export / upload`
+  String get exportOrUpload {
+    return Intl.message(
+      'Export / upload',
+      name: 'exportOrUpload',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This record keeps metadata only; the archive was cleaned up. Restore from the original file.`
+  String get recordOnlyMetadata {
+    return Intl.message(
+      'This record keeps metadata only; the archive was cleaned up. Restore from the original file.',
+      name: 'recordOnlyMetadata',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Restore settings`
+  String get restoreSettings {
+    return Intl.message(
+      'Restore settings',
+      name: 'restoreSettings',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Not bound`
+  String get webdavNotBound {
+    return Intl.message(
+      'Not bound',
+      name: 'webdavNotBound',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Bind your own WebDAV server to upload backups, browse remote files and restore from them.`
+  String get webdavNotBoundDesc {
+    return Intl.message(
+      'Bind your own WebDAV server to upload backups, browse remote files and restore from them.',
+      name: 'webdavNotBoundDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Connection failed`
+  String get webdavConnectFailed {
+    return Intl.message(
+      'Connection failed',
+      name: 'webdavConnectFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Cannot reach the server. Check the address and your connection, then retry.`
+  String get webdavConnectFailedDesc {
+    return Intl.message(
+      'Cannot reach the server. Check the address and your connection, then retry.',
+      name: 'webdavConnectFailedDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Bound. Upload and download backups manually.`
+  String get webdavBoundDescShort {
+    return Intl.message(
+      'Bound. Upload and download backups manually.',
+      name: 'webdavBoundDescShort',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Download & restore`
+  String get downloadRestore {
+    return Intl.message(
+      'Download & restore',
+      name: 'downloadRestore',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Backup scope`
+  String get backupScopeCurrent {
+    return Intl.message(
+      'Backup scope',
+      name: 'backupScopeCurrent',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `All data`
+  String get backupScopeAll {
+    return Intl.message('All data', name: 'backupScopeAll', desc: '', args: []);
+  }
+
+  /// `Settings, profiles, subscriptions, rules and database`
+  String get backupScopeAllDesc {
+    return Intl.message(
+      'Settings, profiles, subscriptions, rules and database',
+      name: 'backupScopeAllDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Confirm restore`
+  String get restoreConfirmTitle {
+    return Intl.message(
+      'Confirm restore',
+      name: 'restoreConfirmTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Restore overwrites current data and cannot be undone automatically. Make sure you have a backup first.`
+  String get restoreConfirmDesc {
+    return Intl.message(
+      'Restore overwrites current data and cannot be undone automatically. Make sure you have a backup first.',
+      name: 'restoreConfirmDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Traffic processing`
+  String get trafficProcessing {
+    return Intl.message(
+      'Traffic processing',
+      name: 'trafficProcessing',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Privacy`
+  String get privacy {
+    return Intl.message('Privacy', name: 'privacy', desc: '', args: []);
+  }
+
+  /// `Advanced`
+  String get advanced {
+    return Intl.message('Advanced', name: 'advanced', desc: '', args: []);
+  }
+
+  /// `Advanced users only`
+  String get advancedHint {
+    return Intl.message(
+      'Advanced users only',
+      name: 'advancedHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Apply & restart VPN`
+  String get applyRestartVpn {
+    return Intl.message(
+      'Apply & restart VPN',
+      name: 'applyRestartVpn',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Changes require applying and restarting VPN`
+  String get restartPending {
+    return Intl.message(
+      'Changes require applying and restarting VPN',
+      name: 'restartPending',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Restart VPN`
+  String get restartTag {
+    return Intl.message('Restart VPN', name: 'restartTag', desc: '', args: []);
+  }
+
+  /// `Network stack; usually keep default`
+  String get stackModeShortDesc {
+    return Intl.message(
+      'Network stack; usually keep default',
+      name: 'stackModeShortDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Controls whether browsers can bypass proxy and expose real IP`
+  String get webrtcGuardShortDesc {
+    return Intl.message(
+      'Controls whether browsers can bypass proxy and expose real IP',
+      name: 'webrtcGuardShortDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Safest; some calls may fail`
+  String get webrtcBlockedSafe {
+    return Intl.message(
+      'Safest; some calls may fail',
+      name: 'webrtcBlockedSafe',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Needs UDP-capable node`
+  String get webrtcProxyUdp {
+    return Intl.message(
+      'Needs UDP-capable node',
+      name: 'webrtcProxyUdp',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Don't intervene; follow rules`
+  String get webrtcFollowRules {
+    return Intl.message(
+      'Don\'t intervene; follow rules',
+      name: 'webrtcFollowRules',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Suggested 1280–1500`
+  String get mtuRangeHint {
+    return Intl.message(
+      'Suggested 1280–1500',
+      name: 'mtuRangeHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Restore default`
+  String get restoreDefault {
+    return Intl.message(
+      'Restore default',
+      name: 'restoreDefault',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Enable system proxy first`
+  String get bypassDomainRequiresSystemProxy {
+    return Intl.message(
+      'Enable system proxy first',
+      name: 'bypassDomainRequiresSystemProxy',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{count, plural, =1{1 setting changed, needs a VPN restart} other{{count} settings changed, need a VPN restart}}`
+  String restartPendingCount(int count) {
+    return Intl.plural(
+      count,
+      one: '1 setting changed, needs a VPN restart',
+      other: '$count settings changed, need a VPN restart',
+      name: 'restartPendingCount',
+      desc: 'Banner above the network settings: how many changed settings now wait on a VPN restart.',
+      args: [count],
+    );
+  }
+
+  /// `Route system HTTP traffic through Skyward`
+  String get systemProxyDesc {
+    return Intl.message(
+      'Route system HTTP traffic through Skyward',
+      name: 'systemProxyDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Skyward answers DNS for the tunnel`
+  String get dnsHijackingDesc {
+    return Intl.message(
+      'Skyward answers DNS for the tunnel',
+      name: 'dnsHijackingDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The current value is far above the usual 1500 and can cause dropped connections or stutter.`
+  String get mtuFarAboveHint {
+    return Intl.message(
+      'The current value is far above the usual 1500 and can cause dropped connections or stutter.',
+      name: 'mtuFarAboveHint',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {

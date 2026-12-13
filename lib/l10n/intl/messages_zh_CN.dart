@@ -329,51 +329,55 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m146(count) =>
       "${Intl.plural(count, other: '将在此分组的 ${count} 个服务器中选择。')}";
 
-  static String m147(count) => "共 ${count} 条规则有命中";
+  static String m147(count) => "已修改 ${count} 项设置，需重启 VPN 后生效";
 
-  static String m148(count, upload, download) =>
+  static String m148(count) => "共 ${count} 条规则有命中";
+
+  static String m149(count, upload, download) =>
       "${count} 次 · ↑ ${upload} ↓ ${download}";
 
-  static String m149(percent, count) => "占命中流量 ${percent} · ${count} 次";
+  static String m150(percent, count) => "占命中流量 ${percent} · ${count} 次";
 
-  static String m150(count, label) =>
+  static String m151(count, label) =>
       "${Intl.plural(count, other: '${label} 条规则')}";
 
-  static String m151(appName) => "${appName}（安全模式）";
+  static String m152(appName) => "${appName}（安全模式）";
 
-  static String m152(count) => "${count} 秒";
+  static String m153(count) => "${count} 秒";
 
-  static String m153(count) => "${count} 项生效";
+  static String m154(count) => "${count} 项生效";
 
-  static String m154(count) => "${count} 项异常";
+  static String m155(count) => "${count} 项异常";
 
-  static String m155(time) => "检测于 ${time}";
+  static String m156(time) => "检测于 ${time}";
 
-  static String m156(count) => "${count} 项设置";
+  static String m157(count) => "${count} 项设置";
 
-  static String m157(link) => "无法从 ${link} 中读取代理";
+  static String m158(link) => "无法从 ${link} 中读取代理";
 
-  static String m158(label) => "${label}只能是一项";
+  static String m159(label) => "${label}只能是一项";
 
-  static String m159(value) => "峰值 ${value}";
+  static String m160(value) => "峰值 ${value}";
 
-  static String m160(date, value) => "峰值 ${date} · ${value}";
+  static String m161(date, value) => "峰值 ${date} · ${value}";
 
-  static String m161(hour, value) => "峰值 ${hour}:00 · ${value}";
+  static String m162(hour, value) => "峰值 ${hour}:00 · ${value}";
 
-  static String m162(value) => "累计 ${value}";
+  static String m163(value) => "累计 ${value}";
 
-  static String m163(transport) => "${transport} 请求头";
+  static String m164(transport) => "${transport} 请求头";
 
-  static String m164(label) => "${label}必须为URL";
+  static String m165(version) => "已安装：${version}";
 
-  static String m165(week, year) => "${year}年 第${week}周";
+  static String m166(label) => "${label}必须为URL";
 
-  static String m166(month, day) => "${month}/${day} 当周";
+  static String m167(week, year) => "${year}年 第${week}周";
 
-  static String m167(count) => "${count} 年前";
+  static String m168(month, day) => "${month}/${day} 当周";
 
-  static String m168(count) => "${count} 年前";
+  static String m169(count) => "${count} 年前";
+
+  static String m170(count) => "${count} 年前";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -430,16 +434,19 @@ class MessageLookup extends MessageLookupByLibrary {
     "address": MessageLookupByLibrary.simpleMessage("地址"),
     "addressHelp": MessageLookupByLibrary.simpleMessage("WebDAV服务器地址"),
     "addressTip": MessageLookupByLibrary.simpleMessage("请输入有效的WebDAV地址"),
+    "advanced": MessageLookupByLibrary.simpleMessage("高级"),
     "advancedConfig": MessageLookupByLibrary.simpleMessage("进阶配置"),
     "advancedConfigDesc": MessageLookupByLibrary.simpleMessage(
       "进阶配置包含 DNS、附加规则与脚本。",
     ),
+    "advancedHint": MessageLookupByLibrary.simpleMessage("仅建议高级用户修改"),
     "ageEncryptedProfile": MessageLookupByLibrary.simpleMessage("配置已加密"),
     "ageSecretKey": MessageLookupByLibrary.simpleMessage("age 私钥"),
     "ageSecretKeyRequiredTip": MessageLookupByLibrary.simpleMessage(
       "该配置已用 age 加密，需要 age 私钥才能解密",
     ),
     "agree": MessageLookupByLibrary.simpleMessage("同意"),
+    "allRecords": MessageLookupByLibrary.simpleMessage("全部记录"),
     "allReferencedProxies": MessageLookupByLibrary.simpleMessage("全部被引用的代理"),
     "allReferencedProxyProviders": MessageLookupByLibrary.simpleMessage(
       "全部被引用的代理集",
@@ -458,6 +465,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "appProxiesEmpty": MessageLookupByLibrary.simpleMessage("暂无本地代理"),
     "appearance": MessageLookupByLibrary.simpleMessage("外观"),
     "appendSystemDns": MessageLookupByLibrary.simpleMessage("追加系统DNS"),
+    "applyRestartVpn": MessageLookupByLibrary.simpleMessage("应用并重启 VPN"),
     "authentication": MessageLookupByLibrary.simpleMessage("认证"),
     "authenticationDesc": MessageLookupByLibrary.simpleMessage(
       "认证开启后，使用本地代理端口需要账号密码。",
@@ -489,7 +497,39 @@ class MessageLookup extends MessageLookupByLibrary {
       "该备份来自更高版本的应用，请先更新应用再恢复",
     ),
     "backupFullDesc": MessageLookupByLibrary.simpleMessage("导出配置、节点、订阅、规则及数据库"),
+    "backupIntegrityNote": MessageLookupByLibrary.simpleMessage(
+      "备份前自动检查数据完整性，生成备份文件。",
+    ),
+    "backupIntent": MessageLookupByLibrary.simpleMessage("将以下数据打包保存。"),
+    "backupName": MessageLookupByLibrary.simpleMessage("备份名称"),
+    "backupRecords": MessageLookupByLibrary.simpleMessage("备份记录"),
+    "backupScopeAll": MessageLookupByLibrary.simpleMessage("全部数据"),
+    "backupScopeAllDesc": MessageLookupByLibrary.simpleMessage(
+      "配置、节点、订阅、规则及数据库",
+    ),
+    "backupScopeConfig": MessageLookupByLibrary.simpleMessage("应用配置"),
+    "backupScopeConfigDesc": MessageLookupByLibrary.simpleMessage(
+      "应用偏好设置及配置参数",
+    ),
+    "backupScopeCurrent": MessageLookupByLibrary.simpleMessage("备份范围"),
+    "backupScopeDatabase": MessageLookupByLibrary.simpleMessage("核心数据库"),
+    "backupScopeDatabaseDesc": MessageLookupByLibrary.simpleMessage("应用持久化数据库"),
+    "backupScopeOther": MessageLookupByLibrary.simpleMessage("其他持久化数据"),
+    "backupScopeOtherDesc": MessageLookupByLibrary.simpleMessage("恢复运行所需的其他数据"),
+    "backupScopeProfiles": MessageLookupByLibrary.simpleMessage("代理节点"),
+    "backupScopeProfilesDesc": MessageLookupByLibrary.simpleMessage(
+      "节点配置及相关信息",
+    ),
+    "backupScopeRules": MessageLookupByLibrary.simpleMessage("代理规则"),
+    "backupScopeRulesDesc": MessageLookupByLibrary.simpleMessage("规则集及自定义规则"),
+    "backupScopeSubscriptions": MessageLookupByLibrary.simpleMessage("订阅数据"),
+    "backupScopeSubscriptionsDesc": MessageLookupByLibrary.simpleMessage(
+      "订阅配置及已保存的数据",
+    ),
+    "backupSize": MessageLookupByLibrary.simpleMessage("备份大小"),
     "backupSuccess": MessageLookupByLibrary.simpleMessage("备份成功"),
+    "backupTime": MessageLookupByLibrary.simpleMessage("备份时间"),
+    "backupType": MessageLookupByLibrary.simpleMessage("备份类型"),
     "basicInfo": MessageLookupByLibrary.simpleMessage("基础信息"),
     "basicStrategy": MessageLookupByLibrary.simpleMessage("基础策略"),
     "batchAdd": MessageLookupByLibrary.simpleMessage("批量添加"),
@@ -503,12 +543,17 @@ class MessageLookup extends MessageLookupByLibrary {
       "忽略电池优化可保证应用在后台运行。",
     ),
     "bind": MessageLookupByLibrary.simpleMessage("绑定"),
+    "bindWebDAV": MessageLookupByLibrary.simpleMessage("绑定 WebDAV"),
     "blacklistMode": MessageLookupByLibrary.simpleMessage("黑名单模式"),
     "blockConnection": MessageLookupByLibrary.simpleMessage("阻止连接"),
     "brightness": MessageLookupByLibrary.simpleMessage("亮度"),
+    "browseRemote": MessageLookupByLibrary.simpleMessage("浏览远程备份"),
     "bypassDomain": MessageLookupByLibrary.simpleMessage("排除域名"),
     "bypassDomainDesc": MessageLookupByLibrary.simpleMessage(
       "排除域名仅在系统代理启用时生效。",
+    ),
+    "bypassDomainRequiresSystemProxy": MessageLookupByLibrary.simpleMessage(
+      "需先开启系统代理",
     ),
     "bypassPrivateRoute": MessageLookupByLibrary.simpleMessage("绕过私有路由地址"),
     "bypassPrivateRouteDesc": MessageLookupByLibrary.simpleMessage(
@@ -607,6 +652,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "crashDetectedTip": m7,
     "crashTest": MessageLookupByLibrary.simpleMessage("崩溃测试"),
     "create": MessageLookupByLibrary.simpleMessage("创建"),
+    "createBackupDesc": MessageLookupByLibrary.simpleMessage(
+      "导出配置、节点、订阅、规则及数据库",
+    ),
+    "createFullBackup": MessageLookupByLibrary.simpleMessage("创建完整备份"),
     "createProfileFromUrlTip": m8,
     "creationTime": MessageLookupByLibrary.simpleMessage("创建时间"),
     "currentOutboundDesc": MessageLookupByLibrary.simpleMessage("含启动键，不可移除"),
@@ -643,6 +692,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "dashboardAddableSection": MessageLookupByLibrary.simpleMessage("可添加"),
     "dashboardSplitStack": MessageLookupByLibrary.simpleMessage("拆开这一堆"),
     "data": MessageLookupByLibrary.simpleMessage("数据"),
+    "dataBackupCenter": MessageLookupByLibrary.simpleMessage("数据备份中心"),
+    "dataVersion": MessageLookupByLibrary.simpleMessage("数据版本"),
     "database": MessageLookupByLibrary.simpleMessage("数据库"),
     "databaseWriteFailedTip": MessageLookupByLibrary.simpleMessage(
       "保存更改失败，已回滚",
@@ -660,6 +711,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "delayTest": MessageLookupByLibrary.simpleMessage("延迟测试"),
     "delayTestTimeout": MessageLookupByLibrary.simpleMessage("延迟测试超时"),
     "delete": MessageLookupByLibrary.simpleMessage("删除"),
+    "deleteBackup": MessageLookupByLibrary.simpleMessage("删除备份记录"),
+    "deleteBackupConfirm": MessageLookupByLibrary.simpleMessage(
+      "删除这条备份记录？本地备份文件不会被删除。",
+    ),
     "deleteMultipTip": m23,
     "deleteTip": m24,
     "desc": MessageLookupByLibrary.simpleMessage(
@@ -762,6 +817,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "未添加时劫持所有发往 53 端口的 DNS 请求（any:53）。",
     ),
     "dnsHijacking": MessageLookupByLibrary.simpleMessage("DNS劫持"),
+    "dnsHijackingDesc": MessageLookupByLibrary.simpleMessage(
+      "由 Skyward 接管 DNS 解析",
+    ),
     "dnsLeakAdvice": MessageLookupByLibrary.simpleMessage(
       "未通过的项：到「进阶配置 → 网络」打开 VPN 与 DNS 劫持，在系统设置里关闭私人 DNS；DNS 覆写里把明文上游换成 DoH。",
     ),
@@ -812,6 +870,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "done": MessageLookupByLibrary.simpleMessage("完成"),
     "download": MessageLookupByLibrary.simpleMessage("下载"),
     "downloadBandwidth": MessageLookupByLibrary.simpleMessage("下行带宽"),
+    "downloadRestore": MessageLookupByLibrary.simpleMessage("下载恢复"),
     "duration": MessageLookupByLibrary.simpleMessage("时长"),
     "durationDays": m28,
     "durationHours": m29,
@@ -863,6 +922,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "expireTime": MessageLookupByLibrary.simpleMessage("到期时间"),
     "exportFile": MessageLookupByLibrary.simpleMessage("导出文件"),
     "exportLogs": MessageLookupByLibrary.simpleMessage("导出日志"),
+    "exportOrUpload": MessageLookupByLibrary.simpleMessage("导出 / 上传"),
     "exportSuccess": MessageLookupByLibrary.simpleMessage("导出成功"),
     "extend": MessageLookupByLibrary.simpleMessage("扩展"),
     "extendMode": MessageLookupByLibrary.simpleMessage("扩展模式"),
@@ -1125,6 +1185,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "liveConnections": MessageLookupByLibrary.simpleMessage("实时连接"),
     "loading": MessageLookupByLibrary.simpleMessage("加载中…"),
     "local": MessageLookupByLibrary.simpleMessage("本地"),
+    "localBackupDesc": MessageLookupByLibrary.simpleMessage(
+      "完整保存当前 Skyward 数据。",
+    ),
     "localImage": MessageLookupByLibrary.simpleMessage("本地图片"),
     "localNetwork": MessageLookupByLibrary.simpleMessage("局域网代理"),
     "localNetworkDeniedTip": MessageLookupByLibrary.simpleMessage(
@@ -1134,6 +1197,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "关闭后，局域网、回环与组播地址不进入虚拟网卡。",
     ),
     "localProxies": MessageLookupByLibrary.simpleMessage("本地代理"),
+    "localStorage": MessageLookupByLibrary.simpleMessage("本地存储"),
     "locationPermission": MessageLookupByLibrary.simpleMessage("位置权限"),
     "locationPermissionDeniedMessage": MessageLookupByLibrary.simpleMessage(
       "位置权限已被拒绝，无法获取当前 Wi-Fi 名称。请前往系统设置手动开启位置权限。",
@@ -1154,6 +1218,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "logsTest": MessageLookupByLibrary.simpleMessage("日志测试"),
     "loopback": MessageLookupByLibrary.simpleMessage("UWP 回环解锁"),
     "loose": MessageLookupByLibrary.simpleMessage("宽松"),
+    "manageYourData": MessageLookupByLibrary.simpleMessage("管理你的 Skyward 数据"),
     "matchCase": MessageLookupByLibrary.simpleMessage("区分大小写"),
     "matchSourceIp": MessageLookupByLibrary.simpleMessage("匹配来源IP"),
     "matchTarget": MessageLookupByLibrary.simpleMessage("MATCH-TARGET"),
@@ -1196,6 +1261,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "more": MessageLookupByLibrary.simpleMessage("更多"),
     "moreThemeSettings": MessageLookupByLibrary.simpleMessage("更多主题设置"),
     "motionSection": MessageLookupByLibrary.simpleMessage("动效"),
+    "mtuFarAboveHint": MessageLookupByLibrary.simpleMessage(
+      "当前值远高于常见值 1500，可能导致断网或卡顿。",
+    ),
+    "mtuRangeHint": MessageLookupByLibrary.simpleMessage("建议范围 1280–1500"),
     "name": MessageLookupByLibrary.simpleMessage("名称"),
     "navigationBarStyle": MessageLookupByLibrary.simpleMessage("底栏"),
     "navigationSection": MessageLookupByLibrary.simpleMessage("导航栏"),
@@ -1231,6 +1300,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "nextMatch": MessageLookupByLibrary.simpleMessage("下一个匹配"),
     "nextPeriod": MessageLookupByLibrary.simpleMessage("下一段"),
     "no": MessageLookupByLibrary.simpleMessage("否"),
+    "noBackupRecords": MessageLookupByLibrary.simpleMessage("暂无备份记录"),
+    "noBackupRecordsDesc": MessageLookupByLibrary.simpleMessage(
+      "创建备份后，记录将在这里显示。",
+    ),
     "noData": MessageLookupByLibrary.simpleMessage("暂无数据"),
     "noInfo": MessageLookupByLibrary.simpleMessage("暂无信息"),
     "noLongerRemind": MessageLookupByLibrary.simpleMessage("不再提示"),
@@ -1314,6 +1387,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "preview": MessageLookupByLibrary.simpleMessage("预览"),
     "previousMatch": MessageLookupByLibrary.simpleMessage("上一个匹配"),
     "previousPeriod": MessageLookupByLibrary.simpleMessage("上一段"),
+    "privacy": MessageLookupByLibrary.simpleMessage("隐私"),
     "privacyPolicy": MessageLookupByLibrary.simpleMessage("隐私政策"),
     "privacyPolicyContactContent": MessageLookupByLibrary.simpleMessage(
       "如果你对本隐私政策有疑问，请在 https://github.com/threely-lab/Skyward 提交 issue。",
@@ -1852,8 +1926,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "rcxWouldDo": MessageLookupByLibrary.simpleMessage("默认行为"),
     "rcxWouldServers": m146,
     "rcxYaml": MessageLookupByLibrary.simpleMessage("YAML"),
+    "recentBackup": MessageLookupByLibrary.simpleMessage("最近备份"),
     "recentRequests": MessageLookupByLibrary.simpleMessage("最近请求"),
     "recommendedIcons": MessageLookupByLibrary.simpleMessage("推荐"),
+    "recordOnlyMetadata": MessageLookupByLibrary.simpleMessage(
+      "此记录仅保存元数据，备份文件已随任务清理；恢复请使用原始备份文件。",
+    ),
     "recordType": MessageLookupByLibrary.simpleMessage("记录类型"),
     "redirPort": MessageLookupByLibrary.simpleMessage("Redir端口"),
     "redo": MessageLookupByLibrary.simpleMessage("重做"),
@@ -1890,10 +1968,21 @@ class MessageLookup extends MessageLookupByLibrary {
     "responseCode": MessageLookupByLibrary.simpleMessage("响应码"),
     "restart": MessageLookupByLibrary.simpleMessage("重启"),
     "restartCoreTip": MessageLookupByLibrary.simpleMessage("您确定要重启核心吗？"),
+    "restartPending": MessageLookupByLibrary.simpleMessage("有设置修改需要应用并重启 VPN"),
+    "restartPendingCount": m147,
+    "restartTag": MessageLookupByLibrary.simpleMessage("需重启 VPN"),
     "restore": MessageLookupByLibrary.simpleMessage("恢复"),
     "restoreAllData": MessageLookupByLibrary.simpleMessage("恢复所有数据"),
+    "restoreBackup": MessageLookupByLibrary.simpleMessage("恢复备份"),
+    "restoreBackupDesc": MessageLookupByLibrary.simpleMessage("从本地文件导入完整数据"),
+    "restoreConfirmDesc": MessageLookupByLibrary.simpleMessage(
+      "恢复会覆盖当前数据，且无法自动撤销。请确认已备份当前配置。",
+    ),
+    "restoreConfirmTitle": MessageLookupByLibrary.simpleMessage("确认恢复"),
+    "restoreDefault": MessageLookupByLibrary.simpleMessage("恢复默认"),
     "restoreFullDesc": MessageLookupByLibrary.simpleMessage("从本地文件导入完整数据"),
     "restoreOnlyConfig": MessageLookupByLibrary.simpleMessage("仅恢复配置文件"),
+    "restoreSettings": MessageLookupByLibrary.simpleMessage("恢复设置"),
     "restoreStrategy": MessageLookupByLibrary.simpleMessage("恢复策略"),
     "restoreStrategyCompatible": MessageLookupByLibrary.simpleMessage("兼容"),
     "restoreStrategyOverride": MessageLookupByLibrary.simpleMessage("覆盖"),
@@ -1997,9 +2086,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "匹配 Linux USER ID",
     ),
     "ruleEmpty": MessageLookupByLibrary.simpleMessage("规则为空"),
-    "ruleHitCount": m147,
-    "ruleHitDetail": m148,
-    "ruleHitShare": m149,
+    "ruleHitCount": m148,
+    "ruleHitDetail": m149,
+    "ruleHitShare": m150,
     "ruleHits": MessageLookupByLibrary.simpleMessage("规则命中"),
     "ruleListInvalid": MessageLookupByLibrary.simpleMessage(
       "规则必须是 YAML 列表，每项一条规则，例如 - DOMAIN,example.com,DIRECT",
@@ -2030,12 +2119,12 @@ class MessageLookup extends MessageLookupByLibrary {
       "规则必须以受支持的类型开头，例如 DOMAIN,example.com,DIRECT",
     ),
     "rules": MessageLookupByLibrary.simpleMessage("规则"),
-    "rulesCount": m150,
+    "rulesCount": m151,
     "runTime": MessageLookupByLibrary.simpleMessage("运行时长"),
     "running": MessageLookupByLibrary.simpleMessage("运行中"),
     "runtimeConfig": MessageLookupByLibrary.simpleMessage("运行时配置"),
     "safeMode": MessageLookupByLibrary.simpleMessage("安全模式"),
-    "safeModeAppTitle": m151,
+    "safeModeAppTitle": m152,
     "saturation": MessageLookupByLibrary.simpleMessage("饱和度"),
     "save": MessageLookupByLibrary.simpleMessage("保存"),
     "saveChanges": MessageLookupByLibrary.simpleMessage("是否保存更改？"),
@@ -2045,9 +2134,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "search": MessageLookupByLibrary.simpleMessage("搜索"),
     "searchHint": MessageLookupByLibrary.simpleMessage("搜索页面、节点、工具与设置"),
     "seconds": MessageLookupByLibrary.simpleMessage("秒"),
-    "secondsCount": m152,
+    "secondsCount": m153,
     "secretKey": MessageLookupByLibrary.simpleMessage("密钥"),
-    "sectionsInEffect": m153,
+    "sectionsInEffect": m154,
     "select": MessageLookupByLibrary.simpleMessage("选中"),
     "selectAll": MessageLookupByLibrary.simpleMessage("全选"),
     "selectRuleSet": MessageLookupByLibrary.simpleMessage("请选择规则集"),
@@ -2079,13 +2168,14 @@ class MessageLookup extends MessageLookupByLibrary {
       "用手机相机扫描二维码，在打开的页面里粘贴链接。两台设备需要连在同一个网络。",
     ),
     "server": MessageLookupByLibrary.simpleMessage("服务器"),
-    "serviceAbnormalCount": m154,
+    "serverAddress": MessageLookupByLibrary.simpleMessage("服务器地址"),
+    "serviceAbnormalCount": m155,
     "serviceAllAvailable": MessageLookupByLibrary.simpleMessage("全部可用"),
     "serviceAvailable": MessageLookupByLibrary.simpleMessage("可用"),
     "serviceBlocked": MessageLookupByLibrary.simpleMessage("已被封禁"),
     "serviceCheck": MessageLookupByLibrary.simpleMessage("检测"),
     "serviceCheckAll": MessageLookupByLibrary.simpleMessage("全部检测"),
-    "serviceCheckedAt": m155,
+    "serviceCheckedAt": m156,
     "serviceComingSoon": MessageLookupByLibrary.simpleMessage("即将上线"),
     "serviceDisallowedIsp": MessageLookupByLibrary.simpleMessage("不允许的 ISP"),
     "serviceFailed": MessageLookupByLibrary.simpleMessage("检测失败"),
@@ -2099,8 +2189,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "serviceUnsupportedRegion": MessageLookupByLibrary.simpleMessage("地区不支持"),
     "settingEntries": MessageLookupByLibrary.simpleMessage("设置项"),
     "settings": MessageLookupByLibrary.simpleMessage("设置"),
-    "settingsCount": m156,
-    "shareLinkUnreadable": m157,
+    "settingsCount": m157,
+    "shareLinkUnreadable": m158,
     "shareLinksInvalid": MessageLookupByLibrary.simpleMessage("无法从链接中读取代理"),
     "shareQrcodeTip": MessageLookupByLibrary.simpleMessage(
       "在另一台设备上用 Skyward 扫码即可导入此配置。",
@@ -2123,7 +2213,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "singleShareLinkOnly": MessageLookupByLibrary.simpleMessage(
       "这里只能填写一条链接，多条请在列表的快速编辑中填写",
     ),
-    "singleValueTip": m158,
+    "singleValueTip": m159,
     "size": MessageLookupByLibrary.simpleMessage("尺寸"),
     "skipCertVerify": MessageLookupByLibrary.simpleMessage("跳过证书验证"),
     "skipDomain": MessageLookupByLibrary.simpleMessage("跳过域名"),
@@ -2174,6 +2264,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "混合档：TCP 交给系统内核协议栈，UDP 交给 gVisor 用户态栈。切换后需重启 VPN 生效。",
     ),
     "stackMode": MessageLookupByLibrary.simpleMessage("栈模式"),
+    "stackModeShortDesc": MessageLookupByLibrary.simpleMessage("网络栈实现，一般保持默认"),
     "stackSystemDesc": MessageLookupByLibrary.simpleMessage(
       "TCP 交给系统内核协议栈处理，UDP 由内核转发。切换后需重启 VPN 生效。",
     ),
@@ -2183,6 +2274,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "标准模式，在配置的基础上附加规则",
     ),
     "start": MessageLookupByLibrary.simpleMessage("启动"),
+    "startBackup": MessageLookupByLibrary.simpleMessage("开始创建备份"),
     "startFromScratch": MessageLookupByLibrary.simpleMessage("从零开始"),
     "startVpn": MessageLookupByLibrary.simpleMessage("正在启动VPN…"),
     "startupAndBackground": MessageLookupByLibrary.simpleMessage("启动与后台"),
@@ -2191,6 +2283,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "stop": MessageLookupByLibrary.simpleMessage("暂停"),
     "stopVpn": MessageLookupByLibrary.simpleMessage("正在停止VPN…"),
     "storage": MessageLookupByLibrary.simpleMessage("存储"),
+    "storageLocation": MessageLookupByLibrary.simpleMessage("存储位置"),
     "strategy": MessageLookupByLibrary.simpleMessage("策略"),
     "strictRoute": MessageLookupByLibrary.simpleMessage("严格路由"),
     "strictRouteDesc": MessageLookupByLibrary.simpleMessage(
@@ -2206,6 +2299,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "system": MessageLookupByLibrary.simpleMessage("系统"),
     "systemApp": MessageLookupByLibrary.simpleMessage("系统应用"),
     "systemProxy": MessageLookupByLibrary.simpleMessage("系统代理"),
+    "systemProxyDesc": MessageLookupByLibrary.simpleMessage("为系统设置 HTTP 代理"),
     "tab": MessageLookupByLibrary.simpleMessage("标签页"),
     "tabAnimation": MessageLookupByLibrary.simpleMessage("选项卡动画"),
     "takeoverScope": MessageLookupByLibrary.simpleMessage("接管范围"),
@@ -2218,6 +2312,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "target": MessageLookupByLibrary.simpleMessage("目标"),
     "tcpConcurrent": MessageLookupByLibrary.simpleMessage("TCP并发"),
     "temporary": MessageLookupByLibrary.simpleMessage("临时文件"),
+    "testConnection": MessageLookupByLibrary.simpleMessage("测试连接"),
     "testInterval": MessageLookupByLibrary.simpleMessage("测试间隔"),
     "testUrl": MessageLookupByLibrary.simpleMessage("测速链接"),
     "testWhenUsed": MessageLookupByLibrary.simpleMessage("使用时测试"),
@@ -2247,15 +2342,16 @@ class MessageLookup extends MessageLookupByLibrary {
     "tproxyPort": MessageLookupByLibrary.simpleMessage("Tproxy端口"),
     "traffic": MessageLookupByLibrary.simpleMessage("流量"),
     "trafficOverview": MessageLookupByLibrary.simpleMessage("流量概览"),
-    "trafficPeak": m159,
-    "trafficPeakDateLine": m160,
-    "trafficPeakLine": m161,
+    "trafficPeak": m160,
+    "trafficPeakDateLine": m161,
+    "trafficPeakLine": m162,
+    "trafficProcessing": MessageLookupByLibrary.simpleMessage("流量处理"),
     "trafficRanking": MessageLookupByLibrary.simpleMessage("流量排行"),
-    "trafficTotal": m162,
+    "trafficTotal": m163,
     "trafficTrend": MessageLookupByLibrary.simpleMessage("流量趋势"),
     "trafficUsage": MessageLookupByLibrary.simpleMessage("流量统计"),
     "transport": MessageLookupByLibrary.simpleMessage("传输协议"),
-    "transportHeaders": m163,
+    "transportHeaders": m164,
     "tun": MessageLookupByLibrary.simpleMessage("虚拟网卡"),
     "tunAuthorizationFailed": MessageLookupByLibrary.simpleMessage(
       "虚拟网卡授权失败，已关闭。",
@@ -2278,6 +2374,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "UDP 超时以秒为单位，仅在 gvisor、system 和 mixed 栈生效。",
     ),
     "ultra": MessageLookupByLibrary.simpleMessage("极致"),
+    "unbind": MessageLookupByLibrary.simpleMessage("解除绑定"),
     "undo": MessageLookupByLibrary.simpleMessage("撤销"),
     "unifiedDelay": MessageLookupByLibrary.simpleMessage("统一延迟"),
     "unknown": MessageLookupByLibrary.simpleMessage("未知"),
@@ -2286,10 +2383,67 @@ class MessageLookup extends MessageLookupByLibrary {
     "unnamed": MessageLookupByLibrary.simpleMessage("未命名"),
     "unpinWindow": MessageLookupByLibrary.simpleMessage("取消置顶"),
     "update": MessageLookupByLibrary.simpleMessage("更新"),
+    "updateAndroidInstallDescription": MessageLookupByLibrary.simpleMessage(
+      "请在 Android 系统安装器中继续。如有提示，请允许 Skyward 安装应用。",
+    ),
+    "updateAutoInstallDesktop": MessageLookupByLibrary.simpleMessage(
+      "自动安装（桌面）",
+    ),
+    "updateAutomaticInstallAllow": MessageLookupByLibrary.simpleMessage(
+      "允许自动安装",
+    ),
+    "updateAutomaticInstallDescription": MessageLookupByLibrary.simpleMessage(
+      "Skyward 可以安装已验证且符合条件的稳定更新，无需每次询问。它绝不会断开你的 VPN。Android 仍可能要求你确认安装。",
+    ),
+    "updateAutomaticInstallManual": MessageLookupByLibrary.simpleMessage(
+      "保持手动安装",
+    ),
+    "updateAutomaticInstallTitle": MessageLookupByLibrary.simpleMessage(
+      "允许自动安装吗？",
+    ),
+    "updateChannel": MessageLookupByLibrary.simpleMessage("更新通道"),
+    "updateCheckAgain": MessageLookupByLibrary.simpleMessage("重新检查"),
+    "updateCheckFailedDescription": MessageLookupByLibrary.simpleMessage(
+      "暂时无法检查更新，请检查网络连接后重试。",
+    ),
+    "updateCheckingDescription": MessageLookupByLibrary.simpleMessage(
+      "正在连接更新服务…",
+    ),
+    "updateDownloadComplete": MessageLookupByLibrary.simpleMessage("下载完成"),
+    "updateDownloadFailed": MessageLookupByLibrary.simpleMessage("下载失败"),
+    "updateDownloadFailedDescription": MessageLookupByLibrary.simpleMessage(
+      "未能下载此更新，请检查网络连接后重试。",
+    ),
+    "updateDownloadInBackground": MessageLookupByLibrary.simpleMessage(
+      "后台继续下载",
+    ),
+    "updateDownloadWifiOnly": MessageLookupByLibrary.simpleMessage(
+      "仅在 Wi-Fi 下载",
+    ),
+    "updateDownloadingDescription": MessageLookupByLibrary.simpleMessage(
+      "关闭此面板后，下载仍会在后台继续。",
+    ),
+    "updateGotIt": MessageLookupByLibrary.simpleMessage("知道了"),
+    "updateInstall": MessageLookupByLibrary.simpleMessage("安装"),
+    "updateInstallAndRestart": MessageLookupByLibrary.simpleMessage("安装并重启"),
+    "updateInstalledVersion": m165,
+    "updateLater": MessageLookupByLibrary.simpleMessage("暂不更新"),
+    "updateLatestDescription": MessageLookupByLibrary.simpleMessage(
+      "当前已是最新版本，无需更新",
+    ),
+    "updateNotifyOnUpdate": MessageLookupByLibrary.simpleMessage("发现更新时弹窗"),
+    "updatePreferencesTitle": MessageLookupByLibrary.simpleMessage("更新偏好"),
+    "updatePrereleaseChannel": MessageLookupByLibrary.simpleMessage("预发布版"),
+    "updateReadyDescription": MessageLookupByLibrary.simpleMessage(
+      "更新已准备就绪，方便时即可安装并重启 Skyward。",
+    ),
+    "updateReleaseNotes": MessageLookupByLibrary.simpleMessage("更新说明"),
+    "updateStableChannel": MessageLookupByLibrary.simpleMessage("正式版"),
     "upload": MessageLookupByLibrary.simpleMessage("上传"),
+    "uploadBackup": MessageLookupByLibrary.simpleMessage("上传备份"),
     "uploadBandwidth": MessageLookupByLibrary.simpleMessage("上行带宽"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
-    "urlTip": m164,
+    "urlTip": m166,
     "usageDetails": MessageLookupByLibrary.simpleMessage("使用详情"),
     "usageStats": MessageLookupByLibrary.simpleMessage("使用统计"),
     "useHosts": MessageLookupByLibrary.simpleMessage("使用Hosts"),
@@ -2317,9 +2471,25 @@ class MessageLookup extends MessageLookupByLibrary {
       "VPN 通过 VpnService 自动路由系统所有流量。",
     ),
     "webDAVConfiguration": MessageLookupByLibrary.simpleMessage("WebDAV配置"),
+    "webdavBoundDesc": MessageLookupByLibrary.simpleMessage(
+      "绑定后可手动上传备份、浏览远程文件并下载恢复。",
+    ),
+    "webdavBoundDescShort": MessageLookupByLibrary.simpleMessage(
+      "已绑定，可手动上传与下载备份。",
+    ),
+    "webdavConnectFailed": MessageLookupByLibrary.simpleMessage("连接失败"),
+    "webdavConnectFailedDesc": MessageLookupByLibrary.simpleMessage(
+      "无法连接到服务器，请检查地址和网络后重试。",
+    ),
     "webdavDesc": MessageLookupByLibrary.simpleMessage(
       "使用自己的 WebDAV 服务器存储备份文件，手动上传与下载",
     ),
+    "webdavNotBound": MessageLookupByLibrary.simpleMessage("尚未绑定"),
+    "webdavNotBoundDesc": MessageLookupByLibrary.simpleMessage(
+      "绑定你自己的 WebDAV 服务器，即可手动上传备份、浏览远程文件并下载恢复。",
+    ),
+    "webrtcBlockedSafe": MessageLookupByLibrary.simpleMessage("最安全，部分通话可能失败"),
+    "webrtcFollowRules": MessageLookupByLibrary.simpleMessage("不额外干预，按规则处理"),
     "webrtcGuard": MessageLookupByLibrary.simpleMessage("WebRTC"),
     "webrtcGuardBlock": MessageLookupByLibrary.simpleMessage("拦截"),
     "webrtcGuardDesc": MessageLookupByLibrary.simpleMessage(
@@ -2327,6 +2497,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "webrtcGuardOff": MessageLookupByLibrary.simpleMessage("不处理"),
     "webrtcGuardProxy": MessageLookupByLibrary.simpleMessage("经代理"),
+    "webrtcGuardShortDesc": MessageLookupByLibrary.simpleMessage(
+      "控制浏览器是否能绕过代理暴露真实 IP",
+    ),
     "webrtcLeakAdvice": MessageLookupByLibrary.simpleMessage(
       "默认「拦截」下看不到反射地址属于正常。要验证真实泄露，请先到「进阶配置 → 网络」把 WebRTC 临时改成「不处理」，检测后再切回。",
     ),
@@ -2352,16 +2525,17 @@ class MessageLookup extends MessageLookupByLibrary {
     "webrtcLeakStunUnresolved": MessageLookupByLibrary.simpleMessage(
       "无法解析 STUN 服务，网络不可用",
     ),
+    "webrtcProxyUdp": MessageLookupByLibrary.simpleMessage("需节点支持 UDP"),
     "week": MessageLookupByLibrary.simpleMessage("周"),
-    "weekOfYear": m165,
-    "weeklyRange": m166,
+    "weekOfYear": m167,
+    "weeklyRange": m168,
     "whitelistMode": MessageLookupByLibrary.simpleMessage("白名单模式"),
     "writeToSystem": MessageLookupByLibrary.simpleMessage("写入系统"),
     "writeToSystemDesc": MessageLookupByLibrary.simpleMessage(
       "写入系统会同时设置系统时钟，Android 上不生效。",
     ),
-    "yearsAgo": m167,
-    "yearsAgoShort": m168,
+    "yearsAgo": m169,
+    "yearsAgoShort": m170,
     "yes": MessageLookupByLibrary.simpleMessage("是"),
     "zhCN": MessageLookupByLibrary.simpleMessage("中文简体"),
   };

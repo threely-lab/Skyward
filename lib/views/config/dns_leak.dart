@@ -408,13 +408,15 @@ class _CheckRowState extends State<_CheckRow> {
     final expandable = detail.contains(', ');
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 12),
-      decoration: BoxDecoration(
-        border: Border(
-          top: BorderSide(
-            color: colorScheme.outlineVariant.withValues(alpha: 0.6),
-          ),
-        ),
-      ),
+      decoration: system.isAndroid
+          ? null
+          : BoxDecoration(
+              border: Border(
+                top: BorderSide(
+                  color: colorScheme.outlineVariant.withValues(alpha: 0.6),
+                ),
+              ),
+            ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: 12,

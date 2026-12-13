@@ -334,51 +334,55 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m146(count) =>
       "${Intl.plural(count, other: 'このグループの ${count} 台のサーバーから選びます。')}";
 
-  static String m147(count) => "${count} 件のルールにヒット";
+  static String m147(count) => "${count} 件の設定を変更しました。VPN の再起動が必要です";
 
-  static String m148(count, upload, download) =>
+  static String m148(count) => "${count} 件のルールにヒット";
+
+  static String m149(count, upload, download) =>
       "${count} · ↑ ${upload} ↓ ${download}";
 
-  static String m149(percent, count) => "ヒット流量の ${percent} · ${count}";
+  static String m150(percent, count) => "ヒット流量の ${percent} · ${count}";
 
-  static String m150(count, label) =>
+  static String m151(count, label) =>
       "${Intl.plural(count, other: 'ルール ${label} 件')}";
 
-  static String m151(appName) => "${appName}（セーフモード）";
+  static String m152(appName) => "${appName}（セーフモード）";
 
-  static String m152(count) => "${count} 秒";
+  static String m153(count) => "${count} 秒";
 
-  static String m153(count) => "${count} 件が有効";
+  static String m154(count) => "${count} 件が有効";
 
-  static String m154(count) => "${count} 件に問題";
+  static String m155(count) => "${count} 件に問題";
 
-  static String m155(time) => "${time} に検査";
+  static String m156(time) => "${time} に検査";
 
-  static String m156(count) => "設定 ${count} 件";
+  static String m157(count) => "設定 ${count} 件";
 
-  static String m157(link) => "${link} からプロキシを読み取れませんでした";
+  static String m158(link) => "${link} からプロキシを読み取れませんでした";
 
-  static String m158(label) => "${label}は1項目のみ指定できます";
+  static String m159(label) => "${label}は1項目のみ指定できます";
 
-  static String m159(value) => "ピーク ${value}";
+  static String m160(value) => "ピーク ${value}";
 
-  static String m160(date, value) => "ピーク ${date} · ${value}";
+  static String m161(date, value) => "ピーク ${date} · ${value}";
 
-  static String m161(hour, value) => "ピーク ${hour}:00 · ${value}";
+  static String m162(hour, value) => "ピーク ${hour}:00 · ${value}";
 
-  static String m162(value) => "累計 ${value}";
+  static String m163(value) => "累計 ${value}";
 
-  static String m163(transport) => "${transport} リクエストヘッダー";
+  static String m164(transport) => "${transport} リクエストヘッダー";
 
-  static String m164(label) => "${label}はURLである必要があります";
+  static String m165(version) => "インストール済み：${version}";
 
-  static String m165(week, year) => "${year}年 第${week}週";
+  static String m166(label) => "${label}はURLである必要があります";
 
-  static String m166(month, day) => "${month}/${day} の週";
+  static String m167(week, year) => "${year}年 第${week}週";
 
-  static String m167(count) => "${count} 年前";
+  static String m168(month, day) => "${month}/${day} の週";
 
-  static String m168(count) => "${count} 年前";
+  static String m169(count) => "${count} 年前";
+
+  static String m170(count) => "${count} 年前";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -437,16 +441,19 @@ class MessageLookup extends MessageLookupByLibrary {
     "addressTip": MessageLookupByLibrary.simpleMessage(
       "有効なWebDAVアドレスを入力してください",
     ),
+    "advanced": MessageLookupByLibrary.simpleMessage("Advanced"),
     "advancedConfig": MessageLookupByLibrary.simpleMessage("詳細設定"),
     "advancedConfigDesc": MessageLookupByLibrary.simpleMessage(
       "詳細設定には、DNS、追加ルール、スクリプトがあります。",
     ),
+    "advancedHint": MessageLookupByLibrary.simpleMessage("Advanced users only"),
     "ageEncryptedProfile": MessageLookupByLibrary.simpleMessage("暗号化されたプロファイル"),
     "ageSecretKey": MessageLookupByLibrary.simpleMessage("age 秘密鍵"),
     "ageSecretKeyRequiredTip": MessageLookupByLibrary.simpleMessage(
       "このプロファイルは age で暗号化されており、復号には age 秘密鍵が必要です",
     ),
     "agree": MessageLookupByLibrary.simpleMessage("同意する"),
+    "allRecords": MessageLookupByLibrary.simpleMessage("すべての記録"),
     "allReferencedProxies": MessageLookupByLibrary.simpleMessage(
       "参照されているすべてのプロキシ",
     ),
@@ -467,6 +474,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "appProxiesEmpty": MessageLookupByLibrary.simpleMessage("ローカルプロキシがありません"),
     "appearance": MessageLookupByLibrary.simpleMessage("Appearance"),
     "appendSystemDns": MessageLookupByLibrary.simpleMessage("システムDNSを追加"),
+    "applyRestartVpn": MessageLookupByLibrary.simpleMessage(
+      "Apply & restart VPN",
+    ),
     "authentication": MessageLookupByLibrary.simpleMessage("認証"),
     "authenticationDesc": MessageLookupByLibrary.simpleMessage(
       "認証を有効にすると、ローカルプロキシポートの利用にユーザー名とパスワードが必要になります。",
@@ -502,7 +512,47 @@ class MessageLookup extends MessageLookupByLibrary {
     "backupFullDesc": MessageLookupByLibrary.simpleMessage(
       "設定・ノード・サブスクリプション・ルール・データベースを書き出す",
     ),
+    "backupIntegrityNote": MessageLookupByLibrary.simpleMessage(
+      "アーカイブ作成前にデータの整合性を確認します。",
+    ),
+    "backupIntent": MessageLookupByLibrary.simpleMessage("次のデータをまとめて保存します。"),
+    "backupName": MessageLookupByLibrary.simpleMessage("バックアップ名"),
+    "backupRecords": MessageLookupByLibrary.simpleMessage("バックアップ記録"),
+    "backupScopeAll": MessageLookupByLibrary.simpleMessage("すべてのデータ"),
+    "backupScopeAllDesc": MessageLookupByLibrary.simpleMessage(
+      "設定、ノード、購読、ルール、データベース",
+    ),
+    "backupScopeConfig": MessageLookupByLibrary.simpleMessage("アプリ設定"),
+    "backupScopeConfigDesc": MessageLookupByLibrary.simpleMessage(
+      "環境設定と構成パラメーター",
+    ),
+    "backupScopeCurrent": MessageLookupByLibrary.simpleMessage("バックアップ範囲"),
+    "backupScopeDatabase": MessageLookupByLibrary.simpleMessage("コアデータベース"),
+    "backupScopeDatabaseDesc": MessageLookupByLibrary.simpleMessage(
+      "アプリの永続データベース",
+    ),
+    "backupScopeOther": MessageLookupByLibrary.simpleMessage("その他の永続データ"),
+    "backupScopeOtherDesc": MessageLookupByLibrary.simpleMessage(
+      "復元に必要なその他のデータ",
+    ),
+    "backupScopeProfiles": MessageLookupByLibrary.simpleMessage("プロファイル"),
+    "backupScopeProfilesDesc": MessageLookupByLibrary.simpleMessage(
+      "プロファイル設定と関連情報",
+    ),
+    "backupScopeRules": MessageLookupByLibrary.simpleMessage("ルール"),
+    "backupScopeRulesDesc": MessageLookupByLibrary.simpleMessage(
+      "ルールセットとカスタムルール",
+    ),
+    "backupScopeSubscriptions": MessageLookupByLibrary.simpleMessage(
+      "サブスクリプション",
+    ),
+    "backupScopeSubscriptionsDesc": MessageLookupByLibrary.simpleMessage(
+      "サブスクリプション設定と保存済みデータ",
+    ),
+    "backupSize": MessageLookupByLibrary.simpleMessage("バックアップサイズ"),
     "backupSuccess": MessageLookupByLibrary.simpleMessage("バックアップが完了しました"),
+    "backupTime": MessageLookupByLibrary.simpleMessage("バックアップ時刻"),
+    "backupType": MessageLookupByLibrary.simpleMessage("バックアップ種類"),
     "basicInfo": MessageLookupByLibrary.simpleMessage("基本情報"),
     "basicStrategy": MessageLookupByLibrary.simpleMessage("基本ポリシー"),
     "batchAdd": MessageLookupByLibrary.simpleMessage("一括追加"),
@@ -524,12 +574,17 @@ class MessageLookup extends MessageLookupByLibrary {
       "電池の最適化を無視すると、アプリがバックグラウンドで動作し続けます。",
     ),
     "bind": MessageLookupByLibrary.simpleMessage("連携"),
+    "bindWebDAV": MessageLookupByLibrary.simpleMessage("WebDAV を接続"),
     "blacklistMode": MessageLookupByLibrary.simpleMessage("ブラックリストモード"),
     "blockConnection": MessageLookupByLibrary.simpleMessage("接続をブロック"),
     "brightness": MessageLookupByLibrary.simpleMessage("明度"),
+    "browseRemote": MessageLookupByLibrary.simpleMessage("リモートバックアップを表示"),
     "bypassDomain": MessageLookupByLibrary.simpleMessage("除外ドメイン"),
     "bypassDomainDesc": MessageLookupByLibrary.simpleMessage(
       "除外ドメインはシステムプロキシが有効な場合のみ適用されます。",
+    ),
+    "bypassDomainRequiresSystemProxy": MessageLookupByLibrary.simpleMessage(
+      "Enable system proxy first",
     ),
     "bypassPrivateRoute": MessageLookupByLibrary.simpleMessage(
       "プライベートアドレスをバイパス",
@@ -646,6 +701,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "crashDetectedTip": m7,
     "crashTest": MessageLookupByLibrary.simpleMessage("クラッシュテスト"),
     "create": MessageLookupByLibrary.simpleMessage("作成"),
+    "createBackupDesc": MessageLookupByLibrary.simpleMessage(
+      "設定・ノード・サブスクリプション・ルール・データベースを書き出す",
+    ),
+    "createFullBackup": MessageLookupByLibrary.simpleMessage("完全バックアップを作成"),
     "createProfileFromUrlTip": m8,
     "creationTime": MessageLookupByLibrary.simpleMessage("作成日時"),
     "currentOutboundDesc": MessageLookupByLibrary.simpleMessage(
@@ -686,6 +745,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "dashboardAddableSection": MessageLookupByLibrary.simpleMessage("追加できるカード"),
     "dashboardSplitStack": MessageLookupByLibrary.simpleMessage("スタックを分解"),
     "data": MessageLookupByLibrary.simpleMessage("Data"),
+    "dataBackupCenter": MessageLookupByLibrary.simpleMessage("データバックアップセンター"),
+    "dataVersion": MessageLookupByLibrary.simpleMessage("データバージョン"),
     "database": MessageLookupByLibrary.simpleMessage("データベース"),
     "databaseWriteFailedTip": MessageLookupByLibrary.simpleMessage(
       "変更の保存に失敗したため、元に戻しました",
@@ -703,6 +764,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "delayTest": MessageLookupByLibrary.simpleMessage("遅延テスト"),
     "delayTestTimeout": MessageLookupByLibrary.simpleMessage("遅延テストのタイムアウト"),
     "delete": MessageLookupByLibrary.simpleMessage("削除"),
+    "deleteBackup": MessageLookupByLibrary.simpleMessage("バックアップ記録を削除"),
+    "deleteBackupConfirm": MessageLookupByLibrary.simpleMessage(
+      "この記録を削除しますか？ローカルファイルは削除されません。",
+    ),
     "deleteMultipTip": m23,
     "deleteTip": m24,
     "desc": MessageLookupByLibrary.simpleMessage(
@@ -821,6 +886,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "追加しない場合、ポート 53 宛てのすべての DNS 問い合わせをハイジャックします（any:53）。",
     ),
     "dnsHijacking": MessageLookupByLibrary.simpleMessage("DNSハイジャック"),
+    "dnsHijackingDesc": MessageLookupByLibrary.simpleMessage(
+      "DNS 解決を Skyward が引き受けます",
+    ),
     "dnsLeakAdvice": MessageLookupByLibrary.simpleMessage(
       "不合格の項目は「詳細設定 → ネットワーク」で VPN と DNS ハイジャックを有効にし、システム設定のプライベート DNS を無効にしてください。DNS 上書きでは平文の上流を DoH に置き換えてください。",
     ),
@@ -871,6 +939,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "done": MessageLookupByLibrary.simpleMessage("完了"),
     "download": MessageLookupByLibrary.simpleMessage("ダウンロード"),
     "downloadBandwidth": MessageLookupByLibrary.simpleMessage("ダウンロード帯域幅"),
+    "downloadRestore": MessageLookupByLibrary.simpleMessage("ダウンロードして復元"),
     "duration": MessageLookupByLibrary.simpleMessage("経過時間"),
     "durationDays": m28,
     "durationHours": m29,
@@ -922,6 +991,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "expireTime": MessageLookupByLibrary.simpleMessage("有効期限"),
     "exportFile": MessageLookupByLibrary.simpleMessage("ファイルをエクスポート"),
     "exportLogs": MessageLookupByLibrary.simpleMessage("ログをエクスポート"),
+    "exportOrUpload": MessageLookupByLibrary.simpleMessage("書き出し / アップロード"),
     "exportSuccess": MessageLookupByLibrary.simpleMessage("エクスポートが完了しました"),
     "extend": MessageLookupByLibrary.simpleMessage("拡張"),
     "extendMode": MessageLookupByLibrary.simpleMessage("拡張モード"),
@@ -1216,6 +1286,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "liveConnections": MessageLookupByLibrary.simpleMessage("リアルタイム接続"),
     "loading": MessageLookupByLibrary.simpleMessage("読み込み中…"),
     "local": MessageLookupByLibrary.simpleMessage("ローカル"),
+    "localBackupDesc": MessageLookupByLibrary.simpleMessage(
+      "現在の Skyward データをすべて保存します。",
+    ),
     "localImage": MessageLookupByLibrary.simpleMessage("ローカル画像"),
     "localNetwork": MessageLookupByLibrary.simpleMessage("LAN プロキシ"),
     "localNetworkDeniedTip": MessageLookupByLibrary.simpleMessage(
@@ -1225,6 +1298,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "オフにすると、LAN・ループバック・マルチキャストのアドレスは仮想インターフェースを通りません。",
     ),
     "localProxies": MessageLookupByLibrary.simpleMessage("ローカルプロキシ"),
+    "localStorage": MessageLookupByLibrary.simpleMessage("ローカル保存"),
     "locationPermission": MessageLookupByLibrary.simpleMessage("位置情報の権限"),
     "locationPermissionDeniedMessage": MessageLookupByLibrary.simpleMessage(
       "位置情報の権限が拒否されたため、現在の Wi-Fi 名を取得できません。システム設定で位置情報の権限を手動で有効にしてください。",
@@ -1247,6 +1321,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "logsTest": MessageLookupByLibrary.simpleMessage("ログテスト"),
     "loopback": MessageLookupByLibrary.simpleMessage("UWP ループバック解除"),
     "loose": MessageLookupByLibrary.simpleMessage("ゆったり"),
+    "manageYourData": MessageLookupByLibrary.simpleMessage("Skyward データを管理"),
     "matchCase": MessageLookupByLibrary.simpleMessage("大文字と小文字を区別"),
     "matchSourceIp": MessageLookupByLibrary.simpleMessage("送信元IPにマッチ"),
     "matchTarget": MessageLookupByLibrary.simpleMessage("MATCH-TARGET"),
@@ -1291,6 +1366,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "more": MessageLookupByLibrary.simpleMessage("その他"),
     "moreThemeSettings": MessageLookupByLibrary.simpleMessage("テーマの詳細設定"),
     "motionSection": MessageLookupByLibrary.simpleMessage("モーション"),
+    "mtuFarAboveHint": MessageLookupByLibrary.simpleMessage(
+      "現在の値は一般的な 1500 より大幅に大きく、通信断やカクつきの原因になります。",
+    ),
+    "mtuRangeHint": MessageLookupByLibrary.simpleMessage("Suggested 1280–1500"),
     "name": MessageLookupByLibrary.simpleMessage("名前"),
     "navigationBarStyle": MessageLookupByLibrary.simpleMessage("ボトムバー"),
     "navigationSection": MessageLookupByLibrary.simpleMessage("ナビゲーションバー"),
@@ -1328,6 +1407,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "nextMatch": MessageLookupByLibrary.simpleMessage("次の一致"),
     "nextPeriod": MessageLookupByLibrary.simpleMessage("次へ"),
     "no": MessageLookupByLibrary.simpleMessage("いいえ"),
+    "noBackupRecords": MessageLookupByLibrary.simpleMessage("バックアップ記録はまだありません"),
+    "noBackupRecordsDesc": MessageLookupByLibrary.simpleMessage(
+      "バックアップを作成すると、ここに記録が表示されます。",
+    ),
     "noData": MessageLookupByLibrary.simpleMessage("データがありません"),
     "noInfo": MessageLookupByLibrary.simpleMessage("情報がありません"),
     "noLongerRemind": MessageLookupByLibrary.simpleMessage("今後表示しない"),
@@ -1421,6 +1504,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "preview": MessageLookupByLibrary.simpleMessage("プレビュー"),
     "previousMatch": MessageLookupByLibrary.simpleMessage("前の一致"),
     "previousPeriod": MessageLookupByLibrary.simpleMessage("前へ"),
+    "privacy": MessageLookupByLibrary.simpleMessage("Privacy"),
     "privacyPolicy": MessageLookupByLibrary.simpleMessage("Privacy Policy"),
     "privacyPolicyContactContent": MessageLookupByLibrary.simpleMessage(
       "If you have questions about this privacy policy, please open an issue at https://github.com/threely-lab/Skyward.",
@@ -2011,8 +2095,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "rcxWouldDo": MessageLookupByLibrary.simpleMessage("既定の動作"),
     "rcxWouldServers": m146,
     "rcxYaml": MessageLookupByLibrary.simpleMessage("YAML"),
+    "recentBackup": MessageLookupByLibrary.simpleMessage("最近のバックアップ"),
     "recentRequests": MessageLookupByLibrary.simpleMessage("最近のリクエスト"),
     "recommendedIcons": MessageLookupByLibrary.simpleMessage("おすすめ"),
+    "recordOnlyMetadata": MessageLookupByLibrary.simpleMessage(
+      "この記録はメタデータのみです。元のファイルから復元してください。",
+    ),
     "recordType": MessageLookupByLibrary.simpleMessage("レコードタイプ"),
     "redirPort": MessageLookupByLibrary.simpleMessage("Redirポート"),
     "redo": MessageLookupByLibrary.simpleMessage("やり直す"),
@@ -2051,12 +2139,27 @@ class MessageLookup extends MessageLookupByLibrary {
     "responseCode": MessageLookupByLibrary.simpleMessage("応答コード"),
     "restart": MessageLookupByLibrary.simpleMessage("再起動"),
     "restartCoreTip": MessageLookupByLibrary.simpleMessage("コアを再起動してもよろしいですか？"),
+    "restartPending": MessageLookupByLibrary.simpleMessage(
+      "Changes require applying and restarting VPN",
+    ),
+    "restartPendingCount": m147,
+    "restartTag": MessageLookupByLibrary.simpleMessage("Restart VPN"),
     "restore": MessageLookupByLibrary.simpleMessage("復元"),
     "restoreAllData": MessageLookupByLibrary.simpleMessage("すべてのデータを復元"),
+    "restoreBackup": MessageLookupByLibrary.simpleMessage("バックアップを復元"),
+    "restoreBackupDesc": MessageLookupByLibrary.simpleMessage(
+      "ローカルファイルからすべてのデータを読み込む",
+    ),
+    "restoreConfirmDesc": MessageLookupByLibrary.simpleMessage(
+      "復元すると現在のデータが上書きされ、自動的に元に戻せません。事前にバックアップしてください。",
+    ),
+    "restoreConfirmTitle": MessageLookupByLibrary.simpleMessage("復元の確認"),
+    "restoreDefault": MessageLookupByLibrary.simpleMessage("Restore default"),
     "restoreFullDesc": MessageLookupByLibrary.simpleMessage(
       "ローカルファイルから完全なデータを読み込む",
     ),
     "restoreOnlyConfig": MessageLookupByLibrary.simpleMessage("プロファイルのみ復元"),
+    "restoreSettings": MessageLookupByLibrary.simpleMessage("復元設定"),
     "restoreStrategy": MessageLookupByLibrary.simpleMessage("復元方式"),
     "restoreStrategyCompatible": MessageLookupByLibrary.simpleMessage("互換"),
     "restoreStrategyOverride": MessageLookupByLibrary.simpleMessage("上書き"),
@@ -2176,9 +2279,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "LinuxのユーザーIDにマッチ",
     ),
     "ruleEmpty": MessageLookupByLibrary.simpleMessage("ルールが空です"),
-    "ruleHitCount": m147,
-    "ruleHitDetail": m148,
-    "ruleHitShare": m149,
+    "ruleHitCount": m148,
+    "ruleHitDetail": m149,
+    "ruleHitShare": m150,
     "ruleHits": MessageLookupByLibrary.simpleMessage("ルールヒット"),
     "ruleListInvalid": MessageLookupByLibrary.simpleMessage(
       "ルールは 1 項目に 1 つのルールを書いた YAML リストにしてください。例：- DOMAIN,example.com,DIRECT",
@@ -2215,12 +2318,12 @@ class MessageLookup extends MessageLookupByLibrary {
       "ルールは対応する種類で始めてください。例：DOMAIN,example.com,DIRECT",
     ),
     "rules": MessageLookupByLibrary.simpleMessage("ルール"),
-    "rulesCount": m150,
+    "rulesCount": m151,
     "runTime": MessageLookupByLibrary.simpleMessage("稼働時間"),
     "running": MessageLookupByLibrary.simpleMessage("実行中"),
     "runtimeConfig": MessageLookupByLibrary.simpleMessage("ランタイム設定"),
     "safeMode": MessageLookupByLibrary.simpleMessage("セーフモード"),
-    "safeModeAppTitle": m151,
+    "safeModeAppTitle": m152,
     "saturation": MessageLookupByLibrary.simpleMessage("彩度"),
     "save": MessageLookupByLibrary.simpleMessage("保存"),
     "saveChanges": MessageLookupByLibrary.simpleMessage("変更を保存しますか？"),
@@ -2232,9 +2335,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "search": MessageLookupByLibrary.simpleMessage("検索"),
     "searchHint": MessageLookupByLibrary.simpleMessage("ページ、ノード、ツール、設定を検索"),
     "seconds": MessageLookupByLibrary.simpleMessage("秒"),
-    "secondsCount": m152,
+    "secondsCount": m153,
     "secretKey": MessageLookupByLibrary.simpleMessage("キー"),
-    "sectionsInEffect": m153,
+    "sectionsInEffect": m154,
     "select": MessageLookupByLibrary.simpleMessage("選択"),
     "selectAll": MessageLookupByLibrary.simpleMessage("すべて選択"),
     "selectRuleSet": MessageLookupByLibrary.simpleMessage("ルールセットを選択してください"),
@@ -2268,13 +2371,14 @@ class MessageLookup extends MessageLookupByLibrary {
       "スマートフォンのカメラでコードをスキャンし、開いたページにリンクを貼り付けてください。両方のデバイスを同じネットワークに接続する必要があります。",
     ),
     "server": MessageLookupByLibrary.simpleMessage("サーバー"),
-    "serviceAbnormalCount": m154,
+    "serverAddress": MessageLookupByLibrary.simpleMessage("サーバーアドレス"),
+    "serviceAbnormalCount": m155,
     "serviceAllAvailable": MessageLookupByLibrary.simpleMessage("すべて利用可能"),
     "serviceAvailable": MessageLookupByLibrary.simpleMessage("利用可能"),
     "serviceBlocked": MessageLookupByLibrary.simpleMessage("ブロック済み"),
     "serviceCheck": MessageLookupByLibrary.simpleMessage("検査"),
     "serviceCheckAll": MessageLookupByLibrary.simpleMessage("すべて検査"),
-    "serviceCheckedAt": m155,
+    "serviceCheckedAt": m156,
     "serviceComingSoon": MessageLookupByLibrary.simpleMessage("近日提供予定"),
     "serviceDisallowedIsp": MessageLookupByLibrary.simpleMessage(
       "許可されていない ISP",
@@ -2292,8 +2396,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "serviceUnsupportedRegion": MessageLookupByLibrary.simpleMessage("対象外の地域"),
     "settingEntries": MessageLookupByLibrary.simpleMessage("設定項目"),
     "settings": MessageLookupByLibrary.simpleMessage("設定"),
-    "settingsCount": m156,
-    "shareLinkUnreadable": m157,
+    "settingsCount": m157,
+    "shareLinkUnreadable": m158,
     "shareLinksInvalid": MessageLookupByLibrary.simpleMessage(
       "リンクからプロキシを読み取れませんでした",
     ),
@@ -2320,7 +2424,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "singleShareLinkOnly": MessageLookupByLibrary.simpleMessage(
       "ここにはリンクを 1 つだけ入力してください。複数の場合は一覧のクイック編集を使ってください",
     ),
-    "singleValueTip": m158,
+    "singleValueTip": m159,
     "size": MessageLookupByLibrary.simpleMessage("サイズ"),
     "skipCertVerify": MessageLookupByLibrary.simpleMessage("証明書の検証をスキップ"),
     "skipDomain": MessageLookupByLibrary.simpleMessage("スキップするドメイン"),
@@ -2377,6 +2481,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "複合スタック。TCP はシステムのカーネルスタック、UDP は gVisor で処理します。切り替え後は VPN の再起動が必要です。",
     ),
     "stackMode": MessageLookupByLibrary.simpleMessage("スタックモード"),
+    "stackModeShortDesc": MessageLookupByLibrary.simpleMessage(
+      "Network stack; usually keep default",
+    ),
     "stackSystemDesc": MessageLookupByLibrary.simpleMessage(
       "TCP はシステムのカーネルスタック、UDP はカーネル転送で処理します。切り替え後は VPN の再起動が必要です。",
     ),
@@ -2386,6 +2493,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "標準モード：プロファイルにルールを追加します",
     ),
     "start": MessageLookupByLibrary.simpleMessage("開始"),
+    "startBackup": MessageLookupByLibrary.simpleMessage("バックアップを開始"),
     "startFromScratch": MessageLookupByLibrary.simpleMessage("最初から作成"),
     "startVpn": MessageLookupByLibrary.simpleMessage("VPNを起動しています…"),
     "startupAndBackground": MessageLookupByLibrary.simpleMessage("起動とバックグラウンド"),
@@ -2396,6 +2504,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "stop": MessageLookupByLibrary.simpleMessage("停止"),
     "stopVpn": MessageLookupByLibrary.simpleMessage("VPNを停止しています…"),
     "storage": MessageLookupByLibrary.simpleMessage("ストレージ"),
+    "storageLocation": MessageLookupByLibrary.simpleMessage("保存先"),
     "strategy": MessageLookupByLibrary.simpleMessage("戦略"),
     "strictRoute": MessageLookupByLibrary.simpleMessage("厳格なルーティング"),
     "strictRouteDesc": MessageLookupByLibrary.simpleMessage(
@@ -2411,6 +2520,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "system": MessageLookupByLibrary.simpleMessage("システム"),
     "systemApp": MessageLookupByLibrary.simpleMessage("システムアプリ"),
     "systemProxy": MessageLookupByLibrary.simpleMessage("システムプロキシ"),
+    "systemProxyDesc": MessageLookupByLibrary.simpleMessage(
+      "システムの HTTP プロキシを設定します",
+    ),
     "tab": MessageLookupByLibrary.simpleMessage("タブ"),
     "tabAnimation": MessageLookupByLibrary.simpleMessage("タブアニメーション"),
     "takeoverScope": MessageLookupByLibrary.simpleMessage("適用範囲"),
@@ -2423,6 +2535,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "target": MessageLookupByLibrary.simpleMessage("宛先"),
     "tcpConcurrent": MessageLookupByLibrary.simpleMessage("TCP同時接続"),
     "temporary": MessageLookupByLibrary.simpleMessage("一時ファイル"),
+    "testConnection": MessageLookupByLibrary.simpleMessage("接続をテスト"),
     "testInterval": MessageLookupByLibrary.simpleMessage("テスト間隔"),
     "testUrl": MessageLookupByLibrary.simpleMessage("テストURL"),
     "testWhenUsed": MessageLookupByLibrary.simpleMessage("使用時にテスト"),
@@ -2454,15 +2567,18 @@ class MessageLookup extends MessageLookupByLibrary {
     "tproxyPort": MessageLookupByLibrary.simpleMessage("TProxyポート"),
     "traffic": MessageLookupByLibrary.simpleMessage("通信量"),
     "trafficOverview": MessageLookupByLibrary.simpleMessage("トラフィック概要"),
-    "trafficPeak": m159,
-    "trafficPeakDateLine": m160,
-    "trafficPeakLine": m161,
+    "trafficPeak": m160,
+    "trafficPeakDateLine": m161,
+    "trafficPeakLine": m162,
+    "trafficProcessing": MessageLookupByLibrary.simpleMessage(
+      "Traffic processing",
+    ),
     "trafficRanking": MessageLookupByLibrary.simpleMessage("トラフィックランキング"),
-    "trafficTotal": m162,
+    "trafficTotal": m163,
     "trafficTrend": MessageLookupByLibrary.simpleMessage("トラフィック傾向"),
     "trafficUsage": MessageLookupByLibrary.simpleMessage("トラフィック統計"),
     "transport": MessageLookupByLibrary.simpleMessage("トランスポート"),
-    "transportHeaders": m163,
+    "transportHeaders": m164,
     "tun": MessageLookupByLibrary.simpleMessage("TUN"),
     "tunAuthorizationFailed": MessageLookupByLibrary.simpleMessage(
       "TUN の権限を取得できなかったため、オフにしました。",
@@ -2487,6 +2603,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "UDP タイムアウトは秒単位で、gvisor・system・mixed スタックでのみ有効です。",
     ),
     "ultra": MessageLookupByLibrary.simpleMessage("最高"),
+    "unbind": MessageLookupByLibrary.simpleMessage("接続を解除"),
     "undo": MessageLookupByLibrary.simpleMessage("元に戻す"),
     "unifiedDelay": MessageLookupByLibrary.simpleMessage("統一遅延"),
     "unknown": MessageLookupByLibrary.simpleMessage("不明"),
@@ -2495,10 +2612,69 @@ class MessageLookup extends MessageLookupByLibrary {
     "unnamed": MessageLookupByLibrary.simpleMessage("名称未設定"),
     "unpinWindow": MessageLookupByLibrary.simpleMessage("固定を解除"),
     "update": MessageLookupByLibrary.simpleMessage("更新"),
+    "updateAndroidInstallDescription": MessageLookupByLibrary.simpleMessage(
+      "Android のインストーラーで続行してください。求められた場合は Skyward にアプリのインストールを許可してください。",
+    ),
+    "updateAutoInstallDesktop": MessageLookupByLibrary.simpleMessage(
+      "自動インストール（デスクトップ）",
+    ),
+    "updateAutomaticInstallAllow": MessageLookupByLibrary.simpleMessage(
+      "自動インストールを許可",
+    ),
+    "updateAutomaticInstallDescription": MessageLookupByLibrary.simpleMessage(
+      "確認済みの安定版更新を毎回確認せずにインストールできます。VPN が切断されることはありません。Android では確認が必要な場合があります。",
+    ),
+    "updateAutomaticInstallManual": MessageLookupByLibrary.simpleMessage(
+      "手動のままにする",
+    ),
+    "updateAutomaticInstallTitle": MessageLookupByLibrary.simpleMessage(
+      "自動インストールを許可しますか？",
+    ),
+    "updateChannel": MessageLookupByLibrary.simpleMessage("更新チャンネル"),
+    "updateCheckAgain": MessageLookupByLibrary.simpleMessage("再確認"),
+    "updateCheckFailedDescription": MessageLookupByLibrary.simpleMessage(
+      "更新を確認できません。ネットワーク接続を確認して再試行してください。",
+    ),
+    "updateCheckingDescription": MessageLookupByLibrary.simpleMessage(
+      "更新サービスに接続しています…",
+    ),
+    "updateDownloadComplete": MessageLookupByLibrary.simpleMessage("ダウンロード完了"),
+    "updateDownloadFailed": MessageLookupByLibrary.simpleMessage("ダウンロード失敗"),
+    "updateDownloadFailedDescription": MessageLookupByLibrary.simpleMessage(
+      "更新をダウンロードできませんでした。ネットワーク接続を確認して再試行してください。",
+    ),
+    "updateDownloadInBackground": MessageLookupByLibrary.simpleMessage(
+      "バックグラウンドで続行",
+    ),
+    "updateDownloadWifiOnly": MessageLookupByLibrary.simpleMessage(
+      "Wi-Fi 接続時のみダウンロード",
+    ),
+    "updateDownloadingDescription": MessageLookupByLibrary.simpleMessage(
+      "このパネルを閉じてもダウンロードは続行されます。",
+    ),
+    "updateGotIt": MessageLookupByLibrary.simpleMessage("閉じる"),
+    "updateInstall": MessageLookupByLibrary.simpleMessage("インストール"),
+    "updateInstallAndRestart": MessageLookupByLibrary.simpleMessage(
+      "インストールして再起動",
+    ),
+    "updateInstalledVersion": m165,
+    "updateLater": MessageLookupByLibrary.simpleMessage("後で"),
+    "updateLatestDescription": MessageLookupByLibrary.simpleMessage(
+      "最新バージョンです。更新は不要です。",
+    ),
+    "updateNotifyOnUpdate": MessageLookupByLibrary.simpleMessage("新しいバージョンを通知"),
+    "updatePreferencesTitle": MessageLookupByLibrary.simpleMessage("更新設定"),
+    "updatePrereleaseChannel": MessageLookupByLibrary.simpleMessage("プレリリース版"),
+    "updateReadyDescription": MessageLookupByLibrary.simpleMessage(
+      "更新の準備ができました。都合のよいときにインストールして Skyward を再起動してください。",
+    ),
+    "updateReleaseNotes": MessageLookupByLibrary.simpleMessage("更新内容"),
+    "updateStableChannel": MessageLookupByLibrary.simpleMessage("安定版"),
     "upload": MessageLookupByLibrary.simpleMessage("アップロード"),
+    "uploadBackup": MessageLookupByLibrary.simpleMessage("バックアップをアップロード"),
     "uploadBandwidth": MessageLookupByLibrary.simpleMessage("アップロード帯域幅"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
-    "urlTip": m164,
+    "urlTip": m166,
     "usageDetails": MessageLookupByLibrary.simpleMessage("使用の詳細"),
     "usageStats": MessageLookupByLibrary.simpleMessage("使用状況"),
     "useHosts": MessageLookupByLibrary.simpleMessage("Hostsを使用"),
@@ -2528,8 +2704,28 @@ class MessageLookup extends MessageLookupByLibrary {
       "VPN は VpnService でシステムの全トラフィックを自動的にルーティングします。",
     ),
     "webDAVConfiguration": MessageLookupByLibrary.simpleMessage("WebDAV設定"),
+    "webdavBoundDesc": MessageLookupByLibrary.simpleMessage(
+      "接続すると、バックアップのアップロードとリモートファイルからの復元ができます。",
+    ),
+    "webdavBoundDescShort": MessageLookupByLibrary.simpleMessage(
+      "バインド済み。バックアップを手動でアップロード・ダウンロードできます。",
+    ),
+    "webdavConnectFailed": MessageLookupByLibrary.simpleMessage("接続失敗"),
+    "webdavConnectFailedDesc": MessageLookupByLibrary.simpleMessage(
+      "サーバーに接続できません。アドレスとネットワークを確認して再試行してください。",
+    ),
     "webdavDesc": MessageLookupByLibrary.simpleMessage(
       "自分の WebDAV サーバーにバックアップを保存し、手動でアップロード／ダウンロード",
+    ),
+    "webdavNotBound": MessageLookupByLibrary.simpleMessage("未バインド"),
+    "webdavNotBoundDesc": MessageLookupByLibrary.simpleMessage(
+      "自分の WebDAV サーバーをバインドすると、バックアップのアップロード、リモートファイルの閲覧、復元ができます。",
+    ),
+    "webrtcBlockedSafe": MessageLookupByLibrary.simpleMessage(
+      "Safest; some calls may fail",
+    ),
+    "webrtcFollowRules": MessageLookupByLibrary.simpleMessage(
+      "Don\'t intervene; follow rules",
     ),
     "webrtcGuard": MessageLookupByLibrary.simpleMessage("WebRTC"),
     "webrtcGuardBlock": MessageLookupByLibrary.simpleMessage("遮断"),
@@ -2538,6 +2734,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "webrtcGuardOff": MessageLookupByLibrary.simpleMessage("未処理"),
     "webrtcGuardProxy": MessageLookupByLibrary.simpleMessage("プロキシ経由"),
+    "webrtcGuardShortDesc": MessageLookupByLibrary.simpleMessage(
+      "Controls whether browsers can bypass proxy and expose real IP",
+    ),
     "webrtcLeakAdvice": MessageLookupByLibrary.simpleMessage(
       "「遮断」では反射アドレスが表示されないのが正常です。実際の漏れを調べるには、「詳細設定 → ネットワーク」で WebRTC を一時的に「そのまま」にし、確認後に戻してください。",
     ),
@@ -2565,16 +2764,19 @@ class MessageLookup extends MessageLookupByLibrary {
     "webrtcLeakStunUnresolved": MessageLookupByLibrary.simpleMessage(
       "STUN ホストを解決できません。ネットワークが利用できません",
     ),
+    "webrtcProxyUdp": MessageLookupByLibrary.simpleMessage(
+      "Needs UDP-capable node",
+    ),
     "week": MessageLookupByLibrary.simpleMessage("週"),
-    "weekOfYear": m165,
-    "weeklyRange": m166,
+    "weekOfYear": m167,
+    "weeklyRange": m168,
     "whitelistMode": MessageLookupByLibrary.simpleMessage("ホワイトリストモード"),
     "writeToSystem": MessageLookupByLibrary.simpleMessage("システムに書き込む"),
     "writeToSystemDesc": MessageLookupByLibrary.simpleMessage(
       "システムに書き込むを有効にするとシステムクロックも設定します。Android では無視されます。",
     ),
-    "yearsAgo": m167,
-    "yearsAgoShort": m168,
+    "yearsAgo": m169,
+    "yearsAgoShort": m170,
     "yes": MessageLookupByLibrary.simpleMessage("はい"),
     "zhCN": MessageLookupByLibrary.simpleMessage("簡体字中国語"),
   };

@@ -11,12 +11,26 @@ import 'package:skyward/providers/action.dart';
 import 'package:skyward/providers/app.dart';
 import 'package:skyward/providers/config.dart';
 import 'package:skyward/state.dart';
+import 'package:skyward/ui/icons/android_settings_glyphs.dart';
 import 'package:skyward/ui/icons/icons.dart';
 import 'package:skyward/views/page_large_title.dart';
 import 'package:skyward/ui/ui.dart';
 import 'package:skyward/widgets/config_item.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+/// A section heading clears the card above it by 20 dp once [ListHeader] has
+/// taken its own line-height overhang out of the top inset.
+const _headerPadding = EdgeInsets.only(left: 16, right: 16, top: 32, bottom: 8);
+
+/// The first heading sits just under the floating bar; a full section gap
+/// here would leave a strip of empty page above the first card.
+const _firstHeaderPadding = EdgeInsets.only(
+  left: 16,
+  right: 16,
+  top: 8,
+  bottom: 8,
+);
 
 /// The same archive, two destinations.
 ///
@@ -202,8 +216,174 @@ class _BackupAndRestoreState extends ConsumerState<BackupAndRestore> {
     await _restore(option, (_) async => path);
   }
 
+  Future<void> _showCreateBackup({required bool webdav}) async {
+    await showFormSheet<void>(
+      context: context,
+      builder: (_) => BackupConfirmSheet(
+        onStart: webdav
+            ? () => unawaited(_backupOnWebDAV())
+            : () => unawaited(_backupOnLocal()),
+      ),
+    );
+  }
+
+  Widget _androidPage(BuildContext context) {
+    final l = context.appLocalizations;
+    final dav = ref.watch(davSettingProvider);
+    final isLoading = ref.watch(loadingProvider(LoadingTag.backup_restore));
+    // A page reached from the tools list, so it wears the same bar as every
+    // other one: the title sits in the bar, not as a heading in the body.
+    return CommonScaffold(
+      rowSeparators: false,
+      isLoading: isLoading,
+      title: l.backupAndRestore,
+      body: ListView(
+        padding: const EdgeInsets.symmetric(horizontal: 16).copyWith(
+          top: context.cardTopPadding - 8,
+          bottom: 16 + context.bottomInset,
+        ),
+        children: [
+          // Every section follows the same rhythm: a heading outside the
+          // card, then one card holding the description and the rows.
+          ListHeader(title: l.remote, padding: _firstHeaderPadding),
+          ValueListenableBuilder<bool?>(
+            valueListenable: _davConnection,
+            builder: (context, connectivity, _) => _AndroidWebDavCard(
+              dav: dav,
+              connectivity: connectivity,
+              onBind: () => _showAddWebDAV(dav),
+              onTest: () => unawaited(_davConnection.update(dav, force: true)),
+              onUpload: () => _showCreateBackup(webdav: true),
+              onBrowse: _restoreOnWebDAV,
+              onUnbind: () async {
+                final bound = dav;
+                if (bound == null) return;
+                final ok = await dialogs.showMessage(
+                  title: l.unbind,
+                  message: TextSpan(
+                    text: '${bound.user} · ${_maskUri(bound.uri)}',
+                  ),
+                  confirmText: l.unbind,
+                  destructive: true,
+                );
+                if (ok != true || !mounted) return;
+                ref.read(davSettingProvider.notifier).update((_) => null);
+              },
+            ),
+          ),
+          ListHeader(title: l.localStorage, padding: _headerPadding),
+          Material(
+            color: SurfaceLevel.card.colorOf(context.colorScheme),
+            shape: AppShape.xl,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+                  child: Text(
+                    l.localBackupDesc,
+                    style: AppTextStyle.caption1
+                        .of(context)
+                        .copyWith(color: context.colorScheme.onSurfaceVariant),
+                  ),
+                ),
+                generateGroup([
+                  ListItem(
+                    leading: const IconWell(
+                      AndroidSettingsGlyphs.export,
+                      side: 28,
+                      glyphSize: 20,
+                    ),
+                    horizontalTitleGap: 12,
+                    arrow: true,
+                    onTap: () => _showCreateBackup(webdav: false),
+                    title: Text(l.createFullBackup),
+                    subtitle: Text(l.createBackupDesc),
+                  ),
+                  ListItem(
+                    leading: const IconWell(
+                      AndroidSettingsGlyphs.importFile,
+                      side: 28,
+                      glyphSize: 20,
+                    ),
+                    horizontalTitleGap: 12,
+                    arrow: true,
+                    onTap: _restoreOnLocal,
+                    title: Text(l.restoreBackup),
+                    subtitle: Text(l.restoreBackupDesc),
+                  ),
+                ]),
+              ],
+            ),
+          ),
+          if (_history.isNotEmpty)
+            ExpansionTile(
+              title: Text(l.backupRecords),
+              children: [
+                _HistoryCard(
+                  history: _history,
+                  onDelete: (record) async {
+                    final ok = await dialogs.showMessage(
+                      title: l.deleteBackup,
+                      message: TextSpan(text: l.deleteBackupConfirm),
+                      confirmText: l.delete,
+                      destructive: true,
+                    );
+                    if (ok != true) return;
+                    await removeBackupRecord(record.id);
+                    await _reloadHistory();
+                  },
+                ),
+              ],
+            ),
+          ListHeader(title: l.restoreSettings, padding: _headerPadding),
+          Material(
+            color: SurfaceLevel.card.colorOf(context.colorScheme),
+            shape: AppShape.xl,
+            child: generateGroup([
+              ListItem<RestoreStrategy>.options(
+                leading: const IconWell(
+                  AndroidSettingsGlyphs.sliders,
+                  side: 28,
+                  glyphSize: 20,
+                ),
+                horizontalTitleGap: 12,
+                title: Text(l.restoreStrategy),
+                options: RestoreStrategy.values,
+                value: ref.watch(
+                  appSettingProvider.select((state) => state.restoreStrategy),
+                ),
+                textBuilder: (strategy) => strategy.label,
+                onChanged: (value) => ref
+                    .read(appSettingProvider.notifier)
+                    .update((state) => state.copyWith(restoreStrategy: value)),
+              ),
+              ListItem(
+                leading: const IconWell(
+                  AndroidSettingsGlyphs.resources,
+                  side: 28,
+                  glyphSize: 20,
+                ),
+                horizontalTitleGap: 12,
+                title: Text(l.backupScopeCurrent),
+                subtitle: Text(l.backupScopeAllDesc),
+                trailing: Text(
+                  l.backupScopeAll,
+                  style: AppTextStyle.caption1
+                      .of(context)
+                      .copyWith(color: context.colorScheme.onSurfaceVariant),
+                ),
+              ),
+            ]),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (system.isAndroid) return _androidPage(context);
     final appLocalizations = context.appLocalizations;
     final dav = ref.watch(davSettingProvider);
     final isLoading = ref.watch(loadingProvider(LoadingTag.backup_restore));
@@ -591,6 +771,261 @@ class _HistoryCard extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _AndroidWebDavCard extends StatelessWidget {
+  const _AndroidWebDavCard({
+    required this.dav,
+    required this.connectivity,
+    required this.onBind,
+    required this.onTest,
+    required this.onUpload,
+    required this.onBrowse,
+    required this.onUnbind,
+  });
+
+  final DAVProps? dav;
+  final bool? connectivity;
+  final VoidCallback onBind;
+  final VoidCallback onTest;
+  final VoidCallback onUpload;
+  final VoidCallback onBrowse;
+  final VoidCallback onUnbind;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.appLocalizations;
+    final colorScheme = context.colorScheme;
+    final bound = dav != null;
+    final probing = bound && connectivity == null;
+
+    final (String label, Color color) = switch ((bound, connectivity)) {
+      (false, _) => (l.webdavNotBound, colorScheme.onSurfaceVariant),
+      (true, null) => (l.connecting, colorScheme.onSurfaceVariant),
+      (true, true) => (l.connected, const Color(0xFF16A34A)),
+      (true, false) => (l.webdavConnectFailed, colorScheme.destructive),
+    };
+
+    // A Material ancestor is required: ListTile paints its ink on the nearest
+    // Material, and a plain DecoratedBox would swallow the splash (and trip
+    // Flutter's debug assertion).
+    final description = switch ((bound, connectivity)) {
+      (false, _) => l.webdavNotBoundDesc,
+      (true, true) || (true, null) => l.webdavBoundDescShort,
+      (true, false) => l.webdavConnectFailedDesc,
+    };
+    return Material(
+      color: SurfaceLevel.card.colorOf(colorScheme),
+      shape: AppShape.xl,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      description,
+                      style: AppTextStyle.caption1
+                          .of(context)
+                          .copyWith(color: colorScheme.onSurfaceVariant),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: ShapeDecoration(
+                      color: color.withValues(alpha: 0.12),
+                      shape: AppShape.full,
+                    ),
+                    child: Text(
+                      label,
+                      style: AppTextStyle.caption2
+                          .of(context)
+                          .copyWith(color: color),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            if (!bound)
+              Align(
+                alignment: AlignmentDirectional.center,
+                child: FilledButton(
+                  onPressed: onBind,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: colorScheme.primary,
+                    foregroundColor: colorScheme.onPrimary,
+                    shape: AppShape.full,
+                    minimumSize: const Size(0, 48),
+                    padding: const EdgeInsets.symmetric(horizontal: 24),
+                    textStyle: AppTextStyle.subheadline.of(
+                      context,
+                      emphasized: true,
+                    ),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  child: Text(l.bindWebDAV),
+                ),
+              )
+            else ...[
+              ListItem(
+                leading: const IconWell(
+                  AndroidSettingsGlyphs.cloudSync,
+                  side: 28,
+                  glyphSize: 20,
+                ),
+                horizontalTitleGap: 12,
+                title: Text(dav!.user),
+                subtitle: Text(
+                  '${l.serverAddress}: ${_maskUri(dav!.uri)}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                trailing: TonalButton(label: l.edit, onPressed: onBind),
+              ),
+              const SizedBox(height: 8),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: TonalButton(
+                        label: l.testConnection,
+                        onPressed: probing ? null : onTest,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: TonalButton(
+                        label: l.uploadBackup,
+                        onPressed: probing ? null : onUpload,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 8),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: TonalButton(
+                        label: l.downloadRestore,
+                        onPressed: probing ? null : onBrowse,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: TonalButton(label: l.unbind, onPressed: onUnbind),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Show only scheme and host: the URI may carry a path or credentials that
+/// should not sit in a screenshot or a shoulder-surfed screen.
+String _maskUri(String uri) {
+  final parsed = Uri.tryParse(uri);
+  if (parsed == null || parsed.host.isEmpty) return uri;
+  final scheme = parsed.scheme.isEmpty ? '' : '${parsed.scheme}://';
+  final host = parsed.host;
+  return parsed.port == 0 || parsed.port == 80 || parsed.port == 443
+      ? '$scheme$host'
+      : '$scheme$host:${parsed.port}';
+}
+
+class BackupConfirmSheet extends StatelessWidget {
+  const BackupConfirmSheet({super.key, required this.onStart});
+
+  final VoidCallback onStart;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.appLocalizations;
+    final scopes = <(String, String)>[
+      (l.backupScopeConfig, l.backupScopeConfigDesc),
+      (l.backupScopeProfiles, l.backupScopeProfilesDesc),
+      (l.backupScopeSubscriptions, l.backupScopeSubscriptionsDesc),
+      (l.backupScopeRules, l.backupScopeRulesDesc),
+      (l.backupScopeDatabase, l.backupScopeDatabaseDesc),
+      (l.backupScopeOther, l.backupScopeOtherDesc),
+    ];
+    return FormPage(
+      title: l.createFullBackup,
+      saveLabel: l.startBackup,
+      onSave: () {
+        Navigator.pop(context);
+        onStart();
+      },
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Text(
+            l.backupIntent,
+            style: AppTextStyle.body
+                .of(context)
+                .copyWith(color: context.colorScheme.onSurfaceVariant),
+          ),
+        ),
+        for (final (title, desc) in scopes)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const GlyphIcon(
+                  AndroidSettingsGlyphs.checkCircle,
+                  size: 20,
+                  color: Color(0xFF16A34A),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title, style: AppTextStyle.body.of(context)),
+                      const SizedBox(height: 2),
+                      Text(
+                        desc,
+                        style: AppTextStyle.caption1
+                            .of(context)
+                            .copyWith(
+                              color: context.colorScheme.onSurfaceVariant,
+                            ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        const SizedBox(height: 8),
+        Text(
+          l.backupIntegrityNote,
+          style: AppTextStyle.caption1
+              .of(context)
+              .copyWith(color: context.colorScheme.onSurfaceVariant),
+        ),
+        const SizedBox(height: 16),
+      ],
     );
   }
 }

@@ -1,10 +1,10 @@
 import 'package:skyward/common/common.dart';
 import 'package:skyward/enum/enum.dart';
 import 'package:skyward/features/features.dart';
-import 'package:skyward/l10n/l10n.dart';
 import 'package:skyward/models/models.dart';
 import 'package:skyward/providers/providers.dart';
 import 'package:skyward/state.dart';
+import 'package:skyward/ui/icons/android_settings_glyphs.dart';
 import 'package:skyward/ui/icons/icons.dart';
 import 'package:skyward/views/about.dart';
 import 'package:skyward/views/appearance.dart';
@@ -155,7 +155,8 @@ class _VersionItem extends ConsumerWidget {
               : '${appLocalizations.versionUpdateDownloading} ${(progress * 100).round()}%')
         : version;
     Future<void> checkUpdate() async {
-      if (ref.read(commonActionProvider.notifier).isDownloadingUpdate) {
+      if (!system.isAndroid &&
+          ref.read(commonActionProvider.notifier).isDownloadingUpdate) {
         return;
       }
       final prefs = await loadUpdatePreferences();
@@ -163,6 +164,7 @@ class _VersionItem extends ConsumerWidget {
         configured: prefs.channel,
         isPreBuild: globalState.isPre,
       );
+      if (!context.mounted) return;
       await showUpdateSheet(
         context,
         check: () => request.checkForUpdate(channel),
@@ -183,7 +185,11 @@ class _VersionItem extends ConsumerWidget {
             ),
             const SizedBox(width: 8),
           ],
-          const GlyphIcon(AppGlyphs.chevronForward),
+          GlyphIcon(
+            system.isAndroid
+                ? AndroidSettingsGlyphs.chevronForward
+                : AppGlyphs.chevronForward,
+          ),
         ],
       ),
       onTap: checkUpdate,
@@ -197,7 +203,9 @@ class _PreferencesItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListItem.open(
-      leading: const IconWell(AppGlyphs.sliders),
+      leading: IconWell(
+        system.isAndroid ? AndroidSettingsGlyphs.sliders : AppGlyphs.sliders,
+      ),
       title: Text(context.appLocalizations.preferences),
       widget: const AppearanceView(),
     );
@@ -210,7 +218,9 @@ class _DiagnosticsItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListItem.open(
-      leading: const IconWell(AppGlyphs.status),
+      leading: IconWell(
+        system.isAndroid ? AndroidSettingsGlyphs.status : AppGlyphs.status,
+      ),
       title: Text(context.appLocalizations.diagnostics),
       widget: const DiagnosticsView(),
     );
@@ -223,7 +233,11 @@ class _BackupItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListItem.open(
-      leading: const IconWell(AppGlyphs.cloudSync),
+      leading: IconWell(
+        system.isAndroid
+            ? AndroidSettingsGlyphs.cloudSync
+            : AppGlyphs.cloudSync,
+      ),
       title: Text(context.appLocalizations.backupAndRestore),
       widget: const BackupAndRestore(),
     );
@@ -250,7 +264,9 @@ class _NetworkItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final appLocalizations = context.appLocalizations;
     return ListItem.open(
-      leading: const IconWell(AppGlyphs.key),
+      leading: IconWell(
+        system.isAndroid ? AndroidSettingsGlyphs.key : AppGlyphs.key,
+      ),
       title: Text(appLocalizations.network),
       widget: BaseScaffold(
         rowSeparators: false,
@@ -267,7 +283,9 @@ class _GeneralItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListItem.open(
-      leading: const IconWell(AppGlyphs.settings),
+      leading: IconWell(
+        system.isAndroid ? AndroidSettingsGlyphs.settings : AppGlyphs.settings,
+      ),
       title: Text(context.appLocalizations.general),
       widget: const GeneralView(),
     );
@@ -280,7 +298,9 @@ class _AdvancedConfigItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListItem.open(
-      leading: const IconWell(AppGlyphs.wrench),
+      leading: IconWell(
+        system.isAndroid ? AndroidSettingsGlyphs.wrench : AppGlyphs.wrench,
+      ),
       title: Text(context.appLocalizations.advancedConfig),
       widget: const AdvancedConfigView(),
     );
@@ -293,7 +313,9 @@ class _DeveloperItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListItem.open(
-      leading: const IconWell(AppGlyphs.cpu),
+      leading: IconWell(
+        system.isAndroid ? AndroidSettingsGlyphs.cpu : AppGlyphs.cpu,
+      ),
       title: Text(context.appLocalizations.developerMode),
       widget: const DeveloperView(),
     );
