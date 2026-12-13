@@ -185,6 +185,12 @@ void main() {
             expect(primary.left, greaterThanOrEqualTo(card.left));
             expect(primary.right, lessThanOrEqualTo(card.right));
             expect(primary.bottom, closeTo(card.bottom - 12, 1));
+            expect(
+              tester
+                  .getRect(find.byKey(const ValueKey('update-backdrop')))
+                  .bottom,
+              lessThanOrEqualTo(primary.top),
+            );
             if (!found) {
               expect(
                 find.byKey(const ValueKey('update-caption')),
