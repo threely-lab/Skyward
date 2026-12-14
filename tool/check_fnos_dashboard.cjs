@@ -26,6 +26,8 @@ async function main() {
         const endpoint = decodeURIComponent(url.pathname.replace('/app/skyward', ''));
         const respond = (body, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
         if (url.pathname === '/favicon.ico') return route.fulfill({ status: 204 });
+        if (endpoint === '/icon.png' || endpoint === '/coast.svg') return route.fulfill({ path: path.join(root, 'fnos/app/www', endpoint) });
+        if (endpoint === '/api/check' && url.searchParams.get('mode') === 'proxy') return respond({ ip: '203.0.113.8' });
         if (endpoint === '/' || endpoint === '') return route.fulfill({ contentType: 'text/html', body: html });
         if (endpoint === failedEndpoint) return respond({ message: '模拟接口不可用' }, 502);
         if (heldRefresh && endpoint.startsWith('/mihomo/') && request.method() === 'GET') {
@@ -67,9 +69,10 @@ async function main() {
           mode = request.postDataJSON().mode;
           return route.fulfill({ status: 204 });
         }
-        if (endpoint === '/mihomo/configs') return respond({ mode });
+        if (endpoint === '/mihomo/configs') return respond({ mode, tun: { enable: true } });
         if (endpoint === '/mihomo/version') return respond({ version: 'mihomo-preview' });
-        if (endpoint === '/mihomo/connections') return respond({ connections: [{ id: 'sample', metadata: { host: 'very-long-destination.example.com' }, chains: ['PROXY', names[0]], rule: 'MATCH', download: 18764212, upload: 117802 }] });
+        if (endpoint === '/mihomo/connections') return respond({ uploadTotal: 117802, downloadTotal: 18764212,
+          connections: [{ id: 'sample', metadata: { host: 'very-long-destination.example.com', sourceIP: '127.0.0.1', destinationIP: '192.0.2.1', network: 'tcp' }, chains: [names[0], 'PROXY'], rule: 'MATCH', download: 18764212, upload: 117802 }] });
         if (endpoint === '/mihomo/rules') return respond({ rules: [{ type: 'MATCH', payload: '', proxy: 'PROXY' }] });
         if (endpoint === '/api/config') return respond({ error: 'admin only' }, 403);
         if (endpoint === '/api/logs') return route.fulfill({ contentType: 'text/plain', body: 'preview core ready' });
@@ -80,8 +83,28 @@ async function main() {
       await page.waitForFunction(() => document.querySelectorAll('.node').length === 8);
       await page.waitForFunction(() => !document.getElementById('refresh').disabled);
       assert.equal(await page.locator('#status').textContent(), '内核运行中');
+      assert.equal(await page.locator('#downloadTotal').textContent(), '累计 17.9 MB');
+      assert.equal(await page.locator('#tunState').textContent(), 'TUN 已启用');
+      await page.locator('#probe').click();
+      await page.waitForFunction(() => document.getElementById('exitIp').textContent === '203.0.113.8');
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'Page overflows at ' + width);
       await page.screenshot({ path: path.join(root, 'test-results', `fnos-${width}.png`), fullPage: true });
+      const visit = async name => {
+        await page.locator(`nav a[href="#${name}"]`).click();
+        await page.locator(`[data-page="${name}"]`).waitFor();
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `${name} overflows at ${width}`);
+      };
+      await visit('profile');
+      assert.equal(await page.locator('#subUrl').textContent(), 'example.com');
+      await visit('connections');
+      await page.locator('#connSearch').fill('192.0.2.1');
+      await page.locator('#conns summary').click();
+      await page.locator('#refresh').click();
+      await page.waitForFunction(() => !document.getElementById('refresh').disabled);
+      assert.equal(await page.locator('#conns details[open]').count(), 1);
+      await page.locator('#connSearch').fill('missing');
+      assert.equal(await page.locator('.connection').count(), 0);
+      await visit('home');
 
       await page.locator('#modes [data-mode="global"]').click();
       await page.waitForFunction(() => document.querySelector('[data-mode="global"]').getAttribute('aria-pressed') === 'true');
@@ -109,6 +132,9 @@ async function main() {
       await page.waitForFunction(() => !document.getElementById('refresh').disabled);
       assert.equal(await page.locator('[data-mode="direct"]').getAttribute('aria-pressed'), 'true', 'A stale refresh must not undo a mode change');
 
+      await page.locator('#shortcuts button').first().click();
+      await page.locator('#group').waitFor();
+      await page.screenshot({ path: path.join(root, 'test-results', `fnos-proxy-${width}.png`), fullPage: true });
       const selectionSeen = new Promise(resolve => { selectionRequested = resolve; });
       let releaseSelection;
       holdSelection = new Promise(resolve => { releaseSelection = resolve; });
@@ -159,6 +185,7 @@ async function main() {
       assert.equal(await page.locator('.node').count(), 8);
       assert.match(await page.locator('#noticeText').textContent(), /已停止测速/);
 
+      await visit('mine');
       await page.locator('.maintenance > summary').click();
       await page.locator('#configEdit').click();
       await page.waitForFunction(() => document.getElementById('noticeText').textContent.includes('管理员账号'));
