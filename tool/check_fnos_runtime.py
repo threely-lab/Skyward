@@ -136,6 +136,20 @@ with tempfile.TemporaryDirectory(prefix="skyward-fnos-runtime-") as directory:
         assert not (app / "app.sock").exists()
         assert not (data / "app.sock").exists()
 
+        rules = data / 'ruleset'
+        rules.mkdir(exist_ok=True)
+        sample = rules / 'retained.list'
+        sample.write_text('example.org')
+        for item in (data / 'controller.secret', data / 'config.yaml', rules, sample):
+            os.chown(item, 0, 0)
+            item.chmod(0o700 if item.is_dir() else 0o600)
+        run('bash', main, 'start', env=environment, timeout=20)
+        assert (data / 'controller.secret').read_text().strip() == SECRET
+        assert sample.stat().st_uid == account.pw_uid
+        check_runtime()
+        run('bash', main, 'stop', env=environment, timeout=30)
+        assert network_state() == before
+
         run("bash", str(ROOT / "fnos/cmd/upgrade_init"), env=environment)
         recovered = temporary / "recovered"
         recovered.mkdir(mode=0o700)

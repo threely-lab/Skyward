@@ -134,6 +134,16 @@ stop_one() {
   rm -f "$pid_file"
 }
 
+restore_data_access() {
+  local owner
+  owner="$(id -u "$APP_USER"):$(id -g "$APP_USER")" || return 1
+  # fnOS can retain private files as root after uninstall while granting access only to the parent.
+  find -P "$PKGVAR" -xdev -mindepth 1 -user root \
+    \( -type d -o \( -type f -links 1 \) \) \
+    -exec chown -h --from=0 "$owner" -- {} + || return 1
+  run_as_app test -w "$PKGVAR"
+}
+
 prepare_logs() {
   local app_group log_file
   app_group="$(id -gn "$APP_USER")"
@@ -157,6 +167,10 @@ start_app() {
   fi
   if [ "$(id -u)" -ne 0 ]; then
     echo "Skyward 网络隧道初始化需要 root 生命周期权限" > "$USER_MSG"
+    return 1
+  fi
+  if ! restore_data_access; then
+    echo "无法恢复 Skyward 保留数据的访问权限，请检查应用数据目录" > "$USER_MSG"
     return 1
   fi
   if ! prepare_logs; then
