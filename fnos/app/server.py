@@ -178,6 +178,17 @@ class Handler(SimpleHTTPRequestHandler):
             rel = "index.html"
         return os.path.join(WWW_DIR, rel)
 
+    def send_head(self):
+        self.dashboard = self.translate_path(self.path) == os.path.join(WWW_DIR, "index.html")
+        if self.dashboard:
+            del self.headers["If-Modified-Since"]
+        return super().send_head()
+
+    def end_headers(self):
+        if getattr(self, "dashboard", False):
+            self.send_header("Cache-Control", "no-store")
+        super().end_headers()
+
     def send_json(self, status, body, content_type=JSON):
         self.send_response(status)
         self.send_header("Content-Type", content_type)

@@ -11,6 +11,8 @@ const delayValues = [121, 65, 202, -1, 158, 74, 220, 282];
 async function main() {
   await fs.mkdir(path.join(root, 'test-results'), { recursive: true });
   const html = await fs.readFile(path.join(root, 'fnos/app/www/index.html'), 'utf8');
+  const config = JSON.parse(await fs.readFile(path.join(root, 'fnos/app/ui/config'), 'utf8'));
+  const entry = new URL(config['.url']['skyward.Application'].url, base);
   const browser = await chromium.launch();
   try {
     for (const width of [390, 320, 1280]) {
@@ -28,7 +30,7 @@ async function main() {
         if (url.pathname === '/favicon.ico') return route.fulfill({ status: 204 });
         if (endpoint === '/icon.png' || endpoint === '/coast.svg') return route.fulfill({ path: path.join(root, 'fnos/app/www', endpoint) });
         if (endpoint === '/api/check' && url.searchParams.get('mode') === 'proxy') return respond({ ip: '203.0.113.8' });
-        if (endpoint === '/' || endpoint === '') return route.fulfill({ contentType: 'text/html', body: html });
+        if (endpoint === '/index.html') return route.fulfill({ contentType: 'text/html', body: html });
         if (endpoint === failedEndpoint) return respond({ message: '模拟接口不可用' }, 502);
         if (heldRefresh && endpoint.startsWith('/mihomo/') && request.method() === 'GET') {
           const hold = heldRefresh;
@@ -79,7 +81,9 @@ async function main() {
         throw new Error('Unexpected dashboard request: ' + request.method() + ' ' + endpoint);
       });
 
-      await page.goto(base + '/');
+      await page.goto(entry.href);
+      assert.equal(await page.locator('header small').textContent(), 'v' + entry.searchParams.get('v'));
+      assert.equal(await page.locator('nav [aria-current]').textContent(), '仪表盘');
       await page.waitForFunction(() => document.querySelectorAll('.node').length === 8);
       await page.waitForFunction(() => !document.getElementById('refresh').disabled);
       assert.equal(await page.locator('#status').textContent(), '内核运行中');

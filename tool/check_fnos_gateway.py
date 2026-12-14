@@ -126,6 +126,19 @@ class GatewayChecks(unittest.TestCase):
         response = connection.getresponse()
         return response.status, response.read()
 
+    def test_dashboard_upgrade(self):
+        config = json.loads((ROOT / "fnos/app/ui/config").read_text())
+        entry = config[".url"]["skyward.Application"]["url"]
+        self.assertNotEqual(entry, "/app/skyward")
+        for path in (entry, "/app/skyward", "/app/skyward/"):
+            connection = UnixConnection(self.socket_path)
+            self.addCleanup(connection.close)
+            connection.request("GET", path, headers={"If-Modified-Since": "Thu, 01 Jan 2099 00:00:00 GMT"})
+            response = connection.getresponse()
+            self.assertEqual(response.status, 200)
+            self.assertEqual(response.getheader("Cache-Control"), "no-store")
+            self.assertIn(b'data-page="home"', response.read())
+
     def test_patch_forwards_mode_and_content_type(self):
         status, body = self.request("PATCH", "/mihomo/configs", {"mode": "global"}, admin=True)
         self.assertEqual((status, body), (204, b""))
