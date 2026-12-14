@@ -3,9 +3,14 @@
 
 import base64
 import grp
+import hashlib
 import json
 import os
+from pathlib import Path
+import subprocess
 import sys
+import tempfile
+import threading
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -26,6 +31,7 @@ UPSTREAM = "http://127.0.0.1:19092"
 SOURCE_CONFIG = "/home/liyang/.config/mihomo/config.yaml"
 CONFIG_PATH = os.path.join(PKGVAR, "config.yaml")
 SUBSCRIPTION_PATH = os.path.join(PKGVAR, "subscription.url")
+PROFILE_LOCK = threading.RLock()
 SOCKET_GROUP = os.environ.get("SOCKET_GROUP", "www-data")
 ALLOWED_SEGMENTS = {"proxies", "connections", "rules", "configs", "version"}
 YAML_HEADERS = ("port:", "mixed-port:", "proxies:", "proxy-groups:", "rules:", "dns:", "allow-lan:")
@@ -69,22 +75,107 @@ def upstream(method, sub_path, body=b"", content_type=""):
         return 502, message, JSON
 
 
-def save_and_reload(config, subscription=""):
+def script_path(raw):
+    key = hashlib.sha256(raw.strip().encode()).hexdigest()
+    return Path(PKGVAR) / f"policy-{key}.json"
+
+
+def read_script(raw):
+    try:
+        return json.loads(script_path(raw).read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return {"enabled": False, "source": ""}
+
+
+def apply_script(config, script):
+    if not isinstance(script, dict) or type(script.get('enabled')) is not bool:
+        raise ValueError('脚本设置无效')
+    source = script.get('source')
+    if not isinstance(source, str) or len(source.encode()) > 256 * 1024:
+        raise ValueError('脚本须为 256 KiB 以内的文本')
+    if not script['enabled']:
+        return config
+    if not source.strip():
+        raise ValueError('请填写 JavaScript 脚本')
+    try:
+        worker = subprocess.run(
+            [sys.executable, os.path.join(APP_DIR, 'policy_worker.py')],
+            input=json.dumps({'source': source, 'config': config}, allow_nan=False).encode(),
+            stdout=subprocess.PIPE, timeout=3, check=True,
+        )
+    except subprocess.TimeoutExpired:
+        raise ValueError('分流脚本执行超时') from None
+    except subprocess.CalledProcessError:
+        raise ValueError('脚本引擎未能完成执行') from None
+    result = json.loads(worker.stdout)
+    if 'error' in result:
+        raise ValueError('分流脚本错误：' + result['error'])
+    output = result['config']
+    if not isinstance(output, dict) or not output:
+        raise ValueError('main(config) 必须返回配置对象')
+    for key, item_type in [('rules', str), ('proxy-groups', dict), ('proxies', dict)]:
+        items = output.get(key, [])
+        if not isinstance(items, list) or not all(isinstance(i, item_type) for i in items):
+            raise ValueError(f'脚本返回的 {key} 格式无效')
+    output['mode'] = 'rule'
+    return output
+
+
+def replace_text(path, text):
+    with tempfile.NamedTemporaryFile(dir=PKGVAR, delete=False, mode='w', encoding='utf-8') as f:
+        try:
+            f.write(text)
+            f.close()
+            os.replace(f.name, path)
+        finally:
+            Path(f.name).unlink(missing_ok=True)
+
+
+def save_and_reload(config, subscription="", script=None):
     config = prepare_config(config, controller_secret())
     text = yaml.safe_dump(
         config, allow_unicode=True, sort_keys=False, default_flow_style=False
     )
-    with open(CONFIG_PATH, "w", encoding="utf-8") as handle:
-        handle.write(text)
-    with open(SUBSCRIPTION_PATH, "w", encoding="utf-8") as handle:
-        handle.write(subscription)
+    changes = {Path(CONFIG_PATH): text, Path(SUBSCRIPTION_PATH): subscription}
+    if script is not None:
+        changes[script_path(subscription)] = json.dumps(script)
+    with PROFILE_LOCK:
+        previous = {}
+        accepted = False
+        try:
+            for path, value in changes.items():
+                previous[path] = path.read_text(encoding='utf-8') if path.exists() else None
+                replace_text(path, value)
+            response = upstream('PUT', 'configs?force=true',
+                                json.dumps({'path': CONFIG_PATH}).encode(), 'application/json')
+            accepted = 200 <= response[0] < 300
+            return response
+        finally:
+            if not accepted:
+                for path, value in previous.items():
+                    if value is None:
+                        path.unlink(missing_ok=True)
+                    else:
+                        replace_text(path, value)
 
-    return upstream(
-        "PUT",
-        "configs?force=true",
-        json.dumps({"path": CONFIG_PATH}).encode("utf-8"),
-        "application/json",
-    )
+
+def update_subscription(path, payload):
+    with PROFILE_LOCK:
+        if path.endswith('/import'):
+            return import_local_config()
+        if not isinstance(payload, dict):
+            raise ValueError('请求格式无效')
+        raw = payload.get('url') if path.endswith('/subscription') else current_subscription()
+        if not isinstance(raw, str) or not raw.strip():
+            raise ValueError('尚未设置订阅链接')
+        raw = raw.strip()
+        script = read_script(raw)
+        if path.endswith('/script'):
+            if payload.get('url') != raw:
+                raise ValueError('订阅已切换，请刷新面板')
+            script = payload.get('script')
+        config = apply_script(load_subscription(raw), script)
+        return save_and_reload(config, raw, script if path.endswith('/script') else None)
 
 
 def load_subscription(raw):
@@ -227,7 +318,11 @@ class Handler(SimpleHTTPRequestHandler):
         split = urllib.parse.urlsplit(self.path)
         path = split.path
         if path == PREFIX + "/api/status":
-            state = {"core": process_alive("core.pid"), "subscription": current_subscription()}
+            raw = current_subscription()
+            state = {"core": process_alive("core.pid"), "subscription": raw}
+            if raw and self.is_admin():
+                state['script'] = read_script(raw)
+                self.dashboard = True
             return self.send_json(200, json.dumps(state).encode())
         if path == PREFIX + "/api/logs":
             return self.send_json(200, read_logs().encode("utf-8"), "text/plain; charset=utf-8")
@@ -253,34 +348,23 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.send_json(403, json.dumps({"error": "admin only"}).encode())
             try:
                 text = self.body_bytes().decode("utf-8")
-                status, body, content_type = save_config_text(text)
+                with PROFILE_LOCK:
+                    status, body, content_type = save_config_text(text)
             except (OSError, ValueError, yaml.YAMLError, UnicodeError) as error:
                 return self.send_json(400, json.dumps({"error": str(error)}).encode())
             return self.send_json(status, body, content_type)
         if path in (
             PREFIX + "/api/subscription",
             PREFIX + "/api/subscription/refresh",
+            PREFIX + "/api/subscription/script",
             PREFIX + "/api/import",
         ):
             if not self.is_admin():
                 return self.send_json(403, json.dumps({"error": "admin only"}).encode())
             try:
-                if path.endswith("/refresh"):
-                    raw = current_subscription()
-                    if not raw:
-                        raise ValueError("尚未设置订阅链接")
-                elif path.endswith("/subscription"):
-                    payload = json.loads(self.body_bytes() or b"{}")
-                    raw = payload.get("url", "")
-                else:
-                    raw = ""
-                if raw:
-                    status, body, content_type = save_and_reload(
-                        load_subscription(raw), raw
-                    )
-                else:
-                    status, body, content_type = import_local_config()
-            except (OSError, ValueError, yaml.YAMLError, urllib.error.URLError) as error:
+                payload = json.loads(self.body_bytes() or b'{}')
+                status, body, content_type = update_subscription(path, payload)
+            except (OSError, ValueError, TypeError, RecursionError, yaml.YAMLError, urllib.error.URLError) as error:
                 message = json.dumps({"error": str(error)}).encode()
                 return self.send_json(400, message)
             return self.send_json(status, body, content_type)

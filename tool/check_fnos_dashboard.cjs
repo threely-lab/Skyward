@@ -41,7 +41,12 @@ async function main() {
             PROXY: { name: 'PROXY', type: 'Selector', now: hold.selected, all: names }
           } });
         }
-        if (endpoint === '/api/status') return respond({ core: true, subscription: 'https://example.com/subscription?' + 'token=preview'.repeat(30) });
+        if (endpoint === '/api/status') return respond({ core: true, script: {enabled:false, source:''}, subscription: 'https://example.com/subscription?' + 'token=preview'.repeat(30) });
+        if (endpoint === '/api/subscription/script') {
+          assert.equal(request.postDataJSON().script.enabled, true);
+          assert.match(request.postDataJSON().script.source, /function main/);
+          return route.fulfill({ status: 204 });
+        }
         if (endpoint === '/mihomo/proxies') {
           const proxies = { PROXY: { name: 'PROXY', type: 'Selector', now: selected, all: names } };
           names.forEach(name => { proxies[name] = { name, type: 'Shadowsocks', history: [] }; });
@@ -100,6 +105,12 @@ async function main() {
       };
       await visit('profile');
       assert.equal(await page.locator('#subUrl').textContent(), 'example.com');
+      await page.locator('#policyEditor summary').click();
+      await page.locator('#policyExample').click();
+      await page.locator('#policySave').click();
+      await page.waitForFunction(() => document.getElementById('noticeText').textContent.includes('分流脚本已应用'));
+      await page.waitForFunction(() => !document.getElementById('refresh').disabled);
+      assert.match(await page.locator('#policySource').inputValue(), /DOMAIN-SUFFIX/);
       await visit('connections');
       await page.locator('#connSearch').fill('192.0.2.1');
       await page.locator('#conns summary').click();
@@ -190,7 +201,7 @@ async function main() {
       assert.match(await page.locator('#noticeText').textContent(), /已停止测速/);
 
       await visit('mine');
-      await page.locator('.maintenance > summary').click();
+      await page.locator('[data-panel="advanced"]').click();
       await page.locator('#configEdit').click();
       await page.waitForFunction(() => document.getElementById('noticeText').textContent.includes('管理员账号'));
       assert.equal(await page.locator('#configSave').isDisabled(), true);

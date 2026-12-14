@@ -10,6 +10,12 @@ Skyward 客户端的 fnOS 形态（`.fpk`）。使用 Skyward 仓库自带的 mi
 
 sidecar（17890）与现有的 `~/.config/mihomo` 实例**不受影响**，本应用使用独立的数据目录和 `127.0.0.1:7892` 端口。
 
+## 订阅分流脚本
+
+管理员导入订阅后，在「配置 → 分流脚本」中填入 JavaScript，勾选「启用脚本」并保存。同步函数 `main(config)` 接收新下载的 Clash 配置，必须返回完整配置对象。可修改 `rules`、`proxy-groups` 和 `rule-providers`。脚本运行在独立的 QuickJS 进程中，不提供网络、文件或 Node.js API。
+
+脚本按完整订阅链接保存。再次导入同一链接或更新订阅时，Skyward 从原始订阅重新生成配置，启用脚本时使用规则模式。取消勾选后保存会重新下载原订阅并保留脚本文本。手动编辑 YAML 的修改会被下次订阅更新覆盖。
+
 ## 包结构
 
 ```
@@ -24,6 +30,7 @@ fnos/
 └── app/
     ├── config.template.yaml
     ├── server.py           # 统一网关 Socket 服务：面板 + 订阅 + API 转发
+    ├── policy_worker.py    # 执行订阅分流脚本
     ├── www/index.html      # 操作面板
     ├── ui/                 # 桌面入口图标
     ├── lib/                # CI 打入的 PyYAML，不依赖系统包

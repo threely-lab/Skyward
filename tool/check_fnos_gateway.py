@@ -22,6 +22,8 @@ class Upstream(BaseHTTPRequestHandler):
     def do_GET(self):
         REQUESTS.append((self.path, self.headers.get("Authorization"), None))
         body = b'{"mode":"rule","secret":"test-controller-secret"}'
+        if self.path.startswith('/feed'):
+            body = b'rules: ["MATCH,DIRECT"]\nmode: global\n'
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(body)))
@@ -30,6 +32,9 @@ class Upstream(BaseHTTPRequestHandler):
 
     def do_PUT(self):
         payload = self.rfile.read(int(self.headers.get("Content-Length", "0")))
+        if self.path == '/configs?force=true' and 'INVALID' in Path(json.loads(payload)['path']).read_text():
+            self.send_error(400)
+            return
         REQUESTS.append((self.path, self.headers.get("Authorization"),
                          self.headers.get("Content-Type"), json.loads(payload)))
         self.send_response(204)
@@ -82,6 +87,8 @@ class GatewayChecks(unittest.TestCase):
             f'UPSTREAM = "http://127.0.0.1:{cls.upstream.server_port}"',
         )
         server_script.write_text(source, encoding="utf-8")
+        (Path(cls.directory.name) / 'policy_worker.py').write_bytes(
+            (ROOT / 'fnos/app/policy_worker.py').read_bytes())
         (Path(cls.directory.name) / "config_utils.py").write_text(
             (ROOT / "fnos/app/config_utils.py").read_text(encoding="utf-8"),
             encoding="utf-8",
@@ -229,6 +236,40 @@ class GatewayChecks(unittest.TestCase):
         status, body = self.request("GET", "/api/config")
         self.assertEqual(status, 200)
         self.assertNotIn(b"test-controller-secret", body)
+
+    def test_subscription_script(self):
+        url = f'http://127.0.0.1:{self.upstream.server_port}/feed'
+        endpoint = '/api/subscription'
+        script = {'enabled': True, 'source': '''function main(config) {
+          config['proxy-groups'] = [{name:'视频',type:'select',proxies:['DIRECT']}];
+          config.rules.unshift('DOMAIN-SUFFIX,example.com,视频');
+          return config;
+        }'''}
+        payload = {'url': url, 'script': script}
+        def post(suffix, body):
+            return self.request('POST', endpoint + suffix, body, admin=True)[0]
+        config = Path(self.directory.name) / 'config.yaml'
+        self.assertEqual(self.request('POST', endpoint + '/script', payload)[0], 403)
+        self.assertEqual(post('', {'url': url}), 204)
+        self.assertEqual(post('/script', payload), 204)
+        self.assertEqual(post('/refresh', {}), 204)
+        original = config.read_text()
+        self.assertEqual(yaml.safe_load(original)['rules'], ['DOMAIN-SUFFIX,example.com,视频', 'MATCH,DIRECT'])
+        self.assertEqual(yaml.safe_load(original)['mode'], 'rule')
+        for bad in ['function main(', 'while(true){}', 'function main(){return []}',
+                    'function main(){return {rules:["INVALID"]}}']:
+            self.assertEqual(post('/script', {'url': url, 'script': {'enabled': True, 'source': bad}}), 400)
+            self.assertEqual(config.read_text(), original)
+        self.assertEqual(post('', {'url': url + '2'}), 204)
+        self.assertEqual(post('/script', payload), 400)
+        self.assertEqual(yaml.safe_load(config.read_text())['rules'], ['MATCH,DIRECT'])
+        self.assertEqual(post('', {'url': url}), 204)
+        self.assertEqual(config.read_text(), original)
+        script['enabled'] = False
+        self.assertEqual(post('/script', payload), 204)
+        self.assertEqual(yaml.safe_load(config.read_text())['mode'], 'global')
+        self.assertEqual(json.loads(self.request('GET', '/api/status', admin=True)[1])['script'], script)
+        self.assertNotIn('script', json.loads(self.request('GET', '/api/status')[1]))
 
     def test_patch_is_limited_to_configs(self):
         count = len(REQUESTS)

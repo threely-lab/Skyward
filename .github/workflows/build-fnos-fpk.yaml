@@ -32,7 +32,7 @@ jobs:
 
       - name: Install check dependencies
         run: |
-          python3 -m pip install --quiet pyyaml
+          python3 -m pip install --quiet pyyaml quickjs-ng==0.18.0.2
           npm install --prefix "$RUNNER_TEMP/fnos-checks" --no-save playwright@1.58.2
           "$RUNNER_TEMP/fnos-checks/node_modules/.bin/playwright" install --with-deps chromium
           sudo apt-get install -y fonts-noto-cjk
@@ -113,8 +113,11 @@ jobs:
           chmod +x /tmp/fnpack
           /tmp/fnpack build --help | grep -E -- '--key|--cert|--nosign'
 
-      - name: Bundle Python YAML dependency
-        run: python3 -m pip install --quiet --target "$GITHUB_WORKSPACE/fnos/app/lib" pyyaml
+      - name: Bundle YAML and QuickJS for fnOS
+        run: |
+          platform=manylinux2014_x86_64
+          if [[ '${{ matrix.arch }}' == arm64 ]]; then platform=manylinux2014_aarch64; fi
+          python3 -m pip install --quiet --target "$GITHUB_WORKSPACE/fnos/app/lib" --platform "$platform" --only-binary=:all: pyyaml quickjs-ng==0.18.0.2
 
       - name: Check real TUN lifecycle in an isolated network
         if: matrix.arch == 'amd64'

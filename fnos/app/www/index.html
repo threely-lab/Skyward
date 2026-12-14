@@ -49,7 +49,7 @@
   .endpoint { min-width: 0; flex: 1; }
   .well { margin-top: 10px; display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
   #subUrl { font-size: 13px; font-weight: 400; margin-left: 10px; }
-  #subscriptionForm { margin-top: 16px; }
+  #subscriptionForm, #policyEditor { margin-top: 16px; }
   summary { cursor: pointer; font-weight: 600; }
   #updatedAt, #version { font-size: 12px; }
   .badge::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: currentColor; margin-right: 6px; }
@@ -130,10 +130,32 @@
   .empty { color: var(--muted); padding: 16px 0; text-align: center; }
   .foot { color: var(--muted); font-size: 12px; text-align: center; margin-top: 8px; }
   .numeric { font-variant-numeric: tabular-nums; }
-  .maintenance > summary { cursor: pointer; font-weight: 600; min-height: 24px; }
-  .maintenance[open] > summary { margin-bottom: 16px; }
-  .maintenance > summary span { font-weight: 400; margin-left: 8px; }
-  #configText { width: 100%; height: 280px; margin-top: 10px; padding: 12px; border: 1px solid var(--line);
+  .settings-group { padding: 5px; box-shadow: none; }
+  .settings-group button { display: flex; align-items: center; gap: 16px; width: 100%; padding: 8px 17px;
+    min-height: 56px; border: 0; border-radius: 18px; font-size: 16px; text-align: left; }
+  .settings-group button:hover:enabled { background: var(--bg); }
+  .settings-group button::after { content: ''; width: 7px; height: 7px; transform: rotate(45deg);
+    border: solid var(--muted); border-width: 1.6px 1.6px 0 0; margin-left: auto; }
+  .settings-group button:has(small)::after { margin-left: 0; }
+  .settings-group small { margin-left: auto; color: var(--muted); }
+  .settings-group svg.icon { width: 24px; height: 24px; }
+  .settings-caption { font-size: 14px; color: var(--muted); font-weight: 500; margin: 22px 17px 8px; }
+  .settings-note { margin: -10px 17px 22px; font-size: 13px; color: var(--muted); }
+  #settings { width: min(540px,94vw); max-height: 88dvh; border: 0; padding: 20px; border-radius: 24px;
+    background: var(--card); color: var(--ink); box-shadow: 0 16px 60px #10102025; }
+  #settings:has(#advanced:not([hidden])) { width: min(860px,94vw); }
+  #settings::backdrop { background: #14142955; }
+  #settings h2 { margin: 0; font-size: 20px; flex: 1; }
+  #settings form { margin-bottom: 18px; }
+  #settings .well { align-items: center; flex-wrap: wrap; font-size: 14px; }
+  #settings a { color: var(--accent); }
+  #settings input[type=checkbox] { min-height: 0; width: 20px; height: 20px; accent-color: var(--accent); }
+  #settings .hint { font-size: 13px; }
+  #settings kbd { color: var(--muted); }
+  #about { text-align: center; }
+  #about img { width: 72px; border-radius: 18px; }
+  #settingsError { margin: 12px 0 0; }
+  #configText, #policySource { width: 100%; height: 280px; margin-top: 10px; padding: 12px; border: 1px solid var(--line);
                 border-radius: 10px; font: 13px/1.6 ui-monospace, monospace; resize: vertical; }
   #logs { max-height: 240px; overflow: auto; background: var(--bg); border-radius: 10px;
           padding: 12px; font-size: 12px; white-space: pre-wrap; }
@@ -148,12 +170,10 @@
   .notice button { color: inherit; background: transparent; border-color: #ffffff55; flex-shrink: 0; }
   .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
              overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
-  @media (prefers-color-scheme: dark) {
-    :root { color-scheme: dark; --bg: #111115; --rail: #19191d; --card: #252529; --ink: #f4f3fa; --muted: #b6b5bf;
+    :root[data-theme="dark"] { color-scheme: dark; --bg: #111115; --rail: #19191d; --card: #252529; --ink: #f4f3fa; --muted: #b6b5bf;
             --line: #3c3c42; --accent: #8abaff; --accent-soft: #213755; --green: #8de0b2; --green-soft: #1b3d30; --red: #ff9a90; }
-    .map img { filter: invert(1); }
-    .notice, .badge.off { background: #403c38; }
-  }
+    [data-theme="dark"] .map img { filter: invert(1); }
+    [data-theme="dark"] .notice, [data-theme="dark"] .badge.off { background: #403c38; }
   @media (max-width: 1020px) {
     .overview { grid-template-columns: repeat(2,minmax(0,1fr)); }
     .map img { min-height: 190px; }
@@ -181,7 +201,7 @@
     button, select, input { font-size: 14px; }
     button.small { min-height: 44px; }
     input, textarea { font-size: 16px; }
-    #configText { font-size: 16px; }
+    #configText, #policySource { font-size: 16px; }
     #subInput { flex-basis: 100%; width: 100%; }
     .node { display: grid; gap: 4px; padding: 10px 6px; }
     .node-actions { display: contents; }
@@ -217,7 +237,7 @@
 <main class="wrap">
   <header>
     <h1 id="title">仪表盘</h1>
-    <small class="muted">v1.1.4</small>
+    <small id="appVersion" class="muted">v1.1.5</small>
     <span class="spacer"></span>
     <span id="status" class="badge">检查中…</span>
     <span id="updatedAt" class="muted numeric" aria-live="polite">每 8 秒自动刷新</span>
@@ -274,6 +294,16 @@
     <div class="hint">
       更新订阅会重新下载并应用当前配置。为保护隐私，仅显示订阅域名。
     </div>
+    <details id="policyEditor" hidden>
+      <summary>分流脚本 · <span id="policyState"></span></summary>
+      <div class="hint">仅用于当前订阅。保存时会重新下载订阅，启用后每次更新都会执行 main(config) 并切换到规则模式。</div>
+      <textarea id="policySource" aria-label="JavaScript 分流脚本" spellcheck="false" autocapitalize="off" placeholder="function main(config) { return config; }" data-mutation></textarea>
+      <div class="row toolbar">
+        <label><input id="policyEnabled" type="checkbox" data-mutation> 启用脚本</label>
+        <button id="policyExample" type="button" data-mutation>填入示例</button>
+        <button id="policySave" type="button" class="primary" data-mutation>保存脚本并应用</button>
+      </div>
+    </details>
   </div>
 
     <div class="card">
@@ -310,18 +340,64 @@
     <div id="connHint" class="hint"></div>
   </section>
   <section data-page="mine" hidden>
-  <details class="card maintenance">
-    <summary>自检与维护 <span class="muted">配置 · 日志 · 出口检测</span></summary>
-    <div class="row">
+  <div class="card settings-group">
+    <button data-panel="logPanel"><svg class="icon" viewBox="0 0 24 24"><use href="#doc"/></svg>日志</button>
+  </div>
+  <h2 class="settings-caption">设置</h2>
+  <div class="card settings-group">
+    <button data-panel="appearance"><svg class="icon" viewBox="0 0 24 24"><path d="M3 7h5m4 0h9M3 17h9m4 0h5"/><circle cx="10" cy="7" r="2"/><circle cx="14" cy="17" r="2"/></svg>偏好设置</button>
+    <button data-panel="network"><svg class="icon" viewBox="0 0 24 24"><circle cx="8" cy="15" r="5"/><path d="M12 11l9-9m-4 4 3 3m-6 0 2 2"/></svg>网络</button>
+    <button data-panel="keyboard"><svg class="icon" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 9h.1m4 0h.1m4 0h.1m4 0h.1M6 12h.1m4 0h.1m4 0h.1m4 0h.1M8 15h8"/></svg>快捷键管理</button>
+    <button data-panel="backup"><svg class="icon" viewBox="0 0 24 24"><path d="M7 18H6a4 4 0 0 1-1-8 7 7 0 0 1 14-1 5 5 0 0 1-1 9h-1M12 21V11m-4 4 4-4 4 4"/></svg>备份与恢复</button>
+    <button data-panel="general"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5"/><path d="M10 2h4l.7 2.6 2.3 1.3 2.6-.6 2 3.5-1.9 2v2.5l1.9 2-2 3.5-2.6-.6-2.3 1.3L14 22h-4l-.7-2.5L7 18.2l-2.6.6-2-3.5 1.9-2v-2.5l-1.9-2 2-3.5 2.6.6 2.3-1.3Z"/></svg>常规</button>
+    <button data-panel="advanced"><svg class="icon" viewBox="0 0 24 24"><path d="M21 7a6 6 0 0 1-8 7L6 21a2 2 0 0 1-3-3l7-7a6 6 0 0 1 7-8l-4 4 4 4z"/></svg>进阶配置</button>
+    <button data-panel="diagnostics"><svg class="icon" viewBox="0 0 24 24"><use href="#activity"/></svg>诊断</button>
+  </div>
+  <p class="settings-note">进阶配置可查看和编辑 YAML，保存后内核会重新加载配置。</p>
+  <div class="card settings-group">
+    <button data-panel="about">关于 Skyward</button>
+    <button data-panel="buildInfo">当前版本<small id="buildLabel"></small></button>
+  </div>
+  <dialog id="settings" aria-labelledby="settingsTitle">
+    <form method="dialog" class="row"><h2 id="settingsTitle"></h2><button class="small">完成</button></form>
+    <div id="logPanel" hidden>
       <button id="logRefresh">刷新日志</button>
+      <pre id="logs" hidden></pre>
+    </div>
+    <div id="appearance" hidden>
+      <label class="well">外观<select id="theme"><option value="system">跟随系统</option><option value="light">浅色</option><option value="dark">深色</option></select></label>
+    </div>
+    <div id="network" hidden>
+      <div class="well">本机代理 <span>127.0.0.1:7892</span></div>
+      <div class="well">代理模式 <span id="networkMode"></span></div>
+      <div class="well">虚拟网卡 <span id="networkTun"></span></div>
+      <p><a href="#home">前往仪表盘切换代理模式 ›</a></p>
+    </div>
+    <div id="keyboard" hidden>
+      <label class="well">启用面板快捷键<input id="shortkeys" type="checkbox"></label>
+      <div class="well">切换左侧页面<kbd>Alt + 1 – 5</kbd></div>
+      <div class="well">搜索节点或连接<kbd>/</kbd></div>
+      <p class="hint">仅在面板获得焦点且未输入文字时生效。</p>
+    </div>
+    <div id="general" hidden>
+      <label class="well">自动刷新<select id="interval"><option value="8">8 秒</option><option value="15">15 秒</option><option value="25">25 秒</option><option value="0">关闭</option></select></label>
+      <p class="hint">仅在页面可见时刷新。关闭后可点击顶部刷新按钮获取最新数据。</p>
+    </div>
+    <div id="diagnostics" hidden>
       <button id="ipCheck">出口 IP 检测</button>
       <button id="webrtcCheck">WebRTC 检测</button>
-      <button id="configEdit">查看/编辑配置</button>
+      <div id="checkResult" class="muted" role="status"></div>
+    </div>
+    <div id="backup" hidden>
+      <p>导出或恢复当前 YAML 配置。恢复后会立即应用。</p>
+      <div class="row">
       <button id="configExport">导出配置</button>
       <label class="filebtn">恢复配置<input id="configRestore" class="sr-only" type="file" accept=".yaml,.yml,.txt" data-mutation></label>
       <button id="import" data-mutation>从本机 mihomo 导入</button>
+      </div>
     </div>
-    <div id="checkResult" class="muted" role="status"></div>
+    <div id="advanced" hidden>
+    <button id="configEdit">查看/编辑配置</button>
     <details id="editor">
       <summary>配置编辑器（YAML）</summary>
       <label for="configText" class="sr-only">配置 YAML</label>
@@ -331,9 +407,11 @@
         <span class="hint">保存后会写入应用数据目录并让内核热加载</span>
       </div>
     </details>
-    <pre id="logs" hidden></pre>
-  </details>
-  <div class="foot">Skyward · fnOS　请在飞牛应用中心启动或停止服务</div>
+    </div>
+    <div id="about" hidden><img src="/app/skyward/icon.png" alt=""><h3>Skyward · fnOS</h3><p>基于 mihomo 的飞牛代理网关</p><a href="https://github.com/threely-lab/Skyward" target="_blank" rel="noopener noreferrer">项目主页 ↗</a></div>
+    <div id="buildInfo" hidden><div class="well">Skyward <span id="panelVersion"></span></div><div class="well">mihomo <span id="coreVersion"></span></div><p class="hint">通过飞牛应用中心手动安装新版 FPK 即可升级。</p></div>
+    <div id="settingsError" role="status"></div>
+  </dialog>
   </section>
 </main>
 <div id="notice" class="notice" role="status" aria-live="polite" hidden>
@@ -370,6 +448,7 @@ const bytes = n => n == null ? '-' : n >= 1073741824 ? (n/1073741824).toFixed(1)
 function notify(message, kind = 'success') {
   clearTimeout(noticeTimer);
   $('noticeText').textContent = message;
+  if ($('settings').open) $('settingsError').textContent = message;
   $('notice').dataset.kind = kind;
   $('notice').hidden = false;
   if (kind !== 'error') noticeTimer = setTimeout(() => { $('notice').hidden = true; }, 6000);
@@ -464,7 +543,15 @@ function refresh() {
     if (st.status === 'fulfilled') {
       $('status').textContent = st.value.core ? '内核运行中' : '内核未运行';
       $('status').className = 'badge ' + (st.value.core ? 'on' : 'off');
-      subscription = st.value.subscription || '';
+      const next = st.value.subscription || '';
+      const script = st.value.script;
+      if (script && (subscription !== next || $('policyEditor').hidden)) {
+        $('policySource').value = script.source;
+        $('policyEnabled').checked = script.enabled;
+      }
+      $('policyEditor').hidden = !script;
+      $('policyState').textContent = script?.enabled ? '已启用' : '未启用';
+      subscription = next;
       try { $('subUrl').textContent = new URL(subscription).hostname || '已设置'; }
       catch { $('subUrl').textContent = subscription ? '已设置' : '未设置'; }
     } else {
@@ -765,6 +852,32 @@ $('subscriptionForm').addEventListener('submit', event => {
   }, true);
 });
 
+$('policyExample').addEventListener('click', () => {
+  if ($('policySource').value.trim() && !confirm('用示例替换编辑器中的脚本？')) return;
+  $('policySource').value = `function main(config) {
+  const group = config['proxy-groups']?.[0]?.name;
+  if (!group) throw new Error('订阅中没有策略组');
+  config.rules = [
+    'DOMAIN-SUFFIX,example.com,' + group,
+    'DOMAIN-SUFFIX,lan,DIRECT',
+    ...(config.rules || [])
+  ];
+  return config;
+}`;
+  $('policyEnabled').checked = true;
+});
+
+$('policySave').addEventListener('click', () => {
+  const script = { enabled: $('policyEnabled').checked, source: $('policySource').value };
+  runAction($('policySave'), '保存中…', async () => {
+    await request(BASE + '/api/subscription/script', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url: subscription, script })
+    });
+    return script.enabled ? '分流脚本已应用' : '已停用脚本并恢复订阅规则';
+  }, true);
+});
+
 $('subRefresh').addEventListener('click', () => {
   runAction($('subRefresh'), '更新中…', async () => {
     await request(BASE + '/api/subscription/refresh', { method: 'POST' });
@@ -820,6 +933,16 @@ $('webrtcCheck').addEventListener('click', () => {
   } catch (e) { $('checkResult').textContent = 'WebRTC 不可用：' + e.message; }
 });
 
+document.querySelectorAll('[data-panel]').forEach(button => {
+  button.addEventListener('click', () => {
+    $('settingsTitle').textContent = button.textContent.trim();
+    $('settingsError').textContent = '';
+    document.querySelectorAll('#settings > div:not(#settingsError)').forEach(panel => {
+      panel.hidden = panel.id !== button.dataset.panel;
+    });
+    $('settings').showModal();
+  });
+});
 $('configEdit').addEventListener('click', () => {
   $('editor').open = true;
   runAction($('configEdit'), '读取中…', async () => {
