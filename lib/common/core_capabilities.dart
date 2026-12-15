@@ -3,7 +3,7 @@ import 'package:skyward/enum/enum.dart';
 
 bool isRustCore({bool? rustCore}) => rustCore ?? buildChannel == 'rust';
 
-const rustRuleActions = {
+const _rustRuleActions = {
   RuleAction.DOMAIN,
   RuleAction.DOMAIN_SUFFIX,
   RuleAction.DOMAIN_KEYWORD,
@@ -19,10 +19,10 @@ const rustRuleActions = {
   RuleAction.MATCH,
 };
 
-const rustRuleTargets = {'DIRECT', 'REJECT', 'GLOBAL'};
+const _rustRuleTargets = {'DIRECT', 'REJECT', 'GLOBAL'};
 
 bool supportsRuleAction(RuleAction action, {bool? rustCore}) =>
-    !isRustCore(rustCore: rustCore) || rustRuleActions.contains(action);
+    !isRustCore(rustCore: rustCore) || _rustRuleActions.contains(action);
 
 bool supportsRuleType(String value, {bool? rustCore}) => RuleAction.values.any(
   (action) =>
@@ -47,7 +47,7 @@ List<String> availableRuleTargets({bool withGlobal = true, bool? rustCore}) {
 }
 
 bool supportsRuleTarget(String target, {bool? rustCore}) =>
-    !isRustCore(rustCore: rustCore) || rustRuleTargets.contains(target);
+    !isRustCore(rustCore: rustCore) || _rustRuleTargets.contains(target);
 
 bool supportsDnsOverride(DnsOverrideKey key, {bool? rustCore}) =>
     !isRustCore(rustCore: rustCore) ||

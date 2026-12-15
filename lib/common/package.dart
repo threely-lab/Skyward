@@ -69,18 +69,15 @@ extension PackageInfoExtension on PackageInfo {
   /// the revision our release adds on top.
   String get displayVersion => buildVersion.isNotEmpty ? buildVersion : version;
 
-  /// The version as the screens print it: the number, then the channel in the
-  /// same word the home pill wears -- `1.0.1.03 DEV`. The stored version says
-  /// the channel in lowercase (`-dev`) because it also names files and tags; a
-  /// release carries none and reads as its bare number.
+  /// Known channels get a readable label; other suffixes retain build identity.
   String get labeledVersion {
     final built = displayVersion;
-    if (channelOf(built) == null) return built;
+    final label = _channelLabel(channelOf(built));
+    if (label.isEmpty) return built;
     final core = built.split('+').first;
     final dash = core.indexOf('-');
     final number = dash < 0 ? core : core.substring(0, dash);
-    final label = buildChannelLabel();
-    return label.isEmpty ? number : '$number $label';
+    return '$number $label';
   }
 
   /// Who this build says it is when it fetches a profile. Providers choose the

@@ -1,4 +1,5 @@
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:skyward/common/constant.dart';
 import 'package:skyward/common/package.dart';
 import 'package:skyward/state.dart';
 import 'package:test/test.dart';
@@ -26,6 +27,20 @@ void main() {
     test('leaves the core out when it never answered', () {
       expect(info.uaFor(''), startsWith('Skyward/v1.0.0.50 clash-verge '));
     });
+  });
+
+  test('keeps the complete Rust test version visible', () {
+    final rustTest = PackageInfo(
+      appName: 'Skyward',
+      packageName: 'com.threely.skyward.rust',
+      version: '1.0.3.74-test.400-rust',
+      buildNumber: '400',
+    );
+
+    expect(
+      rustTest.labeledVersion,
+      buildVersion.isEmpty ? '1.0.3.74-test.400-rust' : buildVersion,
+    );
   });
 
   group('GlobalState.coreUaVersion', () {

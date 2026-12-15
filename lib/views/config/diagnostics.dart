@@ -128,6 +128,7 @@ class _DiagnosticsViewState extends ConsumerState<DiagnosticsView> {
     ];
     return BaseScaffold(
       title: appLocalizations.diagnostics,
+      rowSeparators: false,
       body: ListView(
         padding: const EdgeInsets.symmetric(horizontal: 16).copyWith(
           top: context.cardTopPadding,
