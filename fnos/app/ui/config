@@ -1,7 +1,7 @@
 {
   ".url": {
     "skyward.Application": {
-      "title": "Skyward · 网络分流工具",
+      "title": "Skyward",
       "icon": "images/icon_{0}.png",
       "type": "iframe",
       "protocol": "",
