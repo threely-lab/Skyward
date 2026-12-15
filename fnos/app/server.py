@@ -4,6 +4,7 @@
 import base64
 import grp
 import hashlib
+import ipaddress
 import json
 import os
 import socket
@@ -21,7 +22,7 @@ APP_DIR = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(APP_DIR, "lib"))
 
 import yaml
-from config_utils import controller_secret, prepare_config, tun_enabled
+from config_utils import controller_secret, prepare_config, saved_mode, tun_enabled
 from http.server import SimpleHTTPRequestHandler
 from socketserver import ThreadingMixIn, UnixStreamServer
 
@@ -139,6 +140,7 @@ def replace_text(path, text):
 
 def save_and_reload(config, subscription="", script=None, *, tun=None, info=None):
     config = prepare_config(config, controller_secret(), tun_enabled(PKGVAR) if tun is None else tun)
+    config['mode'] = saved_mode(PKGVAR) or config['mode']
     text = yaml.safe_dump(
         config, allow_unicode=True, sort_keys=False, default_flow_style=False
     )
@@ -270,8 +272,18 @@ def check_ip(use_proxy):
     else:
         proxy = urllib.request.ProxyHandler({})
     opener = urllib.request.build_opener(proxy)
-    with opener.open("https://api.ipify.org?format=json", timeout=10) as response:
-        return json.loads(response.read().decode("utf-8")).get("ip", "")
+    try:
+        with opener.open('https://ipwho.is/?lang=zh-CN', timeout=5) as response:
+            info = json.load(response)
+        if info.get('success') and info.get('ip'):
+            return {'ip': str(ipaddress.ip_address(info['ip'])),
+                    'region': info.get('region'), 'country': info.get('country'),
+                    'org': (info.get('connection') or {}).get('org'),
+                    'lat': info.get('latitude'), 'lon': info.get('longitude')}
+    except (OSError, ValueError, AttributeError):
+        pass
+    with opener.open('https://api.ipify.org?format=json', timeout=6) as response:
+        return {'ip': str(ipaddress.ip_address(json.load(response).get('ip')))}
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -341,6 +353,11 @@ class Handler(SimpleHTTPRequestHandler):
         if path == PREFIX + "/api/status":
             raw = current_subscription()
             state = {"core": process_alive("core.pid"), "subscription": raw, "tun": tun_enabled(PKGVAR)}
+            if state['core']:
+                try:
+                    state['started'] = int((Path(PKGVAR) / 'core.pid').stat().st_mtime)
+                except FileNotFoundError:
+                    state['core'] = False
             if raw:
                 try:
                     state['info'] = json.loads(SUB_INFO.read_text(encoding='utf-8'))
@@ -360,7 +377,7 @@ class Handler(SimpleHTTPRequestHandler):
         if path == PREFIX + "/api/check":
             mode = urllib.parse.parse_qs(split.query).get("mode", ["proxy"])[0]
             try:
-                return self.send_json(200, json.dumps({"ip": check_ip(mode != "direct")}).encode())
+                return self.send_json(200, json.dumps(check_ip(mode != 'direct')).encode())
             except (OSError, ValueError) as error:
                 return self.send_json(502, json.dumps({"error": str(error)}).encode())
         if path.startswith(PREFIX + "/mihomo/"):
@@ -439,7 +456,21 @@ class Handler(SimpleHTTPRequestHandler):
         if path == PREFIX + "/mihomo/configs" and not self.is_admin():
             return self.send_json(403, json.dumps({"error": "admin only"}).encode())
         if path == PREFIX + "/mihomo/configs":
-            return self.proxy("PATCH")
+            body = self.body_bytes()
+            try:
+                payload = json.loads(body)
+            except ValueError:
+                return self.send_json(400, b'{}')
+            if not isinstance(payload, dict):
+                return self.send_json(400, b'{}')
+            with PROFILE_LOCK:
+                result = upstream('PATCH', 'configs', body, self.headers.get('Content-Type', ''))
+                if 200 <= result[0] < 300 and payload.get('mode') in ('rule', 'global', 'direct'):
+                    try:
+                        replace_text(Path(PKGVAR) / 'proxy.mode', payload['mode'])
+                    except OSError:
+                        return self.send_json(500, json.dumps({'error': '模式已切换，但无法保存偏好'}).encode())
+            return self.send_json(*result)
         self.send_json(405, json.dumps({"error": "method not allowed"}).encode())
 
     def do_DELETE(self):

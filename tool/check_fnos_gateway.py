@@ -148,12 +148,18 @@ class GatewayChecks(unittest.TestCase):
             self.assertIn(b'data-page="home"', response.read())
 
     def test_patch_forwards_mode_and_content_type(self):
+        self.addCleanup((Path(self.directory.name) / 'proxy.mode').unlink, missing_ok=True)
         status, body = self.request("PATCH", "/mihomo/configs", {"mode": "global"}, admin=True)
         self.assertEqual((status, body), (204, b""))
         self.assertEqual(
             REQUESTS[-1],
             ("/configs", "Bearer test-controller-secret", "application/json", {"mode": "global"}),
         )
+        self.assertEqual(self.request('PATCH', '/mihomo/configs', {'mode': 'rule'}, admin=True)[0], 204)
+        feed = f'http://127.0.0.1:{self.upstream.server_port}/feed'
+        self.assertEqual(self.request('POST', '/api/subscription', {'url': feed}, admin=True)[0], 204)
+        self.assertEqual(self.request('POST', '/api/tun', {'enable': True}, admin=True)[0], 204)
+        self.assertEqual(yaml.safe_load((Path(self.directory.name) / 'config.yaml').read_text())['mode'], 'rule')
 
     def test_patch_preserves_core_error(self):
         status, body = self.request("PATCH", "/mihomo/configs", {"mode": "invalid"}, admin=True)

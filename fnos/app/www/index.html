@@ -31,7 +31,15 @@
   .overview h2 { font-size: 15px; font-weight: 530; margin-bottom: 13px; display: flex; align-items: center; gap: 8px; }
   .wide { grid-column: span 2; }
   .map { grid-row: span 2; display: flex; flex-direction: column; }
-  .map img { width: 100%; height: 0; min-height: 160px; flex: 1; opacity: .15; object-fit: contain; }
+  .world { width: 100%; margin: auto; position: relative; aspect-ratio: 2.5; }
+  .world img, .world svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .world img { opacity: .18; }
+  .world svg { color: var(--accent); }
+  .map .facts { font-size: 13px; }
+  .map .facts span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #uptime { margin-left: auto; color: var(--muted); font-size: 13px; }
+  #routeSummary { font-size: 13px; font-weight: 400; color: var(--muted); }
+  #exitIp { font-size: clamp(19px,2vw,28px); }
   .value { font-weight: 520; font-size: clamp(21px,2.1vw,32px); letter-spacing: -.035em; line-height: 1.3; }
   .spark { width: 100%; height: 30px; display: block; margin-top: 10px; border-bottom: 1px solid var(--line); stroke: var(--accent); fill: none; }
   .facts, #shortcuts { display: flex; gap: 8px; justify-content: space-between; margin-top: 16px; }
@@ -188,7 +196,6 @@
     [data-theme="dark"] .notice, [data-theme="dark"] .badge.off { background: #403c38; }
   @media (max-width: 1020px) {
     .overview { grid-template-columns: repeat(2,minmax(0,1fr)); }
-    .map img { min-height: 190px; }
   }
   @media (max-width: 760px) {
     body { padding: 0 0 80px; }
@@ -251,7 +258,7 @@
 <main class="wrap">
   <header>
     <h1 id="title">仪表盘</h1>
-    <small id="appVersion" class="muted">v1.1.8</small>
+    <small id="appVersion" class="muted">v1.1.9</small>
     <span class="spacer"></span>
     <span id="status" class="badge">检查中…</span>
     <span id="updatedAt" class="muted numeric" aria-live="polite">每 8 秒自动刷新</span>
@@ -261,10 +268,10 @@
   <div id="error" class="error" role="alert"></div>
   <section class="overview" data-page="home">
     <article class="card wide">
-      <h2><svg class="icon" viewBox="0 0 24 24"><use href="#activity"/></svg>状态</h2>
+      <h2><svg class="icon" viewBox="0 0 24 24"><use href="#activity"/></svg>公网出口<span id="uptime"></span></h2>
       <div class="row">
-        <div class="endpoint"><div class="value" id="exitIp">127.0.0.1:7892</div>
-          <div class="hint" id="exitLabel">本机代理 · 点击右侧检测出口 IP</div></div>
+        <div class="endpoint"><div class="value" id="exitIp">—</div>
+          <div id="exitOrg"></div><div class="hint" id="exitLabel">等待内核状态</div></div>
         <button id="probe" aria-label="检测代理出口 IP" title="检测代理出口 IP"><svg class="icon" viewBox="0 0 24 24"><use href="#activity"/></svg></button>
       </div>
       <div class="hint">mihomo <span id="version"></span></div>
@@ -284,9 +291,13 @@
       <div class="well tun-row"><span>本机代理　127.0.0.1:7892</span><button id="tunSwitch" role="switch" aria-label="TUN 虚拟网卡" aria-checked="false" data-mutation disabled>TUN</button></div>
     </article>
     <article class="card wide map">
-      <h2><svg class="icon" viewBox="0 0 24 24"><use href="#globe"/></svg>路由<a class="jump" href="#connections" aria-label="查看连接">›</a></h2>
-      <img src="/app/skyward/coast.svg" alt="">
-      <div class="facts"><div><small>来源</small><span id="source">—</span></div><div><small>经由</small><span id="via">—</span></div><div><small>目标</small><span id="target">—</span></div></div>
+      <h2><svg class="icon" viewBox="0 0 24 24"><use href="#globe"/></svg>路由<span id="routeSummary"></span><a class="jump" href="#connections" aria-label="查看连接">›</a></h2>
+      <div class="world" aria-hidden="true"><img src="/app/skyward/coast.svg" alt="">
+        <svg viewBox="0 0 400 160" fill="currentColor"><path id="arc" stroke="currentColor" stroke-width="1.6" fill="none"/><g id="points"></g></svg>
+      </div>
+      <div class="hint" id="mapLabel"></div>
+      <div class="facts"><div><small>系统出口</small><span id="source">—</span><small id="sourceIp"></small></div><div><small>连接经由</small><span id="via">—</span><small id="matchedRule"></small></div><div><small>连接目标</small><span id="target">—</span><small id="targetRegion"></small></div></div>
+      <a class="hint" href="#connections" id="routeInfo">查看连接详情 ›</a>
     </article>
     <a class="card" href="#profile"><h2><svg class="icon" viewBox="0 0 24 24"><use href="#doc"/></svg>配置</h2>
       <div class="facts"><div><strong id="nodeTotal">—</strong><small>节点</small></div><div><strong id="groupTotal">—</strong><small>策略组</small></div><div><strong id="ruleTotal">—</strong><small>规则</small></div></div></a>
@@ -646,6 +657,7 @@ function refresh() {
       updateNodeList('<div class="empty">无法读取节点，请检查内核后刷新</div>');
     }
     if (c.status === 'fulfilled') updateTraffic(c.value);
+    else renderRoute([]);
     if (ru.status === 'fulfilled') renderRules(ru.value.rules || []);
     if (v.status === 'fulfilled') $('version').textContent = v.value.version || '';
     $('coreVersion').textContent = $('version').textContent || '暂不可用';
@@ -654,6 +666,7 @@ function refresh() {
       renderModes();
     }
     tunOn = off ? st.value.tun : coreOn ? cfg.value?.tun?.enable ?? null : null;
+    updateExit(st.value?.started);
     $('tunSwitch').setAttribute('aria-checked', String(!!tunOn));
     $('tunHint').textContent = tunOn == null ? '暂时无法读取 TUN 状态' :
       (off ? '开启代理后，' : '') + (tunOn ? 'TUN 自动接管本机流量，局域网直连。' : '仅使用本机代理端口，需在应用中设置代理。');
@@ -750,17 +763,44 @@ function updateTraffic(data) {
     $(direction + 'Line').setAttribute('points', rates.map((v,i) => `${150 - 5*(rates.length-1-i)},${29-27*v/peak}`).join(' '));
   }
   previousSample = { time, uploadTotal: data.uploadTotal, downloadTotal: data.downloadTotal };
+  const previous = connections;
   connections = data.connections || [];
   $('activeCount').textContent = connections.length;
   for (const protocol of ['tcp','udp']) {
     $(protocol).textContent = connections.filter(c => c.metadata?.network?.toLowerCase() === protocol).length;
   }
-  $('direct').textContent = connections.filter(c => c.chains?.includes('DIRECT')).length;
-  const route = connections[0];
-  $('source').textContent = route?.metadata?.sourceIP || '—';
-  $('via').textContent = route?.chains?.[0] || '—';
-  $('target').textContent = destination(route?.metadata);
+  renderRoute(connections, previous);
   renderConns();
+}
+
+function renderRoute(rows, previous = []) {
+  const total = c => (c.download || 0) + (c.upload || 0);
+  const last = new Map(previous.map(c => [c.id, total(c)]));
+  let direct = 0, proxied = 0, route, best = -1, newest = -1;
+  for (const c of rows) {
+    const exit = c.chains?.[0];
+    const type = (proxies[exit]?.type || exit || '').toLowerCase();
+    if (!exit || ['reject', 'rejectdrop', 'reject-drop', 'pass'].includes(type)) continue;
+    const local = type === 'direct' || exit === 'DIRECT';
+    if (local) direct++; else proxied++;
+    if (['ipwho.is', 'api.ipify.org'].includes(c.metadata?.host)) continue;
+    const delta = Math.max(0, total(c) - (last.get(c.id) ?? total(c)));
+    const started = Date.parse(c.start) || 0;
+    if (!route || (route.local && !local) || (route.local === local && (delta > best || (delta === best && started > newest)))) {
+      route = {c, local};
+      best = delta;
+      newest = started;
+    }
+  }
+  $('direct').textContent = direct;
+  $('routeSummary').textContent = `代理 ${proxied} · 直连 ${direct}`;
+  const c = route?.c;
+  $('via').textContent = $('via').title = route?.local ? '直连' : c?.chains[0] || '—';
+  $('target').textContent = $('target').title = destination(c?.metadata);
+  $('matchedRule').textContent = c?.rule || '';
+  $('targetRegion').textContent = c?.metadata?.destinationGeoIP?.[0] || '';
+  $('routeInfo').textContent = !c ? '暂无可展示的连接' :
+    (proxied ? '活跃连接示例' : '当前仅有直连') + ' · 查看全部连接 ›';
 }
 
 function renderConns() {
@@ -885,7 +925,6 @@ $('modes').addEventListener('click', async e => {
   const btn = e.target.closest('button[data-mode]');
   if (!btn) return;
   const nextMode = btn.dataset.mode;
-  if (nextMode === mode) return;
   runAction(btn, '切换中…', async () => {
     await api('configs', 'PATCH', { mode: nextMode });
     mode = nextMode;
@@ -895,20 +934,70 @@ $('modes').addEventListener('click', async e => {
 });
 
 $('refresh').addEventListener('click', refresh);
-$('probe').addEventListener('click', async () => {
-  $('probe').disabled = true;
-  $('exitIp').textContent = '检测中…';
-  $('exitLabel').textContent = '正在查询代理出口';
-  try {
-    const result = JSON.parse(await request(BASE + '/api/check?mode=proxy'));
-    if (!result.ip) throw new Error(result.error || '没有返回 IP');
-    $('exitIp').textContent = result.ip;
-    $('exitLabel').textContent = '代理出口 · ' + new Date().toLocaleTimeString('zh-CN');
-  } catch (error) {
-    $('exitIp').textContent = '检测失败';
-    $('exitLabel').textContent = error.message;
-  } finally { $('probe').disabled = false; }
-});
+let exitKey = '', probeId = 0, startedAt = 0;
+function showUptime() {
+  const seconds = Math.max(0, Math.floor(Date.now()/1000) - startedAt);
+  $('uptime').textContent = startedAt ? '运行 ' + [Math.floor(seconds/3600), Math.floor(seconds/60)%60, seconds%60]
+    .map(n => String(n).padStart(2,'0')).join(':') : '';
+}
+setInterval(showUptime, 1000);
+
+function drawExits(system, proxy) {
+  $('points').replaceChildren();
+  $('arc').removeAttribute('d');
+  $('mapLabel').textContent = '';
+  const coords = [];
+  for (const item of [system, proxy]) {
+    if (!Number.isFinite(item?.lon) || !Number.isFinite(item?.lat)) continue;
+    const x = (180 + item.lon) * 400 / 360, y = (80 - item.lat) * 160 / 136;
+    const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    dot.setAttribute('cx', x);
+    dot.setAttribute('cy', y);
+    dot.setAttribute('r', '4');
+    $('points').append(dot);
+    coords.push([x,y]);
+  }
+  if (coords.length === 2) {
+    const [[x,y],[u,v]] = coords;
+    $('arc').setAttribute('d', `M${x} ${y} Q${(x+u)/2} ${Math.max(0,Math.min(y,v)-Math.abs(u-x)*.28)} ${u} ${v}`);
+    $('mapLabel').textContent = system.ip === proxy.ip ? '系统与本机代理检测到相同出口' : '出口对比 · 系统请求与本机代理请求';
+  }
+}
+
+function updateExit(started) {
+  startedAt = coreOn && started || 0;
+  showUptime();
+  const key = coreOn ? JSON.stringify([started,mode,tunOn,subscription,groups.filter(g => g.type === 'Selector').map(g => g.now)]) : 'off';
+  if (key !== exitKey) {
+    exitKey = key;
+    probeExits();
+  }
+}
+
+async function probeExits() {
+  const id = ++probeId;
+  $('exitIp').textContent = coreOn ? '检测中…' : '—';
+  $('exitOrg').textContent = $('sourceIp').textContent = '';
+  $('source').textContent = '—';
+  $('exitLabel').textContent = coreOn ? '正在查询公网出口' : '开启代理后检测公网出口';
+  drawExits();
+  $('probe').dataset.busy = String(!!coreOn);
+  syncControls();
+  if (!coreOn) return;
+  const [proxy, system] = await Promise.allSettled(['proxy', 'direct'].map(path =>
+    request(BASE + '/api/check?mode=' + path).then(JSON.parse)));
+  if (id !== probeId) return;
+  const ip = proxy.value, local = system.value;
+  $('exitIp').textContent = ip?.ip || '检测失败';
+  $('exitOrg').textContent = [ip?.country, ip?.region, ip?.org].filter(Boolean).join(' · ');
+  $('exitLabel').textContent = ip?.ip ? '本机代理请求 · ' + new Date().toLocaleTimeString('zh-CN') : '点击右侧重试';
+  $('source').textContent = local?.region || local?.country || local?.ip || '—';
+  $('sourceIp').textContent = local?.region || local?.country ? local.ip : '';
+  drawExits(local, ip);
+  $('probe').dataset.busy = 'false';
+  syncControls();
+}
+$('probe').addEventListener('click', probeExits);
 $('subscriptionForm').addEventListener('submit', event => {
   event.preventDefault();
   const url = $('subInput').value.trim();
@@ -982,8 +1071,8 @@ $('ipCheck').addEventListener('click', () => {
       request(BASE + '/api/check?mode=proxy').then(JSON.parse)
     ]);
     if (direct.error || proxy.error) throw new Error(direct.error || proxy.error);
-    $('checkResult').textContent = `直连 IP：${direct.ip} · 代理出口：${proxy.ip}` +
-      (direct.ip === proxy.ip ? '（出口未变化，请检查节点与模式）' : '（出口已改变）');
+    $('checkResult').textContent = `系统出口 ${direct.ip} · 本机代理请求 ${proxy.ip}` +
+      (direct.ip === proxy.ip ? '（两次请求出口相同）' : '（两次请求出口不同）');
   });
 });
 

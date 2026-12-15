@@ -86,6 +86,14 @@ def tun_enabled(directory):
         return True
 
 
+def saved_mode(directory):
+    try:
+        mode = (Path(directory) / 'proxy.mode').read_text().strip()
+        return mode if mode in ('rule', 'global', 'direct') else None
+    except FileNotFoundError:
+        return None
+
+
 def prepare_config(config, secret, enable_tun=True):
     config["mixed-port"] = 7892
     config["port"] = 0
@@ -148,6 +156,7 @@ def prepare_config_file(path):
         raise ValueError("配置不是有效的 Clash YAML")
 
     prepared = prepare_config(config, controller_secret(), tun_enabled(config_path.parent))
+    prepared['mode'] = saved_mode(config_path.parent) or prepared['mode']
     temporary_path = config_path.with_suffix(config_path.suffix + ".tmp")
     with temporary_path.open("w", encoding="utf-8") as handle:
         yaml.safe_dump(

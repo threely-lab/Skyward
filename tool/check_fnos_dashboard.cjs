@@ -31,6 +31,7 @@ async function main() {
         if (url.pathname === '/favicon.ico') return route.fulfill({ status: 204 });
         if (endpoint === '/icon.png' || endpoint === '/coast.svg') return route.fulfill({ path: path.join(root, 'fnos/app/www', endpoint) });
         if (endpoint === '/api/check' && url.searchParams.get('mode') === 'proxy') return respond({ ip: '203.0.113.8' });
+        if (endpoint === '/api/check' && url.searchParams.get('mode') === 'direct') return respond({ ip: '198.51.100.7' });
         if (endpoint === '/index.html') return route.fulfill({ contentType: 'text/html', body: html });
         if (endpoint === failedEndpoint) return respond({ message: '模拟接口不可用' }, 502);
         if (heldRefresh && endpoint.startsWith('/mihomo/') && request.method() === 'GET') {
@@ -89,7 +90,9 @@ async function main() {
         if (endpoint === '/mihomo/configs') return respond({ mode, tun: { enable: tun } });
         if (endpoint === '/mihomo/version') return respond({ version: 'mihomo-preview' });
         if (endpoint === '/mihomo/connections') return respond({ uploadTotal: 117802, downloadTotal: 18764212,
-          connections: [{ id: 'sample', metadata: { host: 'very-long-destination.example.com', sourceIP: '127.0.0.1', destinationIP: '192.0.2.1', network: 'tcp' }, chains: [names[0], 'PROXY'], rule: 'MATCH', download: 18764212, upload: 117802 }] });
+          connections: [
+            { id: 'local', metadata: { host: 'local.example.com', sourceIP: 'fdfe:dcba:9876::1', network: 'tcp' }, chains: ['DIRECT'], rule: 'GeoIP' },
+            { id: 'sample', metadata: { host: 'very-long-destination.example.com', sourceIP: '127.0.0.1', destinationIP: '192.0.2.1', network: 'tcp' }, chains: [names[0], 'PROXY'], rule: 'MATCH', download: 18764212, upload: 117802 }] });
         if (endpoint === '/mihomo/rules') return respond({ rules: [{ type: 'MATCH', payload: '', proxy: 'PROXY' }] });
         if (endpoint === '/api/config') return respond({ error: 'admin only' }, 403);
         if (endpoint === '/api/logs') return route.fulfill({ contentType: 'text/plain', body: 'preview core ready' });
@@ -120,6 +123,10 @@ async function main() {
       await page.locator('#tunSwitch[aria-checked="true"]').waitFor();
       await page.locator('#probe').click();
       await page.waitForFunction(() => document.getElementById('exitIp').textContent === '203.0.113.8');
+      assert.equal(await page.locator('#source').textContent(), '198.51.100.7');
+      assert.equal(await page.locator('#via').textContent(), names[0]);
+      assert.equal(await page.locator('#routeSummary').textContent(), '代理 1 · 直连 1');
+      assert.equal(await page.locator('[data-mode="rule"]').getAttribute('aria-pressed'), 'true');
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'Page overflows at ' + width);
       await page.screenshot({ path: path.join(root, 'test-results', `fnos-${width}.png`), fullPage: true });
       const visit = async name => {

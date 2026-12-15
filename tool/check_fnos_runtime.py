@@ -146,8 +146,11 @@ with tempfile.TemporaryDirectory(prefix="skyward-fnos-runtime-") as directory:
         check_off()
         assert gateway('/api/core/start', 'POST')[0] == 204
         assert not api('/configs')[1]['tun']['enable']
+        assert gateway('/mihomo/configs', 'PATCH', '{"mode":"global"}')[0] == 204
         assert network_state() == before
         assert gateway('/api/tun', 'POST', '{"enable":true}')[0] == 204
+        assert api('/configs')[1]['mode'] == 'global'
+        assert gateway('/mihomo/configs', 'PATCH', '{"mode":"rule"}')[0] == 204
         check_runtime()
         assert gateway('/api/tun', 'POST', '{"enable":false}')[0] == 204
         assert network_state() == before
@@ -182,6 +185,7 @@ with tempfile.TemporaryDirectory(prefix="skyward-fnos-runtime-") as directory:
         check_off()
         assert gateway('/api/core/start', 'POST')[0] == 204
         assert (data / 'controller.secret').read_text().strip() == SECRET
+        assert api('/configs')[1]['mode'] == 'rule'
         assert sample.stat().st_uid == account.pw_uid
         check_runtime()
         run('bash', main, 'stop', env=environment, timeout=30)
