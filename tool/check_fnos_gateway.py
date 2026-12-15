@@ -25,6 +25,7 @@ class Upstream(BaseHTTPRequestHandler):
         if self.path.startswith('/feed'):
             body = b'rules: ["MATCH,DIRECT"]\nmode: global\n'
         self.send_response(200)
+        self.send_header('Subscription-Userinfo', 'upload=10; download=20; total=100; expire=1800000000')
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
@@ -160,6 +161,8 @@ class GatewayChecks(unittest.TestCase):
         self.assertEqual(json.loads(body), {"message": "invalid mode"})
 
     def test_controller_and_config_changes_require_admin(self):
+        for action in ('start', 'stop'):
+            self.assertEqual(self.request('POST', '/api/core/' + action)[0], 403)
         count = len(REQUESTS)
         status, _ = self.request("PATCH", "/mihomo/configs", {"mode": "global"})
         self.assertEqual(status, 403)
@@ -251,9 +254,12 @@ class GatewayChecks(unittest.TestCase):
         config = Path(self.directory.name) / 'config.yaml'
         self.assertEqual(self.request('POST', endpoint + '/script', payload)[0], 403)
         self.assertEqual(post('', {'url': url}), 204)
+        self.assertEqual(json.loads(self.request('GET', '/api/status')[1])['info']['total'], 100)
+        self.assertEqual(self.request('POST', '/api/tun', {'enable': False}, admin=True)[0], 204)
         self.assertEqual(post('/script', payload), 204)
         self.assertEqual(post('/refresh', {}), 204)
         original = config.read_text()
+        self.assertFalse(yaml.safe_load(original)['tun']['enable'])
         self.assertEqual(yaml.safe_load(original)['rules'], ['DOMAIN-SUFFIX,example.com,视频', 'MATCH,DIRECT'])
         self.assertEqual(yaml.safe_load(original)['mode'], 'rule')
         for bad in ['function main(', 'while(true){}', 'function main(){return []}',

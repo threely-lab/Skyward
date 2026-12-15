@@ -6,10 +6,12 @@ import grp
 import hashlib
 import json
 import os
+import socket
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
+import time
 import threading
 import urllib.error
 import urllib.parse
@@ -19,7 +21,7 @@ APP_DIR = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(APP_DIR, "lib"))
 
 import yaml
-from config_utils import controller_secret, prepare_config
+from config_utils import controller_secret, prepare_config, tun_enabled
 from http.server import SimpleHTTPRequestHandler
 from socketserver import ThreadingMixIn, UnixStreamServer
 
@@ -31,7 +33,9 @@ UPSTREAM = "http://127.0.0.1:19092"
 SOURCE_CONFIG = "/home/liyang/.config/mihomo/config.yaml"
 CONFIG_PATH = os.path.join(PKGVAR, "config.yaml")
 SUBSCRIPTION_PATH = os.path.join(PKGVAR, "subscription.url")
+SUB_INFO = Path(PKGVAR) / 'subscription-info.json'
 PROFILE_LOCK = threading.RLock()
+CONTROL = os.environ.get('SKYWARD_CONTROL')
 SOCKET_GROUP = os.environ.get("SOCKET_GROUP", "www-data")
 ALLOWED_SEGMENTS = {"proxies", "connections", "rules", "configs", "version"}
 YAML_HEADERS = ("port:", "mixed-port:", "proxies:", "proxy-groups:", "rules:", "dns:", "allow-lan:")
@@ -58,6 +62,8 @@ def current_subscription():
 
 
 def upstream(method, sub_path, body=b"", content_type=""):
+    if CONTROL and not process_alive('core.pid'):
+        return 503, json.dumps({'error': '请先开启代理'}).encode(), JSON
     url = UPSTREAM + "/" + sub_path.lstrip("/")
     headers = {"Authorization": "Bearer " + controller_secret()}
     if content_type:
@@ -131,12 +137,16 @@ def replace_text(path, text):
             Path(f.name).unlink(missing_ok=True)
 
 
-def save_and_reload(config, subscription="", script=None):
-    config = prepare_config(config, controller_secret())
+def save_and_reload(config, subscription="", script=None, *, tun=None, info=None):
+    config = prepare_config(config, controller_secret(), tun_enabled(PKGVAR) if tun is None else tun)
     text = yaml.safe_dump(
         config, allow_unicode=True, sort_keys=False, default_flow_style=False
     )
     changes = {Path(CONFIG_PATH): text, Path(SUBSCRIPTION_PATH): subscription}
+    if info is not None:
+        changes[SUB_INFO] = json.dumps(info)
+    if tun is not None:
+        changes[Path(PKGVAR) / 'tun.enabled'] = '1' if tun else '0'
     if script is not None:
         changes[script_path(subscription)] = json.dumps(script)
     with PROFILE_LOCK:
@@ -146,6 +156,9 @@ def save_and_reload(config, subscription="", script=None):
             for path, value in changes.items():
                 previous[path] = path.read_text(encoding='utf-8') if path.exists() else None
                 replace_text(path, value)
+            if CONTROL and not process_alive('core.pid'):
+                accepted = True
+                return 204, b'', JSON
             response = upstream('PUT', 'configs?force=true',
                                 json.dumps({'path': CONFIG_PATH}).encode(), 'application/json')
             accepted = 200 <= response[0] < 300
@@ -174,8 +187,9 @@ def update_subscription(path, payload):
             if payload.get('url') != raw:
                 raise ValueError('订阅已切换，请刷新面板')
             script = payload.get('script')
-        config = apply_script(load_subscription(raw), script)
-        return save_and_reload(config, raw, script if path.endswith('/script') else None)
+        downloaded, info = load_subscription(raw)
+        config = apply_script(downloaded, script)
+        return save_and_reload(config, raw, script if path.endswith('/script') else None, info=info)
 
 
 def load_subscription(raw):
@@ -189,6 +203,12 @@ def load_subscription(raw):
 
     with urllib.request.urlopen(raw, timeout=30) as response:
         data = response.read()
+        info = {'updated': int(time.time()), 'host': urllib.parse.urlsplit(raw).hostname}
+        for pair in response.headers.get('Subscription-Userinfo', '').split(';'):
+            name, _, value = pair.strip().partition('=')
+            value = value.strip()
+            if name.strip() in ('upload', 'download', 'total', 'expire') and value.isdecimal() and len(value) <= 18:
+                info[name.strip()] = int(value)
 
     text = data.decode("utf-8", errors="replace")
     if not text.lstrip().startswith(YAML_HEADERS):
@@ -202,7 +222,8 @@ def load_subscription(raw):
     config = yaml.safe_load(text)
     if not isinstance(config, dict):
         raise ValueError("订阅内容不是有效的 Clash YAML")
-    return config
+    info['nodes'] = len(config.get('proxies') or [])
+    return config, info
 
 
 def import_local_config():
@@ -319,7 +340,12 @@ class Handler(SimpleHTTPRequestHandler):
         path = split.path
         if path == PREFIX + "/api/status":
             raw = current_subscription()
-            state = {"core": process_alive("core.pid"), "subscription": raw}
+            state = {"core": process_alive("core.pid"), "subscription": raw, "tun": tun_enabled(PKGVAR)}
+            if raw:
+                try:
+                    state['info'] = json.loads(SUB_INFO.read_text(encoding='utf-8'))
+                except (OSError, ValueError):
+                    pass
             if raw and self.is_admin():
                 state['script'] = read_script(raw)
                 self.dashboard = True
@@ -343,6 +369,32 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_POST(self):
         path = urllib.parse.urlsplit(self.path).path
+        if path == PREFIX + '/api/tun':
+            if not self.is_admin():
+                return self.send_json(403, b'{}')
+            try:
+                payload = json.loads(self.body_bytes())
+                if not isinstance(payload, dict) or not isinstance(payload.get('enable'), bool):
+                    raise ValueError('TUN 开关值无效')
+                with PROFILE_LOCK:
+                    config = yaml.safe_load(Path(CONFIG_PATH).read_text(encoding='utf-8'))
+                    result = save_and_reload(config, current_subscription(), tun=payload['enable'])
+                return self.send_json(*result)
+            except (ValueError, OSError, yaml.YAMLError) as error:
+                return self.send_json(400, json.dumps({'error': str(error)}).encode())
+        if path in (PREFIX + '/api/core/start', PREFIX + '/api/core/stop'):
+            if not self.is_admin():
+                return self.send_json(403, b'{}')
+            try:
+                with PROFILE_LOCK, socket.socket(socket.AF_UNIX) as control:
+                    control.settimeout(24)
+                    control.connect(CONTROL or os.path.join(PKGVAR, 'control.sock'))
+                    control.sendall(path.rsplit('/', 1)[1].encode())
+                    if control.recv(16) != b'ok':
+                        raise OSError()
+            except OSError:
+                return self.send_json(503, json.dumps({'error': '代理启停失败，请查看内核日志'}).encode())
+            return self.send_json(204, b'')
         if path == PREFIX + "/api/config":
             if not self.is_admin():
                 return self.send_json(403, json.dumps({"error": "admin only"}).encode())

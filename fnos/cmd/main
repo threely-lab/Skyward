@@ -11,6 +11,7 @@ CONFIG="$PKGVAR/config.yaml"
 CORE_PID="$PKGVAR/core.pid"
 CORE_LOG="$PKGVAR/core.log"
 WEB_PID="$PKGVAR/web.pid"
+CONTROL_PID="$PKGVAR/control.pid"
 WEB_LOG="$PKGVAR/web.log"
 CORE_SECRET="$PKGVAR/controller.secret"
 SOCKET="$PKGVAR/app.sock"
@@ -43,7 +44,7 @@ core_running() {
 
 web_running() { alive "$(read_pid "$WEB_PID")"; }
 
-start_core() {
+start_control() {
   # 升级或重复 start 可能留下旧进程；一律清理后用当前配置重新启动。
   if [ -n "$(core_pids)" ]; then
     log_msg "清理已有的内核进程后重新启动"
@@ -64,7 +65,8 @@ start_core() {
   local app_gid
   app_gid="$(id -g "$APP_USER")"
 
-  log_msg "Starting SkywardCore..."
+  log_msg "Starting manual proxy control..."
+  rm -f "$CORE_PID" "$PKGVAR/control.sock"
   (
     cd "$PKGVAR" && exec setpriv \
       --bounding-set=-all,+net_admin \
@@ -74,14 +76,15 @@ start_core() {
       --regid="$app_gid" \
       --reuid="$APP_USER" \
       --init-groups \
-      "$CORE" -d "$PKGVAR" -inbound >> "$CORE_LOG" 2>&1
+      env TRIM_PKGVAR="$PKGVAR" /usr/bin/python3 -I "$APPDEST/core_control.py" >> "$CORE_LOG" 2>&1
   ) &
-  echo "$!" > "$CORE_PID"
-  sleep 2
-  if ! core_running; then
-    echo "内核启动失败，请查看应用日志" > "$USER_MSG"
-    return 1
-  fi
+  echo "$!" > "$CONTROL_PID"
+  for _ in {1..30}; do
+    [ -S "$PKGVAR/control.sock" ] && return 0
+    sleep .1
+  done
+  echo "代理控制服务启动失败，请查看应用日志" > "$USER_MSG"
+  return 1
 }
 
 start_web() {
@@ -106,6 +109,7 @@ start_web() {
     SOCKET_GROUP="www-data" \
     CORE_SECRET_FILE="$CORE_SECRET" \
     GATEWAY_PREFIX="/app/skyward" \
+    SKYWARD_CONTROL="$PKGVAR/control.sock" \
     TRIM_PKGVAR="$PKGVAR" \
     /usr/bin/python3 "$APPDEST/server.py" >> "$WEB_LOG" 2>&1 &
   echo "$!" > "$WEB_PID"
@@ -169,6 +173,10 @@ start_app() {
     echo "Skyward 网络隧道初始化需要 root 生命周期权限" > "$USER_MSG"
     return 1
   fi
+  if web_running && alive "$(read_pid "$CONTROL_PID")" && [ -S "$PKGVAR/control.sock" ] && [ -S "$SOCKET" ]; then
+    return 0
+  fi
+  stop_one "$CONTROL_PID"
   if ! restore_data_access; then
     echo "无法恢复 Skyward 保留数据的访问权限，请检查应用数据目录" > "$USER_MSG"
     return 1
@@ -202,7 +210,7 @@ start_app() {
     echo "准备透明代理配置失败，请查看应用日志" > "$USER_MSG"
     return 1
   fi
-  if ! start_core || ! start_web; then
+  if ! start_control || ! start_web; then
     stop_app
     return 1
   fi
@@ -225,8 +233,9 @@ stop_core() {
 
 stop_app() {
   stop_one "$WEB_PID"
+  stop_one "$CONTROL_PID"
   stop_core
-  rm -f "$GATEWAY_SOCKET" "$SOCKET"
+  rm -f "$GATEWAY_SOCKET" "$SOCKET" "$PKGVAR/control.sock"
 }
 
 case "$1" in
@@ -237,7 +246,7 @@ case "$1" in
     stop_app
     ;;
   status)
-    if core_running && web_running; then
+    if web_running && alive "$(read_pid "$CONTROL_PID")"; then
       exit 0
     fi
     exit 3

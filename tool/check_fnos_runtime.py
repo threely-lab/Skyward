@@ -41,7 +41,7 @@ def network_state():
 def gateway(path, method="GET", body=None):
     connection = http.client.HTTPConnection("localhost", timeout=10)
     connection.sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-    connection.sock.settimeout(10)
+    connection.sock.settimeout(26)
     connection.sock.connect(str(data / "app.sock"))
     try:
         connection.request(method, "/app/skyward" + path, body,
@@ -50,6 +50,16 @@ def gateway(path, method="GET", body=None):
         return response.status, response.read()
     finally:
         connection.close()
+
+
+def check_off():
+    assert not json.loads(gateway('/api/status')[1])['core']
+    assert not (data / 'core.pid').exists()
+    assert network_state() == before
+    run('bash', main, 'status', env=environment)
+    for port in (7892, 19092, 1055):
+        with socket.socket() as client:
+            assert client.connect_ex(('127.0.0.1', port)) != 0, port
 
 
 def check_runtime():
@@ -123,6 +133,31 @@ with tempfile.TemporaryDirectory(prefix="skyward-fnos-runtime-") as directory:
     try:
         run("bash", main, "start", env=environment, timeout=20)
         SECRET = (data / "controller.secret").read_text().strip()
+        control_pid = (data / 'control.pid').read_text()
+        run('bash', main, 'start', env=environment, timeout=20)
+        assert (data / 'control.pid').read_text() == control_pid
+        with socket.socket() as occupied:
+            occupied.bind(('127.0.0.1', 7892))
+            occupied.listen()
+            assert gateway('/api/core/start', 'POST')[0] == 503
+        check_off()
+        assert gateway('/api/config', 'POST', gateway('/api/config')[1])[0] == 204
+        assert gateway('/api/tun', 'POST', '{"enable":false}')[0] == 204
+        check_off()
+        assert gateway('/api/core/start', 'POST')[0] == 204
+        assert not api('/configs')[1]['tun']['enable']
+        assert network_state() == before
+        assert gateway('/api/tun', 'POST', '{"enable":true}')[0] == 204
+        check_runtime()
+        assert gateway('/api/tun', 'POST', '{"enable":false}')[0] == 204
+        assert network_state() == before
+        with socket.create_connection(('127.0.0.1', 7892), timeout=2):
+            pass
+        assert gateway('/api/tun', 'POST', '{"enable":true}')[0] == 204
+        check_runtime()
+        assert gateway('/api/core/stop', 'POST')[0] == 204
+        check_off()
+        assert gateway('/api/core/start', 'POST')[0] == 204
         check_runtime()
         config = yaml.safe_load((data / "config.yaml").read_text())
         config["mixed-port"] = 7893
@@ -144,6 +179,8 @@ with tempfile.TemporaryDirectory(prefix="skyward-fnos-runtime-") as directory:
             os.chown(item, 0, 0)
             item.chmod(0o700 if item.is_dir() else 0o600)
         run('bash', main, 'start', env=environment, timeout=20)
+        check_off()
+        assert gateway('/api/core/start', 'POST')[0] == 204
         assert (data / 'controller.secret').read_text().strip() == SECRET
         assert sample.stat().st_uid == account.pw_uid
         check_runtime()

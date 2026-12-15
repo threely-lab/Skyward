@@ -79,7 +79,14 @@ def ensure_controller_secret(path):
         handle.write(secrets.token_hex(32))
 
 
-def prepare_config(config, secret):
+def tun_enabled(directory):
+    try:
+        return (Path(directory) / 'tun.enabled').read_text().strip() == '1'
+    except FileNotFoundError:
+        return True
+
+
+def prepare_config(config, secret, enable_tun=True):
     config["mixed-port"] = 7892
     config["port"] = 0
     config["socks-port"] = 0
@@ -101,7 +108,7 @@ def prepare_config(config, secret):
     if not isinstance(tun, dict):
         tun = {}
         config["tun"] = tun
-    tun["enable"] = True
+    tun["enable"] = enable_tun
     tun["stack"] = "gvisor"
     tun["auto-route"] = True
     tun["auto-detect-interface"] = True
@@ -140,7 +147,7 @@ def prepare_config_file(path):
     if not isinstance(config, dict):
         raise ValueError("配置不是有效的 Clash YAML")
 
-    prepared = prepare_config(config, controller_secret())
+    prepared = prepare_config(config, controller_secret(), tun_enabled(config_path.parent))
     temporary_path = config_path.with_suffix(config_path.suffix + ".tmp")
     with temporary_path.open("w", encoding="utf-8") as handle:
         yaml.safe_dump(

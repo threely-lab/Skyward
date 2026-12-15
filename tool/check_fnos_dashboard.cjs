@@ -18,6 +18,7 @@ async function main() {
     for (const width of [390, 320, 1280]) {
       const page = await browser.newPage({ viewport: { width, height: 900 } });
       const errors = [], modeRequests = [];
+      let core = false, tun = true;
       let selected = names[0], mode = 'rule', failedEndpoint = '', rejectMode = false;
       let active = 0, maximumActive = 0, delayStarted = 0, delayFinished = 0, delayWait = 30;
       let holdSelection, selectionRequested, heldRefresh;
@@ -41,7 +42,16 @@ async function main() {
             PROXY: { name: 'PROXY', type: 'Selector', now: hold.selected, all: names }
           } });
         }
-        if (endpoint === '/api/status') return respond({ core: true, script: {enabled:false, source:''}, subscription: 'https://example.com/subscription?' + 'token=preview'.repeat(30) });
+        if (endpoint === '/api/status') return respond({ core, tun, info:{upload:10,download:20,total:100}, script: {enabled:false, source:''}, subscription: 'https://example.com/subscription?' + 'token=preview'.repeat(30) });
+        if (endpoint === '/api/tun') {
+          tun = request.postDataJSON().enable;
+          return route.fulfill({ status: 204 });
+        }
+        if (endpoint === '/api/core/start' || endpoint === '/api/core/stop') {
+          assert.equal(request.method(), 'POST');
+          core = endpoint.endsWith('/start');
+          return route.fulfill({ status: 204 });
+        }
         if (endpoint === '/api/subscription/script') {
           assert.equal(request.postDataJSON().script.enabled, true);
           assert.match(request.postDataJSON().script.source, /function main/);
@@ -76,7 +86,7 @@ async function main() {
           mode = request.postDataJSON().mode;
           return route.fulfill({ status: 204 });
         }
-        if (endpoint === '/mihomo/configs') return respond({ mode, tun: { enable: true } });
+        if (endpoint === '/mihomo/configs') return respond({ mode, tun: { enable: tun } });
         if (endpoint === '/mihomo/version') return respond({ version: 'mihomo-preview' });
         if (endpoint === '/mihomo/connections') return respond({ uploadTotal: 117802, downloadTotal: 18764212,
           connections: [{ id: 'sample', metadata: { host: 'very-long-destination.example.com', sourceIP: '127.0.0.1', destinationIP: '192.0.2.1', network: 'tcp' }, chains: [names[0], 'PROXY'], rule: 'MATCH', download: 18764212, upload: 117802 }] });
@@ -89,11 +99,25 @@ async function main() {
       await page.goto(entry.href);
       assert.equal(await page.locator('header small').textContent(), 'v' + entry.searchParams.get('v'));
       assert.equal(await page.locator('nav [aria-current]').textContent(), '仪表盘');
+      await page.waitForFunction(() => !document.getElementById('power').disabled);
+      assert.equal(core, false);
+      await page.locator('#tunSwitch').click();
+      await page.locator('#tunSwitch[aria-checked="false"]').waitFor();
+      assert.equal(core, false);
+      assert.equal(await page.locator('[data-mode="rule"]').isDisabled(), true);
+      await page.locator('#power').click();
+      await page.locator('#power[aria-checked="true"]').waitFor();
+      await page.locator('#power').click();
+      await page.locator('#power[aria-checked="false"]').waitFor();
+      assert.equal(await page.locator('#error').textContent(), '');
+      await page.locator('#power').click();
       await page.waitForFunction(() => document.querySelectorAll('.node').length === 8);
       await page.waitForFunction(() => !document.getElementById('refresh').disabled);
       assert.equal(await page.locator('#status').textContent(), '内核运行中');
       assert.equal(await page.locator('#downloadTotal').textContent(), '累计 17.9 MB');
-      assert.equal(await page.locator('#tunState').textContent(), 'TUN 已启用');
+      assert.equal(tun, false);
+      await page.locator('#tunSwitch').click();
+      await page.locator('#tunSwitch[aria-checked="true"]').waitFor();
       await page.locator('#probe').click();
       await page.waitForFunction(() => document.getElementById('exitIp').textContent === '203.0.113.8');
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'Page overflows at ' + width);
@@ -105,6 +129,11 @@ async function main() {
       };
       await visit('profile');
       assert.equal(await page.locator('#subUrl').textContent(), 'example.com');
+      assert.equal(await page.locator('#quota').evaluate(el => el.position), 0.3);
+      await page.locator('#changeSub').click();
+      await page.locator('#subInput').fill('https://example.org/preview');
+      await page.locator('#changeSub').click();
+      assert.equal(await page.locator('#subInput').inputValue(), '');
       await page.locator('#policyEditor summary').click();
       await page.locator('#policyExample').click();
       await page.locator('#policySave').click();

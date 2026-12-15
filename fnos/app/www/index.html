@@ -48,8 +48,21 @@
   #probe svg { width: 26px; height: 26px; }
   .endpoint { min-width: 0; flex: 1; }
   .well { margin-top: 10px; display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
-  #subUrl { font-size: 13px; font-weight: 400; margin-left: 10px; }
+  .sub-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .sub-head h2 { margin: 0; flex: 1; }
+  #subCard { margin-top: 16px; background: var(--accent-soft); padding: 16px; border-radius: 17px; }
+  #subUrl { font-size: 17px; font-weight: 600; min-width: 0; flex: 1; }
+  #subMeta, #quotaText { margin-top: 8px; font-size: 13px; }
+  #quota { display: block; width: 100%; height: 10px; margin-top: 10px; accent-color: var(--accent); }
+  #policyEditor summary { padding: 10px 0; }
   #subscriptionForm, #policyEditor { margin-top: 16px; }
+  #power { margin-left: auto; font-size: 14px; padding: 8px 14px; }
+  #power[aria-checked="true"] { color: #b73325; background: #ffe9e6; }
+  .tun-row { align-items: center; flex-wrap: wrap; }
+  #tunSwitch { display: flex; align-items: center; gap: 8px; background: transparent; border: 0; padding: 0 4px; }
+  #tunSwitch::after { content: ''; width: 42px; height: 24px; border-radius: 20px;
+    background: radial-gradient(circle at 12px center, white 9px, transparent 10px) var(--muted); }
+  #tunSwitch[aria-checked="true"]::after { background: radial-gradient(circle at 30px center, white 9px, transparent 10px) var(--accent); }
   summary { cursor: pointer; font-weight: 600; }
   #updatedAt, #version { font-size: 12px; }
   .badge::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: currentColor; margin-right: 6px; }
@@ -238,7 +251,7 @@
 <main class="wrap">
   <header>
     <h1 id="title">仪表盘</h1>
-    <small id="appVersion" class="muted">v1.1.7</small>
+    <small id="appVersion" class="muted">v1.1.8</small>
     <span class="spacer"></span>
     <span id="status" class="badge">检查中…</span>
     <span id="updatedAt" class="muted numeric" aria-live="polite">每 8 秒自动刷新</span>
@@ -261,13 +274,14 @@
     <article class="card"><h2>↓ 下载</h2><div class="value" id="downloadRate">—</div><div class="hint" id="downloadTotal">累计 —</div>
       <svg class="spark" viewBox="0 0 150 30" preserveAspectRatio="none" aria-hidden="true"><polyline id="downloadLine"/></svg></article>
     <article class="card wide">
-      <h2><svg class="icon" viewBox="0 0 24 24"><use href="#links"/></svg>网络控制</h2>
+      <h2><svg class="icon" viewBox="0 0 24 24"><use href="#links"/></svg>网络控制<button id="power" class="primary" role="switch" aria-label="代理服务" aria-checked="false" data-mutation disabled>开启代理</button></h2>
+      <div class="hint" id="tunHint">应用启动时代理默认关闭。</div>
       <div class="modes" id="modes">
         <button data-mode="rule" data-mutation aria-pressed="false">规则</button>
         <button data-mode="global" data-mutation aria-pressed="false">全局</button>
         <button data-mode="direct" data-mutation aria-pressed="false">直连</button>
       </div>
-      <div class="well"><span>本机代理　127.0.0.1:7892</span><span id="tunState">TUN —</span></div>
+      <div class="well tun-row"><span>本机代理　127.0.0.1:7892</span><button id="tunSwitch" role="switch" aria-label="TUN 虚拟网卡" aria-checked="false" data-mutation disabled>TUN</button></div>
     </article>
     <article class="card wide map">
       <h2><svg class="icon" viewBox="0 0 24 24"><use href="#globe"/></svg>路由<a class="jump" href="#connections" aria-label="查看连接">›</a></h2>
@@ -284,17 +298,20 @@
   </section>
   <section data-page="profile" hidden>
   <div class="card">
-    <h2>订阅 <span id="subUrl" class="muted"></span></h2>
+    <div class="sub-head"><h2>订阅</h2><button id="changeSub" aria-expanded="true" aria-controls="subscriptionForm" hidden>更换订阅</button></div>
+    <div id="subCard" hidden>
+      <div class="sub-head"><strong id="subUrl"></strong><button id="subRefresh" type="button" data-mutation disabled>更新订阅</button></div>
+      <div id="subMeta"></div>
+      <progress id="quota" aria-label="订阅流量用量" hidden></progress>
+      <div id="quotaText" hidden></div>
+    </div>
     <form id="subscriptionForm" class="row">
       <label for="subInput" class="sr-only">订阅链接</label>
-      <input id="subInput" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false"
+      <input id="subInput" type="password" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false"
              placeholder="https://... 或 clash://install-config?url=..." required>
-      <button id="subImport" class="primary" data-mutation>导入并应用</button>
-      <button id="subRefresh" type="button" data-mutation disabled>更新订阅</button>
+      <button id="subImport" class="primary" data-mutation>导入订阅</button>
+      <div class="hint" id="subHelp" style="flex-basis:100%">粘贴订阅链接，支持 HTTPS 和 Clash 安装链接。</div>
     </form>
-    <div class="hint">
-      更新订阅会重新下载并应用当前配置。为保护隐私，仅显示订阅域名。
-    </div>
     <details id="policyEditor" hidden>
       <summary>分流脚本 · <span id="policyState"></span></summary>
       <div class="hint">仅用于当前订阅。保存时会重新下载订阅，启用后每次更新都会执行 main(config) 并切换到规则模式。</div>
@@ -351,7 +368,7 @@
     <button data-panel="advanced"><svg class="icon" viewBox="0 0 24 24"><path d="M21 7a6 6 0 0 1-8 7L6 21a2 2 0 0 1-3-3l7-7a6 6 0 0 1 7-8l-4 4 4 4z"/></svg>进阶配置</button>
     <button data-panel="diagnostics"><svg class="icon" viewBox="0 0 24 24"><use href="#activity"/></svg>诊断</button>
   </div>
-  <p class="settings-note">进阶配置可查看和编辑 YAML，保存后内核会重新加载配置。</p>
+  <p class="settings-note">进阶配置可编辑 YAML。代理关闭时，修改将在下次开启后生效。</p>
   <div class="card settings-group">
     <button data-panel="about"><img src="/app/skyward/icon.png" alt=""><span>关于 Skyward</span><small id="buildLabel"></small></button>
   </div>
@@ -372,7 +389,7 @@
       <div id="checkResult" class="muted" role="status"></div>
     </div>
     <div id="backup" hidden>
-      <p>导出或恢复当前 YAML 配置。恢复后会立即应用。</p>
+      <p>导出或恢复 YAML 配置。代理关闭时，恢复的配置将在下次开启后生效。</p>
       <div class="row">
       <button id="configExport">导出配置</button>
       <label class="filebtn">恢复配置<input id="configRestore" class="sr-only" type="file" accept=".yaml,.yml,.txt" data-mutation></label>
@@ -387,7 +404,7 @@
       <textarea id="configText" spellcheck="false"></textarea>
       <div class="row toolbar">
         <button id="configSave" class="primary" data-mutation disabled>保存并应用</button>
-        <span class="hint">保存后会写入应用数据目录并让内核热加载</span>
+        <span class="hint">代理运行时立即应用，关闭时仅保存配置</span>
       </div>
     </details>
     </div>
@@ -410,6 +427,8 @@ const BASE = '/app/skyward';
 const API = BASE + '/mihomo/';
 let proxies = {}, groups = [], currentGroup = '', subscription = '', mode = '';
 let refreshing = null, mutating = false, revision = 0, batch = null, noticeTimer;
+let coreOn = null;
+let tunOn = null;
 let configLoaded = false, nodeMarkup = '';
 const delays = new Map(), pendingTests = new Set();
 
@@ -464,8 +483,12 @@ async function api(path, method = 'GET', body = null, signal) {
 }
 
 function syncControls() {
+  for (const id of ['probe', 'ipCheck']) $(id).disabled = !coreOn || mutating || $(id).dataset.busy === 'true';
   document.querySelectorAll('[data-mutation]').forEach(button => {
     button.disabled = mutating || button.dataset.busy === 'true' ||
+      (button.id === 'power' && coreOn === null) ||
+      (button.id === 'tunSwitch' && tunOn === null) ||
+      (button.dataset.mode && !coreOn) ||
       (button.id === 'subRefresh' && !subscription) ||
       (button.id === 'configSave' && !configLoaded) ||
       (button.dataset.act === 'select' && button.dataset.name === proxies[currentGroup]?.now);
@@ -504,8 +527,26 @@ async function runAction(button, label, task, changesCore = false) {
     if (changesCore) { mutating = false; revision++; renderNodes(); }
     syncControls();
   }
-  if (changesCore && succeeded) { await refreshing; refresh(); }
+  if (changesCore && (succeeded || button.id === 'power' || button.id === 'tunSwitch')) { await refreshing; refresh(); }
 }
+
+$('tunSwitch').addEventListener('click', () => {
+  const enable = !tunOn;
+  runAction($('tunSwitch'), '设置中…', async () => {
+    await request(BASE + '/api/tun', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({enable}) });
+    tunOn = null;
+    return coreOn ? 'TUN 设置已应用' : '设置已保存，开启代理后生效';
+  }, true);
+});
+
+$('power').addEventListener('click', () => {
+  const start = !coreOn;
+  runAction($('power'), start ? '开启中…' : '关闭中…', async () => {
+    await request(BASE + '/api/core/' + (start ? 'start' : 'stop'), { method: 'POST' });
+    coreOn = null;
+    return start ? '代理已开启' : '代理已关闭，已释放 TUN';
+  }, true);
+});
 
 function renderModes() {
   document.querySelectorAll('#modes button').forEach(button => {
@@ -515,18 +556,60 @@ function renderModes() {
   });
 }
 
+function showImport(show) {
+  $('subscriptionForm').hidden = !show;
+  $('changeSub').textContent = show ? '取消' : '更换订阅';
+  $('changeSub').setAttribute('aria-expanded', String(show));
+  if (!show) $('subInput').value = '';
+}
+$('changeSub').addEventListener('click', () => {
+  showImport($('subscriptionForm').hidden);
+  if (!$('subscriptionForm').hidden) $('subInput').focus();
+});
+
+function renderSubscription(next, info = {}) {
+  if (subscription !== next) showImport(!next);
+  subscription = next;
+  $('changeSub').hidden = $('subCard').hidden = !next;
+  $('subHelp').textContent = next ? '导入新链接会替换当前订阅和配置。' : '粘贴订阅链接，支持 HTTPS 和 Clash 安装链接。';
+  if (!next) return;
+  try { $('subUrl').textContent = info.host || new URL(next).hostname || '当前订阅'; }
+  catch { $('subUrl').textContent = '当前订阅'; }
+  const details = [coreOn ? '使用中' : '已保存'];
+  if (info.nodes) details.push(info.nodes + ' 个节点');
+  if (info.updated) details.push('更新于 ' + new Date(info.updated * 1000).toLocaleString('zh-CN', {hour12:false}));
+  if (info.expire > 0) details.push(new Date(info.expire * 1000).toLocaleDateString('zh-CN') + ' 到期');
+  $('subMeta').textContent = details.join(' · ');
+  const used = info.download + info.upload;
+  $('quota').hidden = $('quotaText').hidden = !(info.total > 0 && Number.isFinite(used));
+  if (!$('quota').hidden) {
+    $('quota').max = info.total;
+    $('quota').value = used;
+    $('quotaText').textContent = '已用 ' + bytes(used) + ' / ' + bytes(info.total) + ' · 剩余 ' + bytes(Math.max(0, info.total - used));
+  }
+}
+
 function refresh() {
   if (refreshing || mutating) return refreshing;
   const started = revision;
   $('refresh').disabled = true;
   $('refresh').textContent = '刷新中…';
   refreshing = (async () => {
-    const results = await Promise.allSettled([
-      request(BASE + '/api/status').then(JSON.parse), api('proxies'), api('connections'),
-      api('rules'), api('version'), api('configs')
-    ]);
+    const [st] = await Promise.allSettled([request(BASE + '/api/status').then(JSON.parse)]);
     if (started !== revision) return;
-    const [st, p, c, ru, v, cfg] = results;
+    const off = st.value?.core === false;
+    const results = [st, ...await Promise.allSettled(off ? [
+      {}, {connections: [], uploadTotal: 0, downloadTotal: 0}, {}, {version: '已停止'}, {mode: '', tun: {enable: false}}
+    ] : [api('proxies'), api('connections'), api('rules'), api('version'), api('configs')])];
+    if (started !== revision) return;
+    const [, p, c, ru, v, cfg] = results;
+    coreOn = st.value?.core ?? null;
+    $('power').textContent = coreOn ? '关闭代理' : '开启代理';
+    $('power').setAttribute('aria-checked', String(!!coreOn));
+    if (off) {
+      previousSample = null;
+      delays.clear();
+    }
     if (st.status === 'fulfilled') {
       $('status').textContent = st.value.core ? '内核运行中' : '内核未运行';
       $('status').className = 'badge ' + (st.value.core ? 'on' : 'off');
@@ -538,9 +621,7 @@ function refresh() {
       }
       $('policyEditor').hidden = !script;
       $('policyState').textContent = script?.enabled ? '已启用' : '未启用';
-      subscription = next;
-      try { $('subUrl').textContent = new URL(subscription).hostname || '已设置'; }
-      catch { $('subUrl').textContent = subscription ? '已设置' : '未设置'; }
+      renderSubscription(next, st.value.info);
     } else {
       $('status').textContent = '面板连接失败';
       $('status').className = 'badge off';
@@ -553,7 +634,7 @@ function refresh() {
       $('nodeTotal').textContent = Object.values(proxies).filter(p => !p.all && !['Direct','Reject','Pass','RejectDrop'].includes(p.type)).length;
       $('shortcuts').innerHTML = groups.slice(0, 3).map(g =>
         `<button data-group="${esc(g.name)}">${esc(g.name)}<small>${esc(g.now || '—')}</small></button>`
-      ).join('') || '<a href="#profile">导入订阅 ›</a>';
+      ).join('') || (off ? '代理已关闭' : '<a href="#profile">导入订阅 ›</a>');
       const select = $('group');
       if (select.options.length !== groups.length || groups.some((group, index) => select.options[index]?.value !== group.name)) {
         select.innerHTML = groups.map(g => `<option value="${esc(g.name)}">${esc(g.name)}</option>`).join('');
@@ -571,9 +652,11 @@ function refresh() {
     if (cfg.status === 'fulfilled') {
       mode = cfg.value.mode;
       renderModes();
-      const tun = cfg.value.tun?.enable;
-      $('tunState').textContent = tun == null ? 'TUN —' : tun ? 'TUN 已启用' : 'TUN 已关闭';
     }
+    tunOn = off ? st.value.tun : coreOn ? cfg.value?.tun?.enable ?? null : null;
+    $('tunSwitch').setAttribute('aria-checked', String(!!tunOn));
+    $('tunHint').textContent = tunOn == null ? '暂时无法读取 TUN 状态' :
+      (off ? '开启代理后，' : '') + (tunOn ? 'TUN 自动接管本机流量，局域网直连。' : '仅使用本机代理端口，需在应用中设置代理。');
     const failed = results.filter(result => result.status === 'rejected');
     $('error').textContent = failed.length ? '部分数据未更新：' + failed[0].reason.message : '';
     $('updatedAt').textContent = failed.length ? '部分数据未更新' :
@@ -621,7 +704,7 @@ function renderNodes() {
   $('nodeCount').textContent = group ? `显示 ${names.length} / ${group.all.length} 个节点` : '';
   if (!group) {
     $('groupNow').textContent = '';
-    updateNodeList('<div class="empty">暂无策略组，先导入订阅即可开始</div>');
+    updateNodeList(coreOn === false ? '<div class="empty">代理已关闭，请到<a href="#home">仪表盘</a>开启代理后查看节点。</div>' : '<div class="empty">暂无策略组，先导入订阅即可开始</div>');
     return;
   }
   $('groupNow').textContent = '当前：' + (group.now || '-');
@@ -702,7 +785,7 @@ function renderRules(rows) {
   $('ruleTotal').textContent = rows.length;
   $('ruleCount').textContent = rows.length + ' 条';
   $('ruleHint').textContent = rows.length > 200 ? `显示前 200 条，共 ${rows.length} 条规则` : '';
-  if (!rows.length) { $('rules').innerHTML = '<tr><td colspan="3" class="empty">暂无规则</td></tr>'; return; }
+  if (!rows.length) { $('rules').innerHTML = `<tr><td colspan="3" class="empty">${coreOn === false ? '开启代理后可查看运行中的规则' : '暂无规则'}</td></tr>`; return; }
   $('rules').innerHTML = rows.slice(0, 200).map(r => `<tr>
     <td class="muted">${esc(r.type)}</td><td class="host">${esc(r.payload)}</td><td>${esc(r.proxy)}</td>
   </tr>`).join('');
@@ -830,13 +913,15 @@ $('subscriptionForm').addEventListener('submit', event => {
   event.preventDefault();
   const url = $('subInput').value.trim();
   if (!url) return;
+  if (subscription && subscription !== url && !confirm('替换当前订阅和配置？')) return;
   runAction($('subImport'), '导入中…', async () => {
     await request(BASE + '/api/subscription', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ url })
     });
-    return '订阅已导入并应用';
+    showImport(false);
+    return coreOn ? '订阅已导入并应用' : '订阅已保存，开启代理后生效';
   }, true);
 });
 
@@ -862,6 +947,7 @@ $('policySave').addEventListener('click', () => {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ url: subscription, script })
     });
+    if (!coreOn) return '分流设置已保存，开启代理后生效';
     return script.enabled ? '分流脚本已应用' : '已停用脚本并恢复订阅规则';
   }, true);
 });
@@ -869,7 +955,7 @@ $('policySave').addEventListener('click', () => {
 $('subRefresh').addEventListener('click', () => {
   runAction($('subRefresh'), '更新中…', async () => {
     await request(BASE + '/api/subscription/refresh', { method: 'POST' });
-    return '订阅已更新';
+    return coreOn ? '订阅已更新' : '订阅已更新，开启代理后生效';
   }, true);
 });
 
@@ -944,7 +1030,7 @@ $('configEdit').addEventListener('click', () => {
 $('configSave').addEventListener('click', () => {
   runAction($('configSave'), '保存中…', async () => {
     await request(BASE + '/api/config', { method: 'POST', body: $('configText').value });
-    return '配置已保存并应用';
+    return coreOn ? '配置已保存并应用' : '配置已保存，开启代理后生效';
   }, true);
 });
 
@@ -966,7 +1052,7 @@ $('configRestore').addEventListener('change', event => {
   runAction(event.target, '恢复中…', async () => {
     try {
       await request(BASE + '/api/config', { method: 'POST', body: await file.text() });
-      return '配置已恢复并应用';
+      return coreOn ? '配置已恢复并应用' : '配置已恢复，开启代理后生效';
     } finally { event.target.value = ''; }
   }, true);
 });
