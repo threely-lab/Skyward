@@ -224,7 +224,7 @@ class _AddOrEditRuleViewState extends ConsumerState<_AddOrEditRuleView> {
           sections: [
             SelectionSection(
               items: [
-                for (final action in RuleAction.values)
+                for (final action in availableRuleActions())
                   if (action != RuleAction.SUB_RULE) action,
               ],
               subtitleBuilder: (context, item) => item.getDesc(context),
@@ -397,20 +397,22 @@ class _AddOrEditRuleViewState extends ConsumerState<_AddOrEditRuleView> {
                 SelectionSection(
                   label: context.appLocalizations.basicStrategy,
                   items: [
-                    for (final name in RuleTarget.ruleTargetNames)
+                    for (final name in availableRuleTargets())
                       if (!groupTypes.containsKey(name)) name,
                   ],
                 ),
-                SelectionSection(
-                  label: context.appLocalizations.ruleTarget,
-                  items: groupTypes.keys.toList(),
-                  subtitleBuilder: (context, name) => groupTypes[name] ?? '',
-                ),
-                SelectionSection(
-                  label: context.appLocalizations.localProxies,
-                  items: proxyTypes.keys.toList(),
-                  subtitleBuilder: (context, name) => proxyTypes[name],
-                ),
+                if (!isRustCore()) ...[
+                  SelectionSection(
+                    label: context.appLocalizations.ruleTarget,
+                    items: groupTypes.keys.toList(),
+                    subtitleBuilder: (context, name) => groupTypes[name] ?? '',
+                  ),
+                  SelectionSection(
+                    label: context.appLocalizations.localProxies,
+                    items: proxyTypes.keys.toList(),
+                    subtitleBuilder: (context, name) => proxyTypes[name],
+                  ),
+                ],
               ],
               labelBuilder: (item) => item,
               selectedOf: (ref) =>

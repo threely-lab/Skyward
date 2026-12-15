@@ -553,7 +553,7 @@ class _MtuItem extends ConsumerWidget {
 List<Widget> tunItems({required bool isMipsStack}) {
   return [
     const _MtuItem(),
-    if (isMipsStack)
+    if (isMipsStack || isRustCore())
       ConfigOptionsItem<String>(
         title: (l) => l.congestionController,
         options: congestionControllers,
@@ -668,7 +668,7 @@ class TunSection extends ConsumerWidget {
 // (component/keepalive), and only Linux honours a routing mark.
 List<Widget> outboundItems({required bool isDesktop, required bool isLinux}) {
   return [
-    if (isDesktop) ...[
+    if (isDesktop && !isRustCore()) ...[
       ConfigToggleItem(
         title: (l) => l.disableKeepAlive,
         selector: patchClashConfigProvider.select(
@@ -691,7 +691,7 @@ List<Widget> outboundItems({required bool isDesktop, required bool isLinux}) {
         update: (state, value) => state.copyWith(keepAliveInterval: value),
       ),
     ],
-    if (isLinux)
+    if (isLinux && !isRustCore())
       _NumberItem(
         title: (l) => l.routingMark,
         select: (state) => state.routingMark,
@@ -708,11 +708,11 @@ List<Widget> networkOptionsItems({
   return [
     if (isDesktop) const TUNItem(),
     if (isMacOS) const AutoSetSystemDnsItem(),
-    const TunStackItem(),
+    if (!isRustCore()) const TunStackItem(),
     // mihomo's DefaultSocketHook ignores interface-name on Android
     // (core/lib.go installHooks, vendored dialer.go), so these rows only
     // apply on desktop.
-    if (isDesktop) ...[
+    if (isDesktop && !isRustCore()) ...[
       const InterfaceNameModeItem(),
       if (isCustomInterfaceName) const InterfaceNameItem(),
     ],
@@ -735,19 +735,19 @@ class VpnSections extends ConsumerWidget {
         generateSection(items: const [VPNItem()], leadingGap: false),
         generateSection(
           title: appLocalizations.trafficProcessing,
-          items: const [
-            LocalNetworkItem(),
-            AllowBypassItem(),
-            PerAppItem(),
-            VpnSystemProxyItem(),
-            BypassDomainItem(),
-            Ipv6Item(),
-            DNSHijackingItem(),
+          items: [
+            const LocalNetworkItem(),
+            const AllowBypassItem(),
+            const PerAppItem(),
+            const VpnSystemProxyItem(),
+            const BypassDomainItem(),
+            if (!isRustCore()) const Ipv6Item(),
+            const DNSHijackingItem(),
           ],
           footer: [
             if (authenticationEnable)
               appLocalizations.authenticationSystemProxyDesc,
-            appLocalizations.ipv6InboundDesc,
+            if (!isRustCore()) appLocalizations.ipv6InboundDesc,
           ].join('\n'),
         ),
       ],
@@ -838,7 +838,7 @@ class _NetworkListViewState extends ConsumerState<NetworkListView> {
     final b = ref.read(patchClashConfigProvider).tun;
     final dns = _baselineDnsHijacking;
     final keys = <String>{
-      if (a?.stack != b.stack) 'stack',
+      if (!isRustCore() && a?.stack != b.stack) 'stack',
       if (a?.mtu != b.mtu) 'mtu',
       if (a?.congestionController != b.congestionController) 'congestion',
       if (a?.routeAddress != b.routeAddress) 'routeAddress',
@@ -911,12 +911,13 @@ class _NetworkListViewState extends ConsumerState<NetworkListView> {
         ),
         _AdvancedSection(
           children: [
-            const TunStackItem(),
+            if (!isRustCore()) const TunStackItem(),
             ...tunItems(isMipsStack: isMipsStack),
             if (desktop) const TUNItem(),
             if (system.isMacOS) const AutoSetSystemDnsItem(),
-            if (desktop) const InterfaceNameModeItem(),
-            if (desktop && isCustomInterfaceName) const InterfaceNameItem(),
+            if (desktop && !isRustCore()) const InterfaceNameModeItem(),
+            if (desktop && !isRustCore() && isCustomInterfaceName)
+              const InterfaceNameItem(),
           ],
         ),
         generateSection(

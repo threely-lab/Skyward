@@ -31,6 +31,8 @@ extension CustomIssueExt on CustomIssue {
       InvalidFilterIssue(:final name, :final message) =>
         appLocalizations.customIssueInvalidFilter(name, message),
       InvalidPayloadIssue(:final error) => error.getMessage(context),
+      UnsupportedRustRuleIssue(:final value) =>
+        appLocalizations.unsupportedRustRule(value),
       MissingRuleSetIssue(:final name) => appLocalizations.invalidRuleSet(name),
       MissingSubRuleIssue(:final name) => appLocalizations.invalidSubRule(name),
       MissingTargetIssue(:final name) => appLocalizations.invalidPolicy(name),

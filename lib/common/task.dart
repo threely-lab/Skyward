@@ -224,31 +224,44 @@ Future<RealProfile> _makeRealProfileTask(MakeRealProfileState data) async {
     }
   }
   rawConfig['external-ui'] = '';
-  switch (realPatchConfig.interfaceNameMode) {
-    case InterfaceNameMode.clear:
-      rawConfig['interface-name'] = '';
-    case InterfaceNameMode.follow:
-      break;
-    case InterfaceNameMode.custom:
-      rawConfig['interface-name'] = realPatchConfig.interfaceName;
+  if (!isRustCore()) {
+    switch (realPatchConfig.interfaceNameMode) {
+      case InterfaceNameMode.clear:
+        rawConfig['interface-name'] = '';
+      case InterfaceNameMode.follow:
+        break;
+      case InterfaceNameMode.custom:
+        rawConfig['interface-name'] = realPatchConfig.interfaceName;
+    }
   }
   rawConfig['external-ui-url'] = '';
-  rawConfig['tcp-concurrent'] = realPatchConfig.tcpConcurrent;
-  rawConfig['unified-delay'] = realPatchConfig.unifiedDelay;
-  rawConfig['ipv6'] = realPatchConfig.ipv6;
   rawConfig['log-level'] = realPatchConfig.logLevel.name;
   rawConfig['port'] = 0;
   rawConfig['socks-port'] = 0;
-  rawConfig['keep-alive-interval'] = realPatchConfig.keepAliveInterval;
-  rawConfig['keep-alive-idle'] = realPatchConfig.keepAliveIdle;
-  rawConfig['disable-keep-alive'] = realPatchConfig.disableKeepAlive;
-  rawConfig['routing-mark'] = realPatchConfig.routingMark;
+  if (!isRustCore()) {
+    rawConfig['tcp-concurrent'] = realPatchConfig.tcpConcurrent;
+    rawConfig['unified-delay'] = realPatchConfig.unifiedDelay;
+    rawConfig['ipv6'] = realPatchConfig.ipv6;
+    rawConfig['keep-alive-interval'] = realPatchConfig.keepAliveInterval;
+    rawConfig['keep-alive-idle'] = realPatchConfig.keepAliveIdle;
+    rawConfig['disable-keep-alive'] = realPatchConfig.disableKeepAlive;
+    rawConfig['routing-mark'] = realPatchConfig.routingMark;
+    rawConfig['find-process-mode'] = realPatchConfig.findProcessMode.name;
+    rawConfig['geodata-loader'] = realPatchConfig.geodataLoader.name;
+    rawConfig['geo-auto-update'] = realPatchConfig.geoAutoUpdate;
+    rawConfig['geo-update-interval'] = realPatchConfig.geoUpdateInterval;
+    if (rawConfig['hosts'] == null) {
+      rawConfig['hosts'] = {};
+    }
+    for (final host in realPatchConfig.hosts.entries) {
+      rawConfig['hosts'][host.key] = host.value.splitByMultipleSeparators;
+    }
+  }
   rawConfig['mixed-port'] = realPatchConfig.mixedPort;
   rawConfig['port'] = realPatchConfig.port;
   rawConfig['socks-port'] = realPatchConfig.socksPort;
   rawConfig['redir-port'] = realPatchConfig.redirPort;
   rawConfig['tproxy-port'] = realPatchConfig.tproxyPort;
-  rawConfig['find-process-mode'] = realPatchConfig.findProcessMode.name;
   rawConfig['allow-lan'] = realPatchConfig.allowLan;
   // The app owns local inbound authentication; a profile-provided
   // skip-auth-prefixes could silently exempt loopback and defeat it.
@@ -263,7 +276,9 @@ Future<RealProfile> _makeRealProfileTask(MakeRealProfileState data) async {
   final tun = {
     if (rawConfig['tun'] is Map) ...rawConfig['tun'] as Map,
     'dns-hijack': defaultDnsHijack,
-    ...overrides.tun.overrideJson(overrides.tunOverrideKeys),
+    ...overrides.tun.overrideJson(
+      overrides.tunOverrideKeys.where(supportsTunOverride).toSet(),
+    ),
     ...realPatchConfig.tun.coreJson,
     'auto-detect-interface': true,
   };
@@ -274,12 +289,9 @@ Future<RealProfile> _makeRealProfileTask(MakeRealProfileState data) async {
     ];
   }
   rawConfig['tun'] = tun;
-  rawConfig['geodata-loader'] = realPatchConfig.geodataLoader.name;
-  rawConfig['geo-auto-update'] = realPatchConfig.geoAutoUpdate;
-  rawConfig['geo-update-interval'] = realPatchConfig.geoUpdateInterval;
-  final snifferOverride = overrides.sniffer.overrideJson(
-    overrides.snifferOverrideKeys,
-  );
+  final snifferOverride = supportsSniffer()
+      ? overrides.sniffer.overrideJson(overrides.snifferOverrideKeys)
+      : <String, dynamic>{};
   if (snifferOverride.isNotEmpty) {
     rawConfig['sniffer'] = mergeSnifferOverride(
       rawConfig['sniffer'] is Map
@@ -320,12 +332,6 @@ Future<RealProfile> _makeRealProfileTask(MakeRealProfileState data) async {
   rawConfig['profile']['store-selected'] = false;
   rawConfig['geox-url'] = realPatchConfig.geoXUrl.raw;
   rawConfig['global-ua'] = realPatchConfig.globalUa ?? defaultUA;
-  if (rawConfig['hosts'] == null) {
-    rawConfig['hosts'] = {};
-  }
-  for (final host in realPatchConfig.hosts.entries) {
-    rawConfig['hosts'][host.key] = host.value.splitByMultipleSeparators;
-  }
   var rawDns = rawConfig['dns'] is Map
       ? Map<String, dynamic>.from(rawConfig['dns'] as Map)
       : <String, dynamic>{};
@@ -340,7 +346,7 @@ Future<RealProfile> _makeRealProfileTask(MakeRealProfileState data) async {
   rawDns = mergeDnsOverride(
     rawDns,
     overrides.dns.overrideJson(
-      overrides.dnsOverrideKeys,
+      overrides.dnsOverrideKeys.where(supportsDnsOverride).toSet(),
       keepEmpty: data.keepEmptyDnsOverrides,
     ),
   );
@@ -352,7 +358,7 @@ Future<RealProfile> _makeRealProfileTask(MakeRealProfileState data) async {
         : <String, dynamic>{};
     rawConfig['ntp'] = {...rawNtp, ...ntpOverride};
   }
-  if (appendSystemDns) {
+  if (appendSystemDns && !isRustCore()) {
     final List<String> nameserver = List<String>.from(
       rawConfig['dns']['nameserver'] ?? [],
     );
@@ -455,13 +461,15 @@ Future<RealProfile> _makeRealProfileTask(MakeRealProfileState data) async {
   // a selectable group. Strip the local db id before handing them over.
   if (data.chains.isNotEmpty) {
     rawConfig['chains'] = data.chains
-        .map((c) => {
-              'name': c.name,
-              'hops': c.hops,
-              if (c.targetGroup != null) 'target-group': c.targetGroup,
-              'offered': c.offered,
-              'heal': c.heal,
-            })
+        .map(
+          (c) => {
+            'name': c.name,
+            'hops': c.hops,
+            if (c.targetGroup != null) 'target-group': c.targetGroup,
+            'offered': c.offered,
+            'heal': c.heal,
+          },
+        )
         .toList();
   }
   // The guards sit in front of the profile's own rules, which are otherwise

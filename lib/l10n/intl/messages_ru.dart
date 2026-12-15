@@ -416,18 +416,21 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m164(transport) => "Заголовки ${transport}";
 
-  static String m165(version) => "Установлена версия: ${version}";
+  static String m165(value) =>
+      "Rust-ядро не поддерживает этот тип правила или цель: ${value}";
 
-  static String m166(label) => "Значение «${label}» должно быть URL";
+  static String m166(version) => "Установлена версия: ${version}";
 
-  static String m167(week, year) => "${year} год, неделя ${week}";
+  static String m167(label) => "Значение «${label}» должно быть URL";
 
-  static String m168(month, day) => "Неделя с ${month}/${day}";
+  static String m168(week, year) => "${year} год, неделя ${week}";
 
-  static String m169(count) =>
-      "${Intl.plural(count, one: '${count} год назад', few: '${count} года назад', many: '${count} лет назад', other: '${count} года назад')}";
+  static String m169(month, day) => "Неделя с ${month}/${day}";
 
   static String m170(count) =>
+      "${Intl.plural(count, one: '${count} год назад', few: '${count} года назад', many: '${count} лет назад', other: '${count} года назад')}";
+
+  static String m171(count) =>
       "${Intl.plural(count, one: '${count} г. назад', few: '${count} г. назад', many: '${count} л. назад', other: '${count} г. назад')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
@@ -1382,9 +1385,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "inputRuleContent": MessageLookupByLibrary.simpleMessage(
       "Введите содержимое правила",
     ),
-    "installedAppsPermissionDeniedMessage": MessageLookupByLibrary.simpleMessage(
-      "Разрешение на список приложений отклонено, поэтому установленные приложения недоступны. Предоставьте его вручную в системных настройках.",
-    ),
+    "installedAppsPermissionDeniedMessage":
+        MessageLookupByLibrary.simpleMessage(
+          "Разрешение на список приложений отклонено, поэтому установленные приложения недоступны. Предоставьте его вручную в системных настройках.",
+        ),
     "installedAppsPermissionDesc": MessageLookupByLibrary.simpleMessage(
       "Эта система не выдаёт список установленных приложений без разрешения. Предоставьте его, чтобы настроить прокси для отдельных приложений.",
     ),
@@ -3172,6 +3176,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "unmaximize": MessageLookupByLibrary.simpleMessage("Свернуть в окно"),
     "unnamed": MessageLookupByLibrary.simpleMessage("Без названия"),
     "unpinWindow": MessageLookupByLibrary.simpleMessage("Открепить окно"),
+    "unsupportedRustRule": m165,
     "update": MessageLookupByLibrary.simpleMessage("Обновить"),
     "updateAndroidInstallDescription": MessageLookupByLibrary.simpleMessage(
       "Продолжите в установщике Android. При необходимости разрешите Skyward устанавливать приложения.",
@@ -3222,7 +3227,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "updateInstallAndRestart": MessageLookupByLibrary.simpleMessage(
       "Установить и перезапустить",
     ),
-    "updateInstalledVersion": m165,
+    "updateInstalledVersion": m166,
     "updateLater": MessageLookupByLibrary.simpleMessage("Не сейчас"),
     "updateLatestDescription": MessageLookupByLibrary.simpleMessage(
       "Установлена последняя версия. Обновление не требуется.",
@@ -3247,7 +3252,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uploadBackup": MessageLookupByLibrary.simpleMessage("Zagruzit\' kopiyu"),
     "uploadBandwidth": MessageLookupByLibrary.simpleMessage("Скорость отдачи"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
-    "urlTip": m166,
+    "urlTip": m167,
     "usageDetails": MessageLookupByLibrary.simpleMessage("Подробности"),
     "usageStats": MessageLookupByLibrary.simpleMessage(
       "Статистика использования",
@@ -3357,8 +3362,8 @@ class MessageLookup extends MessageLookupByLibrary {
       "Needs UDP-capable node",
     ),
     "week": MessageLookupByLibrary.simpleMessage("Неделя"),
-    "weekOfYear": m167,
-    "weeklyRange": m168,
+    "weekOfYear": m168,
+    "weeklyRange": m169,
     "whitelistMode": MessageLookupByLibrary.simpleMessage(
       "Режим белого списка",
     ),
@@ -3368,8 +3373,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "writeToSystemDesc": MessageLookupByLibrary.simpleMessage(
       "«Записывать в систему» также устанавливает системные часы; Android это игнорирует.",
     ),
-    "yearsAgo": m169,
-    "yearsAgoShort": m170,
+    "yearsAgo": m170,
+    "yearsAgoShort": m171,
     "yes": MessageLookupByLibrary.simpleMessage("Да"),
     "zhCN": MessageLookupByLibrary.simpleMessage("Упрощённый китайский"),
   };

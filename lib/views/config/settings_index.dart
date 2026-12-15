@@ -103,21 +103,24 @@ final _generalEntries = <SettingsEntry>[
     page: (l) => l.general,
     view: _generalView,
   ),
-  SettingsEntry(
-    title: (l) => l.unifiedDelay,
-    page: (l) => l.general,
-    view: _generalView,
-  ),
-  SettingsEntry(
-    title: (l) => l.tcpConcurrent,
-    page: (l) => l.general,
-    view: _generalView,
-  ),
-  SettingsEntry(
-    title: (l) => l.findProcessMode,
-    page: (l) => l.general,
-    view: _generalView,
-  ),
+  if (!isRustCore())
+    SettingsEntry(
+      title: (l) => l.unifiedDelay,
+      page: (l) => l.general,
+      view: _generalView,
+    ),
+  if (!isRustCore())
+    SettingsEntry(
+      title: (l) => l.tcpConcurrent,
+      page: (l) => l.general,
+      view: _generalView,
+    ),
+  if (!isRustCore())
+    SettingsEntry(
+      title: (l) => l.findProcessMode,
+      page: (l) => l.general,
+      view: _generalView,
+    ),
   SettingsEntry(
     title: (l) => l.autoCloseConnections,
     page: (l) => l.general,
@@ -138,16 +141,18 @@ final _generalEntries = <SettingsEntry>[
     page: (l) => l.general,
     view: _generalView,
   ),
-  SettingsEntry(
-    title: (l) => l.appendSystemDns,
-    page: (l) => l.general,
-    view: _generalView,
-  ),
-  SettingsEntry(
-    title: (l) => l.geodataLoader,
-    page: (l) => l.general,
-    view: _generalView,
-  ),
+  if (!isRustCore())
+    SettingsEntry(
+      title: (l) => l.appendSystemDns,
+      page: (l) => l.general,
+      view: _generalView,
+    ),
+  if (!isRustCore())
+    SettingsEntry(
+      title: (l) => l.geodataLoader,
+      page: (l) => l.general,
+      view: _generalView,
+    ),
   SettingsEntry(
     title: (l) => l.logLevel,
     page: (l) => l.general,
@@ -168,11 +173,12 @@ final _generalEntries = <SettingsEntry>[
     page: (l) => l.general,
     view: _generalView,
   ),
-  SettingsEntry(
-    title: (l) => 'Hosts',
-    page: (l) => l.general,
-    view: _generalView,
-  ),
+  if (!isRustCore())
+    SettingsEntry(
+      title: (l) => 'Hosts',
+      page: (l) => l.general,
+      view: _generalView,
+    ),
 ];
 
 final _preferencesEntries = <SettingsEntry>[
@@ -220,11 +226,12 @@ final _networkEntries = <SettingsEntry>[
     page: (l) => l.network,
     view: _networkView,
   ),
-  SettingsEntry(
-    title: (l) => l.stackMode,
-    page: (l) => l.network,
-    view: _networkView,
-  ),
+  if (!isRustCore())
+    SettingsEntry(
+      title: (l) => l.stackMode,
+      page: (l) => l.network,
+      view: _networkView,
+    ),
   SettingsEntry(
     title: (l) => 'MTU',
     page: (l) => l.network,
@@ -260,11 +267,12 @@ final _networkEntries = <SettingsEntry>[
     page: (l) => l.network,
     view: _networkView,
   ),
-  SettingsEntry(
-    title: (l) => 'IPv6',
-    page: (l) => l.network,
-    view: _networkView,
-  ),
+  if (!isRustCore())
+    SettingsEntry(
+      title: (l) => 'IPv6',
+      page: (l) => l.network,
+      view: _networkView,
+    ),
   SettingsEntry(
     title: (l) => l.autoSetSystemDns,
     page: (l) => l.network,
@@ -275,37 +283,42 @@ final _networkEntries = <SettingsEntry>[
     page: (l) => l.network,
     view: _networkView,
   ),
-  SettingsEntry(
-    title: (l) => l.interfaceNameMode,
-    page: (l) => l.network,
-    view: _networkView,
-  ),
-  SettingsEntry(
-    title: (l) => l.interfaceName,
-    page: (l) => l.network,
-    view: _networkView,
-  ),
-  SettingsEntry(
-    title: (l) => l.disableKeepAlive,
-    page: (l) => l.network,
-    view: _networkView,
-  ),
-  SettingsEntry(
-    title: (l) => l.keepAliveIdle,
-    page: (l) => l.network,
-    view: _networkView,
-  ),
-  SettingsEntry(
-    title: (l) => l.routingMark,
-    page: (l) => l.network,
-    view: _networkView,
-  ),
+  if (!isRustCore())
+    SettingsEntry(
+      title: (l) => l.interfaceNameMode,
+      page: (l) => l.network,
+      view: _networkView,
+    ),
+  if (!isRustCore())
+    SettingsEntry(
+      title: (l) => l.interfaceName,
+      page: (l) => l.network,
+      view: _networkView,
+    ),
+  if (!isRustCore())
+    SettingsEntry(
+      title: (l) => l.disableKeepAlive,
+      page: (l) => l.network,
+      view: _networkView,
+    ),
+  if (!isRustCore())
+    SettingsEntry(
+      title: (l) => l.keepAliveIdle,
+      page: (l) => l.network,
+      view: _networkView,
+    ),
+  if (!isRustCore())
+    SettingsEntry(
+      title: (l) => l.routingMark,
+      page: (l) => l.network,
+      view: _networkView,
+    ),
 ];
 
 /// DNS is one switch after another, so every key it can override is a row a
 /// reader may look for by name.
 final _dnsEntries = <SettingsEntry>[
-  for (final key in DnsOverrideKey.values)
+  for (final key in DnsOverrideKey.values.where(supportsDnsOverride))
     SettingsEntry(title: key.label, page: (l) => 'DNS', view: _dnsView),
 ];
 

@@ -2428,5 +2428,6 @@
   },
   "systemProxyDesc": "システムの HTTP プロキシを設定します",
   "dnsHijackingDesc": "DNS 解決を Skyward が引き受けます",
-  "mtuFarAboveHint": "現在の値は一般的な 1500 より大幅に大きく、通信断やカクつきの原因になります。"
+  "mtuFarAboveHint": "現在の値は一般的な 1500 より大幅に大きく、通信断やカクつきの原因になります。",
+  "unsupportedRustRule": "Rust コアはこのルールの種類または対象をサポートしていません：{value}"
 }

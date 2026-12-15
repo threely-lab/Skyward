@@ -314,8 +314,7 @@ class GeneralView extends ConsumerWidget {
           title: (l) => l.hideNotification,
           subtitle: (l) => l.hideNotificationTip,
           select: (state) => state.hideNotification,
-          update: (state, value) =>
-              state.copyWith(hideNotification: value),
+          update: (state, value) => state.copyWith(hideNotification: value),
         ),
         _appSettingToggle(
           title: (l) => l.showNotificationStopAction,
@@ -363,23 +362,27 @@ class GeneralView extends ConsumerWidget {
     return [
       const TestUrlItem(),
       const DelayTestTimeoutItem(),
-      _clashToggle(
-        title: (l) => l.unifiedDelay,
-        select: (state) => state.unifiedDelay,
-        update: (state, value) => state.copyWith(unifiedDelay: value),
-      ),
-      _clashToggle(
-        title: (l) => l.tcpConcurrent,
-        select: (state) => state.tcpConcurrent,
-        update: (state, value) => state.copyWith(tcpConcurrent: value),
-      ),
-      _clashToggle(
-        title: (l) => l.findProcessMode,
-        select: (state) => state.findProcessMode == FindProcessMode.always,
-        update: (state, value) => state.copyWith(
-          findProcessMode: value ? FindProcessMode.always : FindProcessMode.off,
+      if (!isRustCore()) ...[
+        _clashToggle(
+          title: (l) => l.unifiedDelay,
+          select: (state) => state.unifiedDelay,
+          update: (state, value) => state.copyWith(unifiedDelay: value),
         ),
-      ),
+        _clashToggle(
+          title: (l) => l.tcpConcurrent,
+          select: (state) => state.tcpConcurrent,
+          update: (state, value) => state.copyWith(tcpConcurrent: value),
+        ),
+        _clashToggle(
+          title: (l) => l.findProcessMode,
+          select: (state) => state.findProcessMode == FindProcessMode.always,
+          update: (state, value) => state.copyWith(
+            findProcessMode: value
+                ? FindProcessMode.always
+                : FindProcessMode.off,
+          ),
+        ),
+      ],
       _appSettingToggle(
         title: (l) => l.autoCloseConnections,
         select: (state) => state.closeConnections,
@@ -411,30 +414,33 @@ class GeneralView extends ConsumerWidget {
 
   List<Widget> _coreItems() {
     return [
-      _clashToggle(
-        title: (l) => 'IPv6',
-        select: (state) => state.ipv6,
-        update: (state, value) => state.copyWith(ipv6: value),
-      ),
-      const HostsItem(),
-      ConfigToggleItem(
-        title: (l) => l.appendSystemDns,
-        selector: networkSettingProvider.select(
-          (state) => state.appendSystemDns,
+      if (!isRustCore()) ...[
+        _clashToggle(
+          title: (l) => 'IPv6',
+          select: (state) => state.ipv6,
+          update: (state, value) => state.copyWith(ipv6: value),
         ),
-        onChanged: (ref, value) => ref
-            .read(networkSettingProvider.notifier)
-            .update((state) => state.copyWith(appendSystemDns: value)),
-      ),
-      _clashToggle(
-        title: (l) => l.geodataLoader,
-        select: (state) => state.geodataLoader == GeodataLoader.memconservative,
-        update: (state, value) => state.copyWith(
-          geodataLoader: value
-              ? GeodataLoader.memconservative
-              : GeodataLoader.standard,
+        const HostsItem(),
+        ConfigToggleItem(
+          title: (l) => l.appendSystemDns,
+          selector: networkSettingProvider.select(
+            (state) => state.appendSystemDns,
+          ),
+          onChanged: (ref, value) => ref
+              .read(networkSettingProvider.notifier)
+              .update((state) => state.copyWith(appendSystemDns: value)),
         ),
-      ),
+        _clashToggle(
+          title: (l) => l.geodataLoader,
+          select: (state) =>
+              state.geodataLoader == GeodataLoader.memconservative,
+          update: (state, value) => state.copyWith(
+            geodataLoader: value
+                ? GeodataLoader.memconservative
+                : GeodataLoader.standard,
+          ),
+        ),
+      ],
     ];
   }
 
@@ -500,11 +506,12 @@ class GeneralView extends ConsumerWidget {
             items: _connectionItems(),
             footer: appLocalizations.autoCloseConnectionsDesc,
           ),
-          generateSection(
-            title: appLocalizations.core,
-            items: _coreItems(),
-            footer: appLocalizations.ipv6Desc,
-          ),
+          if (!isRustCore())
+            generateSection(
+              title: appLocalizations.core,
+              items: _coreItems(),
+              footer: appLocalizations.ipv6Desc,
+            ),
           generateSection(
             title: appLocalizations.logsAndDiagnostics,
             items: _logItems(),

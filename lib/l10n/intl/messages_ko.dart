@@ -378,17 +378,19 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m164(transport) => "${transport} 요청 헤더";
 
-  static String m165(version) => "설치된 버전: ${version}";
+  static String m165(value) => "Rust 코어는 이 규칙 유형 또는 대상을 지원하지 않습니다: ${value}";
 
-  static String m166(label) => "${label}은(는) URL이어야 합니다";
+  static String m166(version) => "설치된 버전: ${version}";
 
-  static String m167(week, year) => "${year}년 ${week}주차";
+  static String m167(label) => "${label}은(는) URL이어야 합니다";
 
-  static String m168(month, day) => "${month}/${day} 주간";
+  static String m168(week, year) => "${year}년 ${week}주차";
 
-  static String m169(count) => "${Intl.plural(count, other: '${count}년 전')}";
+  static String m169(month, day) => "${month}/${day} 주간";
 
   static String m170(count) => "${Intl.plural(count, other: '${count}년 전')}";
+
+  static String m171(count) => "${Intl.plural(count, other: '${count}년 전')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -2597,6 +2599,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "unmaximize": MessageLookupByLibrary.simpleMessage("이전 크기로 복원"),
     "unnamed": MessageLookupByLibrary.simpleMessage("이름 없음"),
     "unpinWindow": MessageLookupByLibrary.simpleMessage("창 고정 해제"),
+    "unsupportedRustRule": m165,
     "update": MessageLookupByLibrary.simpleMessage("업데이트"),
     "updateAndroidInstallDescription": MessageLookupByLibrary.simpleMessage(
       "Android 설치 프로그램에서 계속하세요. 메시지가 표시되면 Skyward의 앱 설치를 허용하세요.",
@@ -2643,7 +2646,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "updateInstallAndRestart": MessageLookupByLibrary.simpleMessage(
       "설치 및 다시 시작",
     ),
-    "updateInstalledVersion": m165,
+    "updateInstalledVersion": m166,
     "updateLater": MessageLookupByLibrary.simpleMessage("나중에"),
     "updateLatestDescription": MessageLookupByLibrary.simpleMessage(
       "최신 버전입니다. 업데이트가 필요하지 않습니다.",
@@ -2660,7 +2663,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uploadBackup": MessageLookupByLibrary.simpleMessage("백업 업로드"),
     "uploadBandwidth": MessageLookupByLibrary.simpleMessage("업로드 대역폭"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
-    "urlTip": m166,
+    "urlTip": m167,
     "usageDetails": MessageLookupByLibrary.simpleMessage("사용 상세"),
     "usageStats": MessageLookupByLibrary.simpleMessage("사용 통계"),
     "useHosts": MessageLookupByLibrary.simpleMessage("hosts 사용"),
@@ -2752,15 +2755,15 @@ class MessageLookup extends MessageLookupByLibrary {
       "Needs UDP-capable node",
     ),
     "week": MessageLookupByLibrary.simpleMessage("주"),
-    "weekOfYear": m167,
-    "weeklyRange": m168,
+    "weekOfYear": m168,
+    "weeklyRange": m169,
     "whitelistMode": MessageLookupByLibrary.simpleMessage("화이트리스트 모드"),
     "writeToSystem": MessageLookupByLibrary.simpleMessage("시스템에 기록"),
     "writeToSystemDesc": MessageLookupByLibrary.simpleMessage(
       "시스템에 기록하면 시스템 시계도 설정합니다. Android에서는 무시됩니다.",
     ),
-    "yearsAgo": m169,
-    "yearsAgoShort": m170,
+    "yearsAgo": m170,
+    "yearsAgoShort": m171,
     "yes": MessageLookupByLibrary.simpleMessage("예"),
     "zhCN": MessageLookupByLibrary.simpleMessage("중국어 간체"),
   };

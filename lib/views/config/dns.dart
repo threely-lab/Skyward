@@ -179,8 +179,9 @@ class _DnsOverrideSpec extends OverrideSpec<DnsOverrideKey, Dns> {
   String title(AppLocalizations l) => 'DNS';
 
   @override
-  List<DnsOverrideKey> get values =>
-      keys == null ? DnsOverrideKey.values : [...?keys];
+  List<DnsOverrideKey> get values => (keys ?? DnsOverrideKey.values)
+      .where((key) => supportsDnsOverride(key))
+      .toList();
 
   @override
   NullStatusIllustration get illustration => NullStatusIllustration.dns;

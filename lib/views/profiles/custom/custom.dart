@@ -439,7 +439,7 @@ class _Overview extends ConsumerWidget {
     final moreInEffect = [
       dialerCount > 0,
       status.ntp,
-      status.sniffer,
+      supportsSniffer() && status.sniffer,
       showsTun && status.tunSettings > 0,
     ].where((inEffect) => inEffect).length;
     return Column(
@@ -494,7 +494,9 @@ ProviderListenable<_SectionStatus> _sectionStatus(int profileId) =>
         dns: overrides.customDnsEnabled,
         ntp: overrides.customNtpEnabled,
         sniffer: overrides.customSnifferEnabled,
-        tunSettings: overrides.tunOverrideKeys.length,
+        tunSettings: overrides.tunOverrideKeys
+            .where(supportsTunOverride)
+            .length,
       );
     });
 
@@ -567,13 +569,14 @@ class _MoreSectionsView extends ConsumerWidget {
                 ),
                 NtpView(profileId),
               ),
-              _sectionRow(
-                context,
-                AppGlyphs.eye,
-                appLocalizations.sniffer,
-                Text(_enabledText(appLocalizations, status.sniffer)),
-                SnifferView(profileId),
-              ),
+              if (supportsSniffer())
+                _sectionRow(
+                  context,
+                  AppGlyphs.eye,
+                  appLocalizations.sniffer,
+                  Text(_enabledText(appLocalizations, status.sniffer)),
+                  SnifferView(profileId),
+                ),
               if (showsTun)
                 _sectionRow(
                   context,

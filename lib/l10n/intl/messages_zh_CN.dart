@@ -367,17 +367,19 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m164(transport) => "${transport} 请求头";
 
-  static String m165(version) => "已安装：${version}";
+  static String m165(value) => "Rust 内核不支持此规则类型或目标：${value}";
 
-  static String m166(label) => "${label}必须为URL";
+  static String m166(version) => "已安装：${version}";
 
-  static String m167(week, year) => "${year}年 第${week}周";
+  static String m167(label) => "${label}必须为URL";
 
-  static String m168(month, day) => "${month}/${day} 当周";
+  static String m168(week, year) => "${year}年 第${week}周";
 
-  static String m169(count) => "${count} 年前";
+  static String m169(month, day) => "${month}/${day} 当周";
 
   static String m170(count) => "${count} 年前";
+
+  static String m171(count) => "${count} 年前";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -2384,6 +2386,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "unmaximize": MessageLookupByLibrary.simpleMessage("向下还原"),
     "unnamed": MessageLookupByLibrary.simpleMessage("未命名"),
     "unpinWindow": MessageLookupByLibrary.simpleMessage("取消置顶"),
+    "unsupportedRustRule": m165,
     "update": MessageLookupByLibrary.simpleMessage("更新"),
     "updateAndroidInstallDescription": MessageLookupByLibrary.simpleMessage(
       "请在 Android 系统安装器中继续。如有提示，请允许 Skyward 安装应用。",
@@ -2428,7 +2431,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "updateGotIt": MessageLookupByLibrary.simpleMessage("知道了"),
     "updateInstall": MessageLookupByLibrary.simpleMessage("安装"),
     "updateInstallAndRestart": MessageLookupByLibrary.simpleMessage("安装并重启"),
-    "updateInstalledVersion": m165,
+    "updateInstalledVersion": m166,
     "updateLater": MessageLookupByLibrary.simpleMessage("暂不更新"),
     "updateLatestDescription": MessageLookupByLibrary.simpleMessage(
       "当前已是最新版本，无需更新",
@@ -2445,7 +2448,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uploadBackup": MessageLookupByLibrary.simpleMessage("上传备份"),
     "uploadBandwidth": MessageLookupByLibrary.simpleMessage("上行带宽"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
-    "urlTip": m166,
+    "urlTip": m167,
     "usageDetails": MessageLookupByLibrary.simpleMessage("使用详情"),
     "usageStats": MessageLookupByLibrary.simpleMessage("使用统计"),
     "useHosts": MessageLookupByLibrary.simpleMessage("使用Hosts"),
@@ -2529,15 +2532,15 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "webrtcProxyUdp": MessageLookupByLibrary.simpleMessage("需节点支持 UDP"),
     "week": MessageLookupByLibrary.simpleMessage("周"),
-    "weekOfYear": m167,
-    "weeklyRange": m168,
+    "weekOfYear": m168,
+    "weeklyRange": m169,
     "whitelistMode": MessageLookupByLibrary.simpleMessage("白名单模式"),
     "writeToSystem": MessageLookupByLibrary.simpleMessage("写入系统"),
     "writeToSystemDesc": MessageLookupByLibrary.simpleMessage(
       "写入系统会同时设置系统时钟，Android 上不生效。",
     ),
-    "yearsAgo": m169,
-    "yearsAgoShort": m170,
+    "yearsAgo": m170,
+    "yearsAgoShort": m171,
     "yes": MessageLookupByLibrary.simpleMessage("是"),
     "zhCN": MessageLookupByLibrary.simpleMessage("中文简体"),
   };

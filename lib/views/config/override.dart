@@ -504,15 +504,18 @@ class OverrideView<K extends OverrideKey, M> extends ConsumerWidget {
           quickEdit.schema,
           (content) => quickEdit.applyOverrideYaml(state.model, content),
         );
+        final nextKeys = next.keys.where(spec.values.contains).toSet();
         final stillSet = quickEdit
             .applyOverrideYaml(
               next.model,
-              quickEdit.overrideYaml(next.model, next.keys),
+              quickEdit.overrideYaml(next.model, nextKeys),
             )
-            .keys;
+            .keys
+            .where(spec.values.contains)
+            .toSet();
         return spec.withoutKeys((
           model: next.model,
-          keys: {...next.keys, ...state.keys.difference(listed)},
+          keys: {...nextKeys, ...state.keys.difference(listed)},
         ), listed.difference(stillSet));
       });
       return true;

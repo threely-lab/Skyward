@@ -431,18 +431,21 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m164(transport) => "En-têtes ${transport}";
 
-  static String m165(version) => "Version installée : ${version}";
+  static String m165(value) =>
+      "Le cœur Rust ne prend pas en charge ce type de règle ou cette cible : ${value}";
 
-  static String m166(label) => "${label} doit être une URL";
+  static String m166(version) => "Version installée : ${version}";
 
-  static String m167(week, year) => "Semaine ${week} de ${year}";
+  static String m167(label) => "${label} doit être une URL";
 
-  static String m168(month, day) => "Semaine du ${month}/${day}";
+  static String m168(week, year) => "Semaine ${week} de ${year}";
 
-  static String m169(count) =>
-      "${Intl.plural(count, one: 'il y a 1 an', other: 'il y a ${count} ans')}";
+  static String m169(month, day) => "Semaine du ${month}/${day}";
 
   static String m170(count) =>
+      "${Intl.plural(count, one: 'il y a 1 an', other: 'il y a ${count} ans')}";
+
+  static String m171(count) =>
       "${Intl.plural(count, other: 'il y a ${count} a')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
@@ -1427,9 +1430,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "inputRuleContent": MessageLookupByLibrary.simpleMessage(
       "Saisissez le contenu de la règle",
     ),
-    "installedAppsPermissionDeniedMessage": MessageLookupByLibrary.simpleMessage(
-      "L’autorisation de la liste des apps a été refusée ; les apps installées ne peuvent donc pas être listées. Veuillez l’accorder manuellement dans les réglages du système.",
-    ),
+    "installedAppsPermissionDeniedMessage":
+        MessageLookupByLibrary.simpleMessage(
+          "L’autorisation de la liste des apps a été refusée ; les apps installées ne peuvent donc pas être listées. Veuillez l’accorder manuellement dans les réglages du système.",
+        ),
     "installedAppsPermissionDesc": MessageLookupByLibrary.simpleMessage(
       "Ce système masque la liste des apps installées tant que l’autorisation n’est pas accordée. Accordez-la pour configurer le proxy par app.",
     ),
@@ -3295,6 +3299,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "unpinWindow": MessageLookupByLibrary.simpleMessage(
       "Désépingler la fenêtre",
     ),
+    "unsupportedRustRule": m165,
     "update": MessageLookupByLibrary.simpleMessage("Mettre à jour"),
     "updateAndroidInstallDescription": MessageLookupByLibrary.simpleMessage(
       "Continuez dans le programme d’installation Android. Si nécessaire, autorisez Skyward à installer des applications.",
@@ -3349,7 +3354,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "updateInstallAndRestart": MessageLookupByLibrary.simpleMessage(
       "Installer et redémarrer",
     ),
-    "updateInstalledVersion": m165,
+    "updateInstalledVersion": m166,
     "updateLater": MessageLookupByLibrary.simpleMessage("Plus tard"),
     "updateLatestDescription": MessageLookupByLibrary.simpleMessage(
       "Vous utilisez la dernière version. Aucune mise à jour nécessaire.",
@@ -3378,7 +3383,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Bande passante d’envoi",
     ),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
-    "urlTip": m166,
+    "urlTip": m167,
     "usageDetails": MessageLookupByLibrary.simpleMessage(
       "Détails d’utilisation",
     ),
@@ -3494,8 +3499,8 @@ class MessageLookup extends MessageLookupByLibrary {
       "Needs UDP-capable node",
     ),
     "week": MessageLookupByLibrary.simpleMessage("Semaine"),
-    "weekOfYear": m167,
-    "weeklyRange": m168,
+    "weekOfYear": m168,
+    "weeklyRange": m169,
     "whitelistMode": MessageLookupByLibrary.simpleMessage("Mode liste blanche"),
     "writeToSystem": MessageLookupByLibrary.simpleMessage(
       "Écrire dans le système",
@@ -3503,8 +3508,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "writeToSystemDesc": MessageLookupByLibrary.simpleMessage(
       "Écrire dans le système règle aussi l’horloge système ; Android l’ignore.",
     ),
-    "yearsAgo": m169,
-    "yearsAgoShort": m170,
+    "yearsAgo": m170,
+    "yearsAgoShort": m171,
     "yes": MessageLookupByLibrary.simpleMessage("Oui"),
     "zhCN": MessageLookupByLibrary.simpleMessage("Chinois simplifié"),
   };

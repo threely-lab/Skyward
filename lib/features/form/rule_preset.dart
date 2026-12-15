@@ -52,6 +52,11 @@ enum RulePreset {
   };
 
   List<Rule> get rules => rawRules.map(Rule.parse).toList();
+
+  bool supported({bool? rustCore}) => rules.every((rule) {
+    return supportsRuleAction(rule.ruleAction, rustCore: rustCore) &&
+        supportsRuleTarget(rule.ruleTarget ?? '', rustCore: rustCore);
+  });
 }
 
 class RulePresetSheet extends StatefulWidget {
@@ -74,7 +79,9 @@ class _RulePresetSheetState extends State<RulePresetSheet> {
 
   void _handleConfirm() {
     final rules = [
-      for (final preset in RulePreset.values)
+      for (final preset in RulePreset.values.where(
+        (preset) => preset.supported(),
+      ))
         if (_selected.contains(preset)) ...preset.rules,
     ];
     Navigator.of(context).pop();
@@ -84,7 +91,9 @@ class _RulePresetSheetState extends State<RulePresetSheet> {
   @override
   Widget build(BuildContext context) {
     final appLocalizations = context.appLocalizations;
-    const presets = RulePreset.values;
+    final presets = RulePreset.values
+        .where((preset) => preset.supported())
+        .toList();
     return CommonScaffold(
       title: appLocalizations.quickActions,
       confirmationAction: _selected.isEmpty

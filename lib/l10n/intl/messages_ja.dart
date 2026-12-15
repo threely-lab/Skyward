@@ -372,17 +372,19 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m164(transport) => "${transport} リクエストヘッダー";
 
-  static String m165(version) => "インストール済み：${version}";
+  static String m165(value) => "Rust コアはこのルールの種類または対象をサポートしていません：${value}";
 
-  static String m166(label) => "${label}はURLである必要があります";
+  static String m166(version) => "インストール済み：${version}";
 
-  static String m167(week, year) => "${year}年 第${week}週";
+  static String m167(label) => "${label}はURLである必要があります";
 
-  static String m168(month, day) => "${month}/${day} の週";
+  static String m168(week, year) => "${year}年 第${week}週";
 
-  static String m169(count) => "${count} 年前";
+  static String m169(month, day) => "${month}/${day} の週";
 
   static String m170(count) => "${count} 年前";
+
+  static String m171(count) => "${count} 年前";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -2615,6 +2617,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "unmaximize": MessageLookupByLibrary.simpleMessage("元に戻す"),
     "unnamed": MessageLookupByLibrary.simpleMessage("名称未設定"),
     "unpinWindow": MessageLookupByLibrary.simpleMessage("固定を解除"),
+    "unsupportedRustRule": m165,
     "update": MessageLookupByLibrary.simpleMessage("更新"),
     "updateAndroidInstallDescription": MessageLookupByLibrary.simpleMessage(
       "Android のインストーラーで続行してください。求められた場合は Skyward にアプリのインストールを許可してください。",
@@ -2661,7 +2664,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "updateInstallAndRestart": MessageLookupByLibrary.simpleMessage(
       "インストールして再起動",
     ),
-    "updateInstalledVersion": m165,
+    "updateInstalledVersion": m166,
     "updateLater": MessageLookupByLibrary.simpleMessage("後で"),
     "updateLatestDescription": MessageLookupByLibrary.simpleMessage(
       "最新バージョンです。更新は不要です。",
@@ -2678,7 +2681,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uploadBackup": MessageLookupByLibrary.simpleMessage("バックアップをアップロード"),
     "uploadBandwidth": MessageLookupByLibrary.simpleMessage("アップロード帯域幅"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
-    "urlTip": m166,
+    "urlTip": m167,
     "usageDetails": MessageLookupByLibrary.simpleMessage("使用の詳細"),
     "usageStats": MessageLookupByLibrary.simpleMessage("使用状況"),
     "useHosts": MessageLookupByLibrary.simpleMessage("Hostsを使用"),
@@ -2772,15 +2775,15 @@ class MessageLookup extends MessageLookupByLibrary {
       "Needs UDP-capable node",
     ),
     "week": MessageLookupByLibrary.simpleMessage("週"),
-    "weekOfYear": m167,
-    "weeklyRange": m168,
+    "weekOfYear": m168,
+    "weeklyRange": m169,
     "whitelistMode": MessageLookupByLibrary.simpleMessage("ホワイトリストモード"),
     "writeToSystem": MessageLookupByLibrary.simpleMessage("システムに書き込む"),
     "writeToSystemDesc": MessageLookupByLibrary.simpleMessage(
       "システムに書き込むを有効にするとシステムクロックも設定します。Android では無視されます。",
     ),
-    "yearsAgo": m169,
-    "yearsAgoShort": m170,
+    "yearsAgo": m170,
+    "yearsAgoShort": m171,
     "yes": MessageLookupByLibrary.simpleMessage("はい"),
     "zhCN": MessageLookupByLibrary.simpleMessage("簡体字中国語"),
   };

@@ -975,6 +975,9 @@ sealed class CustomIssue with _$CustomIssue {
   const factory CustomIssue.invalidPayload(RulePayloadError error) =
       InvalidPayloadIssue;
 
+  const factory CustomIssue.unsupportedRustRule(String value) =
+      UnsupportedRustRuleIssue;
+
   const factory CustomIssue.missingRuleSet(String name) = MissingRuleSetIssue;
 
   const factory CustomIssue.missingSubRule(String name) = MissingSubRuleIssue;

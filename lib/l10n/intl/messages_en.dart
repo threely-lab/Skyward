@@ -414,18 +414,21 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m164(transport) => "${transport} Headers";
 
-  static String m165(version) => "Installed: ${version}";
+  static String m165(value) =>
+      "Rust core does not support this rule action or target: ${value}";
 
-  static String m166(label) => "${label} must be a URL";
+  static String m166(version) => "Installed: ${version}";
 
-  static String m167(week, year) => "Week ${week} of ${year}";
+  static String m167(label) => "${label} must be a URL";
 
-  static String m168(month, day) => "Week of ${month}/${day}";
+  static String m168(week, year) => "Week ${week} of ${year}";
 
-  static String m169(count) =>
+  static String m169(month, day) => "Week of ${month}/${day}";
+
+  static String m170(count) =>
       "${Intl.plural(count, one: '1 year ago', other: '${count} years ago')}";
 
-  static String m170(count) => "${Intl.plural(count, other: '${count}y ago')}";
+  static String m171(count) => "${Intl.plural(count, other: '${count}y ago')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -1333,9 +1336,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "inputRuleContent": MessageLookupByLibrary.simpleMessage(
       "Enter the rule content",
     ),
-    "installedAppsPermissionDeniedMessage": MessageLookupByLibrary.simpleMessage(
-      "The app list permission was denied, so installed apps cannot be listed. Please grant it manually in system settings.",
-    ),
+    "installedAppsPermissionDeniedMessage":
+        MessageLookupByLibrary.simpleMessage(
+          "The app list permission was denied, so installed apps cannot be listed. Please grant it manually in system settings.",
+        ),
     "installedAppsPermissionDesc": MessageLookupByLibrary.simpleMessage(
       "This system hides the installed app list until the permission is granted. Authorize it to configure the per-app proxy.",
     ),
@@ -3033,6 +3037,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "unmaximize": MessageLookupByLibrary.simpleMessage("Restore down"),
     "unnamed": MessageLookupByLibrary.simpleMessage("Unnamed"),
     "unpinWindow": MessageLookupByLibrary.simpleMessage("Unpin window"),
+    "unsupportedRustRule": m165,
     "update": MessageLookupByLibrary.simpleMessage("Update"),
     "updateAndroidInstallDescription": MessageLookupByLibrary.simpleMessage(
       "Continue in the Android installer. If prompted, allow Skyward to install apps.",
@@ -3083,7 +3088,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "updateInstallAndRestart": MessageLookupByLibrary.simpleMessage(
       "Install and restart",
     ),
-    "updateInstalledVersion": m165,
+    "updateInstalledVersion": m166,
     "updateLater": MessageLookupByLibrary.simpleMessage("Not now"),
     "updateLatestDescription": MessageLookupByLibrary.simpleMessage(
       "You\'re running the latest version. No update needed.",
@@ -3108,7 +3113,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uploadBackup": MessageLookupByLibrary.simpleMessage("Upload backup"),
     "uploadBandwidth": MessageLookupByLibrary.simpleMessage("Upload bandwidth"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
-    "urlTip": m166,
+    "urlTip": m167,
     "usageDetails": MessageLookupByLibrary.simpleMessage("Usage details"),
     "usageStats": MessageLookupByLibrary.simpleMessage("Usage stats"),
     "useHosts": MessageLookupByLibrary.simpleMessage("Use hosts"),
@@ -3210,15 +3215,15 @@ class MessageLookup extends MessageLookupByLibrary {
       "Needs UDP-capable node",
     ),
     "week": MessageLookupByLibrary.simpleMessage("Week"),
-    "weekOfYear": m167,
-    "weeklyRange": m168,
+    "weekOfYear": m168,
+    "weeklyRange": m169,
     "whitelistMode": MessageLookupByLibrary.simpleMessage("Whitelist mode"),
     "writeToSystem": MessageLookupByLibrary.simpleMessage("Write to system"),
     "writeToSystemDesc": MessageLookupByLibrary.simpleMessage(
       "Write to system also sets the system clock; Android ignores it.",
     ),
-    "yearsAgo": m169,
-    "yearsAgoShort": m170,
+    "yearsAgo": m170,
+    "yearsAgoShort": m171,
     "yes": MessageLookupByLibrary.simpleMessage("Yes"),
     "zhCN": MessageLookupByLibrary.simpleMessage("Simplified Chinese"),
   };

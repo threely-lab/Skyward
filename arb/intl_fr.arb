@@ -2428,5 +2428,6 @@
   },
   "systemProxyDesc": "Définir le proxy HTTP du système",
   "dnsHijackingDesc": "Skyward résout le DNS du tunnel",
-  "mtuFarAboveHint": "La valeur actuelle dépasse largement les 1500 habituels et peut provoquer des coupures ou des saccades."
+  "mtuFarAboveHint": "La valeur actuelle dépasse largement les 1500 habituels et peut provoquer des coupures ou des saccades.",
+  "unsupportedRustRule": "Le cœur Rust ne prend pas en charge ce type de règle ou cette cible : {value}"
 }

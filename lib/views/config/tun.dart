@@ -161,8 +161,10 @@ class _TunOverrideSpec extends OverrideSpec<TunOverrideKey, ProfileTun> {
   String title(AppLocalizations l) => l.tun;
 
   @override
-  List<TunOverrideKey> get values =>
-      _tunOverrideKeys(isLinux: isLinux, isWindows: isWindows);
+  List<TunOverrideKey> get values => _tunOverrideKeys(
+    isLinux: isLinux,
+    isWindows: isWindows,
+  ).where(supportsTunOverride).toList();
 
   @override
   NullStatusIllustration get illustration => NullStatusIllustration.tun;

@@ -857,10 +857,21 @@ List<CustomIssue> proxyGroupIssues(ProxyGroup group, CustomProfileData data) {
   ];
 }
 
-List<CustomIssue> customRuleIssues(Rule rule, CustomProfileData data) {
+List<CustomIssue> customRuleIssues(
+  Rule rule,
+  CustomProfileData data, {
+  bool? rustCore,
+}) {
   final payloadError = rule.payloadError;
   if (payloadError != null) {
     return [CustomIssue.invalidPayload(payloadError)];
+  }
+  if (!supportsRuleAction(rule.ruleAction, rustCore: rustCore)) {
+    return [CustomIssue.unsupportedRustRule(rule.ruleAction.value)];
+  }
+  final target = rule.realTarget;
+  if (target != null && !supportsRuleTarget(target, rustCore: rustCore)) {
+    return [CustomIssue.unsupportedRustRule(target)];
   }
   final ruleSets = rule.ruleAction == RuleAction.RULE_SET
       ? [rule.ruleProvider ?? '']
@@ -870,7 +881,6 @@ List<CustomIssue> customRuleIssues(Rule rule, CustomProfileData data) {
       return [CustomIssue.missingRuleSet(ruleSet)];
     }
   }
-  final target = rule.realTarget;
   if (rule.ruleAction == RuleAction.SUB_RULE) {
     return [CustomIssue.missingSubRule(target ?? '')];
   }

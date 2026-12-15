@@ -2428,5 +2428,6 @@
   },
   "systemProxyDesc": "Route system HTTP traffic through Skyward",
   "dnsHijackingDesc": "Skyward answers DNS for the tunnel",
-  "mtuFarAboveHint": "The current value is far above the usual 1500 and can cause dropped connections or stutter."
+  "mtuFarAboveHint": "The current value is far above the usual 1500 and can cause dropped connections or stutter.",
+  "unsupportedRustRule": "Rust core does not support this rule action or target: {value}"
 }

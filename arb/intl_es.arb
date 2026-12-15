@@ -2428,5 +2428,6 @@
   },
   "systemProxyDesc": "Configura el proxy HTTP del sistema",
   "dnsHijackingDesc": "Skyward resuelve el DNS del túnel",
-  "mtuFarAboveHint": "El valor actual supera con creces el habitual 1500 y puede provocar cortes o tirones."
+  "mtuFarAboveHint": "El valor actual supera con creces el habitual 1500 y puede provocar cortes o tirones.",
+  "unsupportedRustRule": "El núcleo Rust no admite este tipo de regla o destino: {value}"
 }

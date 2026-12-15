@@ -225,20 +225,22 @@ class _MatchTargetItem extends ConsumerWidget {
               SelectionSection(
                 label: appLocalizations.basicStrategy,
                 items: [
-                  for (final name in RuleTarget.ruleTargetNames)
+                  for (final name in availableRuleTargets())
                     if (!groupTypes.containsKey(name)) name,
                 ],
               ),
-              SelectionSection(
-                label: appLocalizations.ruleTarget,
-                items: groupTypes.keys.toList(),
-                subtitleBuilder: (_, name) => groupTypes[name] ?? '',
-              ),
-              SelectionSection(
-                label: appLocalizations.proxies,
-                items: proxyTypes.keys.toList(),
-                subtitleBuilder: (_, name) => proxyTypes[name] ?? '',
-              ),
+              if (!isRustCore()) ...[
+                SelectionSection(
+                  label: appLocalizations.ruleTarget,
+                  items: groupTypes.keys.toList(),
+                  subtitleBuilder: (_, name) => groupTypes[name] ?? '',
+                ),
+                SelectionSection(
+                  label: appLocalizations.proxies,
+                  items: proxyTypes.keys.toList(),
+                  subtitleBuilder: (_, name) => proxyTypes[name] ?? '',
+                ),
+              ],
             ],
             labelBuilder: (item) =>
                 item.isEmpty ? appLocalizations.followProfile : item,

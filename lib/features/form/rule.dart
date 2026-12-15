@@ -266,8 +266,8 @@ class _RuleFormState extends State<RuleForm> {
   void initState() {
     super.initState();
     final rule = widget.rule;
-    _ruleAction = rule?.ruleAction ?? RuleAction.addedRuleActions.first;
-    _ruleTarget = rule?.ruleTarget ?? RuleTarget.ruleTargetNames.first;
+    _ruleAction = rule?.ruleAction ?? availableAddedRuleActions().first;
+    _ruleTarget = rule?.ruleTarget ?? availableRuleTargets().first;
     _contentController = TextEditingController(text: rule?.content);
     _noResolve = rule?.noResolve ?? false;
     _src = rule?.src ?? false;
@@ -298,10 +298,22 @@ class _RuleFormState extends State<RuleForm> {
         message: payloadError.getMessage(context),
       );
     }
+    if (!supportsRuleAction(_ruleAction)) {
+      return (
+        field: _RuleField.content,
+        message: appLocalizations.unsupportedRustRule(_ruleAction.value),
+      );
+    }
     if (_ruleTarget.isEmpty) {
       return (
         field: _RuleField.target,
         message: appLocalizations.splitStrategyNotEmpty,
+      );
+    }
+    if (!supportsRuleTarget(_ruleTarget)) {
+      return (
+        field: _RuleField.target,
+        message: appLocalizations.unsupportedRustRule(_ruleTarget),
       );
     }
     return null;
@@ -345,7 +357,10 @@ class _RuleFormState extends State<RuleForm> {
   Widget build(BuildContext context) {
     final appLocalizations = context.appLocalizations;
     final issue = _attempted ? _issue() : null;
-    final targets = [...RuleTarget.ruleTargetNames, RuleAction.MATCH.value];
+    final targets = [
+      ...availableRuleTargets(),
+      if (!isRustCore()) RuleAction.MATCH.value,
+    ];
     return FormPage(
       title: widget.rule != null
           ? appLocalizations.editRule
@@ -358,7 +373,7 @@ class _RuleFormState extends State<RuleForm> {
           items: [
             ListItem<RuleAction>.options(
               title: Text(appLocalizations.proxyType),
-              options: RuleAction.addedRuleActions,
+              options: availableAddedRuleActions(),
               value: _ruleAction,
               textBuilder: (action) => action.value,
               onChanged: (action) {

@@ -4,7 +4,7 @@ import 'package:code_forge/code_forge.dart'
         CodeForgeCompletionRequest,
         CodeForgeSnippet,
         CodeForgeSuggestion;
-import 'package:skyward/enum/enum.dart' show RuleTarget;
+import 'package:skyward/common/common.dart';
 
 import 'clash_schema.dart';
 import 'completion_matcher.dart';
@@ -240,17 +240,18 @@ class ClashCompletionSource {
       case 1:
         return completeFrom(text, [
           for (final MapEntry(key: type, value: example) in ruleTypes.entries)
-            if (!nested || type != 'MATCH')
-              if (withPolicy || !const {'MATCH', 'SUB-RULE'}.contains(type))
-                CodeForgeSuggestion(
-                  label: type,
-                  detail: example,
-                  snippet: CodeForgeSnippet(
-                    const {'AND', 'OR', 'NOT'}.contains(type)
-                        ? '$type,((\$0))'
-                        : '$type,',
+            if (supportsRuleType(type))
+              if (!nested || type != 'MATCH')
+                if (withPolicy || !const {'MATCH', 'SUB-RULE'}.contains(type))
+                  CodeForgeSuggestion(
+                    label: type,
+                    detail: example,
+                    snippet: CodeForgeSnippet(
+                      const {'AND', 'OR', 'NOT'}.contains(type)
+                          ? '$type,((\$0))'
+                          : '$type,',
+                    ),
                   ),
-                ),
         ]);
       case 2 when type == 'MATCH':
         return withPolicy
@@ -285,14 +286,13 @@ class ClashCompletionSource {
   }) {
     final names = _namesOf(request);
     return [
-      for (final MapEntry(:key, :value) in names.groups.entries)
-        CodeForgeSuggestion(label: key, detail: value),
-      for (final MapEntry(:key, :value) in names.proxies.entries)
-        CodeForgeSuggestion(label: key, detail: value),
-      for (final policy
-          in withGlobal
-              ? RuleTarget.ruleTargetNames
-              : RuleTarget.baseTargetNames)
+      if (!isRustCore())
+        for (final MapEntry(:key, :value) in names.groups.entries)
+          CodeForgeSuggestion(label: key, detail: value),
+      if (!isRustCore())
+        for (final MapEntry(:key, :value) in names.proxies.entries)
+          CodeForgeSuggestion(label: key, detail: value),
+      for (final policy in availableRuleTargets(withGlobal: withGlobal))
         if (!names.groups.containsKey(policy))
           CodeForgeSuggestion(label: policy),
     ];

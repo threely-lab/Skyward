@@ -1291,7 +1291,7 @@ extension CustomIssuePatterns on CustomIssue {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( EmptyNameIssue value)?  emptyName,TResult Function( ReservedNameIssue value)?  reservedName,TResult Function( DuplicateNameIssue value)?  duplicateName,TResult Function( CoreRejectedIssue value)?  coreRejected,TResult Function( MissingProxiesIssue value)?  missingProxies,TResult Function( MissingProvidersIssue value)?  missingProviders,TResult Function( NoProxySourceIssue value)?  noProxySource,TResult Function( GroupLoopIssue value)?  groupLoop,TResult Function( InvalidEmptyFallbackIssue value)?  invalidEmptyFallback,TResult Function( InvalidFilterIssue value)?  invalidFilter,TResult Function( InvalidPayloadIssue value)?  invalidPayload,TResult Function( MissingRuleSetIssue value)?  missingRuleSet,TResult Function( MissingSubRuleIssue value)?  missingSubRule,TResult Function( MissingTargetIssue value)?  missingTarget,TResult Function( MissingDialerIssue value)?  missingDialer,TResult Function( DialerLoopIssue value)?  dialerLoop,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( EmptyNameIssue value)?  emptyName,TResult Function( ReservedNameIssue value)?  reservedName,TResult Function( DuplicateNameIssue value)?  duplicateName,TResult Function( CoreRejectedIssue value)?  coreRejected,TResult Function( MissingProxiesIssue value)?  missingProxies,TResult Function( MissingProvidersIssue value)?  missingProviders,TResult Function( NoProxySourceIssue value)?  noProxySource,TResult Function( GroupLoopIssue value)?  groupLoop,TResult Function( InvalidEmptyFallbackIssue value)?  invalidEmptyFallback,TResult Function( InvalidFilterIssue value)?  invalidFilter,TResult Function( InvalidPayloadIssue value)?  invalidPayload,TResult Function( UnsupportedRustRuleIssue value)?  unsupportedRustRule,TResult Function( MissingRuleSetIssue value)?  missingRuleSet,TResult Function( MissingSubRuleIssue value)?  missingSubRule,TResult Function( MissingTargetIssue value)?  missingTarget,TResult Function( MissingDialerIssue value)?  missingDialer,TResult Function( DialerLoopIssue value)?  dialerLoop,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case EmptyNameIssue() when emptyName != null:
@@ -1305,7 +1305,8 @@ return noProxySource(_that);case GroupLoopIssue() when groupLoop != null:
 return groupLoop(_that);case InvalidEmptyFallbackIssue() when invalidEmptyFallback != null:
 return invalidEmptyFallback(_that);case InvalidFilterIssue() when invalidFilter != null:
 return invalidFilter(_that);case InvalidPayloadIssue() when invalidPayload != null:
-return invalidPayload(_that);case MissingRuleSetIssue() when missingRuleSet != null:
+return invalidPayload(_that);case UnsupportedRustRuleIssue() when unsupportedRustRule != null:
+return unsupportedRustRule(_that);case MissingRuleSetIssue() when missingRuleSet != null:
 return missingRuleSet(_that);case MissingSubRuleIssue() when missingSubRule != null:
 return missingSubRule(_that);case MissingTargetIssue() when missingTarget != null:
 return missingTarget(_that);case MissingDialerIssue() when missingDialer != null:
@@ -1328,7 +1329,7 @@ return dialerLoop(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( EmptyNameIssue value)  emptyName,required TResult Function( ReservedNameIssue value)  reservedName,required TResult Function( DuplicateNameIssue value)  duplicateName,required TResult Function( CoreRejectedIssue value)  coreRejected,required TResult Function( MissingProxiesIssue value)  missingProxies,required TResult Function( MissingProvidersIssue value)  missingProviders,required TResult Function( NoProxySourceIssue value)  noProxySource,required TResult Function( GroupLoopIssue value)  groupLoop,required TResult Function( InvalidEmptyFallbackIssue value)  invalidEmptyFallback,required TResult Function( InvalidFilterIssue value)  invalidFilter,required TResult Function( InvalidPayloadIssue value)  invalidPayload,required TResult Function( MissingRuleSetIssue value)  missingRuleSet,required TResult Function( MissingSubRuleIssue value)  missingSubRule,required TResult Function( MissingTargetIssue value)  missingTarget,required TResult Function( MissingDialerIssue value)  missingDialer,required TResult Function( DialerLoopIssue value)  dialerLoop,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( EmptyNameIssue value)  emptyName,required TResult Function( ReservedNameIssue value)  reservedName,required TResult Function( DuplicateNameIssue value)  duplicateName,required TResult Function( CoreRejectedIssue value)  coreRejected,required TResult Function( MissingProxiesIssue value)  missingProxies,required TResult Function( MissingProvidersIssue value)  missingProviders,required TResult Function( NoProxySourceIssue value)  noProxySource,required TResult Function( GroupLoopIssue value)  groupLoop,required TResult Function( InvalidEmptyFallbackIssue value)  invalidEmptyFallback,required TResult Function( InvalidFilterIssue value)  invalidFilter,required TResult Function( InvalidPayloadIssue value)  invalidPayload,required TResult Function( UnsupportedRustRuleIssue value)  unsupportedRustRule,required TResult Function( MissingRuleSetIssue value)  missingRuleSet,required TResult Function( MissingSubRuleIssue value)  missingSubRule,required TResult Function( MissingTargetIssue value)  missingTarget,required TResult Function( MissingDialerIssue value)  missingDialer,required TResult Function( DialerLoopIssue value)  dialerLoop,}){
 final _that = this;
 switch (_that) {
 case EmptyNameIssue():
@@ -1342,7 +1343,8 @@ return noProxySource(_that);case GroupLoopIssue():
 return groupLoop(_that);case InvalidEmptyFallbackIssue():
 return invalidEmptyFallback(_that);case InvalidFilterIssue():
 return invalidFilter(_that);case InvalidPayloadIssue():
-return invalidPayload(_that);case MissingRuleSetIssue():
+return invalidPayload(_that);case UnsupportedRustRuleIssue():
+return unsupportedRustRule(_that);case MissingRuleSetIssue():
 return missingRuleSet(_that);case MissingSubRuleIssue():
 return missingSubRule(_that);case MissingTargetIssue():
 return missingTarget(_that);case MissingDialerIssue():
@@ -1361,7 +1363,7 @@ return dialerLoop(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( EmptyNameIssue value)?  emptyName,TResult? Function( ReservedNameIssue value)?  reservedName,TResult? Function( DuplicateNameIssue value)?  duplicateName,TResult? Function( CoreRejectedIssue value)?  coreRejected,TResult? Function( MissingProxiesIssue value)?  missingProxies,TResult? Function( MissingProvidersIssue value)?  missingProviders,TResult? Function( NoProxySourceIssue value)?  noProxySource,TResult? Function( GroupLoopIssue value)?  groupLoop,TResult? Function( InvalidEmptyFallbackIssue value)?  invalidEmptyFallback,TResult? Function( InvalidFilterIssue value)?  invalidFilter,TResult? Function( InvalidPayloadIssue value)?  invalidPayload,TResult? Function( MissingRuleSetIssue value)?  missingRuleSet,TResult? Function( MissingSubRuleIssue value)?  missingSubRule,TResult? Function( MissingTargetIssue value)?  missingTarget,TResult? Function( MissingDialerIssue value)?  missingDialer,TResult? Function( DialerLoopIssue value)?  dialerLoop,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( EmptyNameIssue value)?  emptyName,TResult? Function( ReservedNameIssue value)?  reservedName,TResult? Function( DuplicateNameIssue value)?  duplicateName,TResult? Function( CoreRejectedIssue value)?  coreRejected,TResult? Function( MissingProxiesIssue value)?  missingProxies,TResult? Function( MissingProvidersIssue value)?  missingProviders,TResult? Function( NoProxySourceIssue value)?  noProxySource,TResult? Function( GroupLoopIssue value)?  groupLoop,TResult? Function( InvalidEmptyFallbackIssue value)?  invalidEmptyFallback,TResult? Function( InvalidFilterIssue value)?  invalidFilter,TResult? Function( InvalidPayloadIssue value)?  invalidPayload,TResult? Function( UnsupportedRustRuleIssue value)?  unsupportedRustRule,TResult? Function( MissingRuleSetIssue value)?  missingRuleSet,TResult? Function( MissingSubRuleIssue value)?  missingSubRule,TResult? Function( MissingTargetIssue value)?  missingTarget,TResult? Function( MissingDialerIssue value)?  missingDialer,TResult? Function( DialerLoopIssue value)?  dialerLoop,}){
 final _that = this;
 switch (_that) {
 case EmptyNameIssue() when emptyName != null:
@@ -1375,7 +1377,8 @@ return noProxySource(_that);case GroupLoopIssue() when groupLoop != null:
 return groupLoop(_that);case InvalidEmptyFallbackIssue() when invalidEmptyFallback != null:
 return invalidEmptyFallback(_that);case InvalidFilterIssue() when invalidFilter != null:
 return invalidFilter(_that);case InvalidPayloadIssue() when invalidPayload != null:
-return invalidPayload(_that);case MissingRuleSetIssue() when missingRuleSet != null:
+return invalidPayload(_that);case UnsupportedRustRuleIssue() when unsupportedRustRule != null:
+return unsupportedRustRule(_that);case MissingRuleSetIssue() when missingRuleSet != null:
 return missingRuleSet(_that);case MissingSubRuleIssue() when missingSubRule != null:
 return missingSubRule(_that);case MissingTargetIssue() when missingTarget != null:
 return missingTarget(_that);case MissingDialerIssue() when missingDialer != null:
@@ -1397,7 +1400,7 @@ return dialerLoop(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  emptyName,TResult Function( String name)?  reservedName,TResult Function( String name)?  duplicateName,TResult Function( String message)?  coreRejected,TResult Function( List<String> names)?  missingProxies,TResult Function( List<String> names)?  missingProviders,TResult Function()?  noProxySource,TResult Function( List<String> names)?  groupLoop,TResult Function( String name)?  invalidEmptyFallback,TResult Function( String name,  String message)?  invalidFilter,TResult Function( RulePayloadError error)?  invalidPayload,TResult Function( String name)?  missingRuleSet,TResult Function( String name)?  missingSubRule,TResult Function( String name)?  missingTarget,TResult Function( String name)?  missingDialer,TResult Function( String proxy,  String target)?  dialerLoop,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  emptyName,TResult Function( String name)?  reservedName,TResult Function( String name)?  duplicateName,TResult Function( String message)?  coreRejected,TResult Function( List<String> names)?  missingProxies,TResult Function( List<String> names)?  missingProviders,TResult Function()?  noProxySource,TResult Function( List<String> names)?  groupLoop,TResult Function( String name)?  invalidEmptyFallback,TResult Function( String name,  String message)?  invalidFilter,TResult Function( RulePayloadError error)?  invalidPayload,TResult Function( String value)?  unsupportedRustRule,TResult Function( String name)?  missingRuleSet,TResult Function( String name)?  missingSubRule,TResult Function( String name)?  missingTarget,TResult Function( String name)?  missingDialer,TResult Function( String proxy,  String target)?  dialerLoop,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case EmptyNameIssue() when emptyName != null:
 return emptyName();case ReservedNameIssue() when reservedName != null:
@@ -1410,7 +1413,8 @@ return noProxySource();case GroupLoopIssue() when groupLoop != null:
 return groupLoop(_that.names);case InvalidEmptyFallbackIssue() when invalidEmptyFallback != null:
 return invalidEmptyFallback(_that.name);case InvalidFilterIssue() when invalidFilter != null:
 return invalidFilter(_that.name,_that.message);case InvalidPayloadIssue() when invalidPayload != null:
-return invalidPayload(_that.error);case MissingRuleSetIssue() when missingRuleSet != null:
+return invalidPayload(_that.error);case UnsupportedRustRuleIssue() when unsupportedRustRule != null:
+return unsupportedRustRule(_that.value);case MissingRuleSetIssue() when missingRuleSet != null:
 return missingRuleSet(_that.name);case MissingSubRuleIssue() when missingSubRule != null:
 return missingSubRule(_that.name);case MissingTargetIssue() when missingTarget != null:
 return missingTarget(_that.name);case MissingDialerIssue() when missingDialer != null:
@@ -1433,7 +1437,7 @@ return dialerLoop(_that.proxy,_that.target);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  emptyName,required TResult Function( String name)  reservedName,required TResult Function( String name)  duplicateName,required TResult Function( String message)  coreRejected,required TResult Function( List<String> names)  missingProxies,required TResult Function( List<String> names)  missingProviders,required TResult Function()  noProxySource,required TResult Function( List<String> names)  groupLoop,required TResult Function( String name)  invalidEmptyFallback,required TResult Function( String name,  String message)  invalidFilter,required TResult Function( RulePayloadError error)  invalidPayload,required TResult Function( String name)  missingRuleSet,required TResult Function( String name)  missingSubRule,required TResult Function( String name)  missingTarget,required TResult Function( String name)  missingDialer,required TResult Function( String proxy,  String target)  dialerLoop,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  emptyName,required TResult Function( String name)  reservedName,required TResult Function( String name)  duplicateName,required TResult Function( String message)  coreRejected,required TResult Function( List<String> names)  missingProxies,required TResult Function( List<String> names)  missingProviders,required TResult Function()  noProxySource,required TResult Function( List<String> names)  groupLoop,required TResult Function( String name)  invalidEmptyFallback,required TResult Function( String name,  String message)  invalidFilter,required TResult Function( RulePayloadError error)  invalidPayload,required TResult Function( String value)  unsupportedRustRule,required TResult Function( String name)  missingRuleSet,required TResult Function( String name)  missingSubRule,required TResult Function( String name)  missingTarget,required TResult Function( String name)  missingDialer,required TResult Function( String proxy,  String target)  dialerLoop,}) {final _that = this;
 switch (_that) {
 case EmptyNameIssue():
 return emptyName();case ReservedNameIssue():
@@ -1446,7 +1450,8 @@ return noProxySource();case GroupLoopIssue():
 return groupLoop(_that.names);case InvalidEmptyFallbackIssue():
 return invalidEmptyFallback(_that.name);case InvalidFilterIssue():
 return invalidFilter(_that.name,_that.message);case InvalidPayloadIssue():
-return invalidPayload(_that.error);case MissingRuleSetIssue():
+return invalidPayload(_that.error);case UnsupportedRustRuleIssue():
+return unsupportedRustRule(_that.value);case MissingRuleSetIssue():
 return missingRuleSet(_that.name);case MissingSubRuleIssue():
 return missingSubRule(_that.name);case MissingTargetIssue():
 return missingTarget(_that.name);case MissingDialerIssue():
@@ -1465,7 +1470,7 @@ return dialerLoop(_that.proxy,_that.target);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  emptyName,TResult? Function( String name)?  reservedName,TResult? Function( String name)?  duplicateName,TResult? Function( String message)?  coreRejected,TResult? Function( List<String> names)?  missingProxies,TResult? Function( List<String> names)?  missingProviders,TResult? Function()?  noProxySource,TResult? Function( List<String> names)?  groupLoop,TResult? Function( String name)?  invalidEmptyFallback,TResult? Function( String name,  String message)?  invalidFilter,TResult? Function( RulePayloadError error)?  invalidPayload,TResult? Function( String name)?  missingRuleSet,TResult? Function( String name)?  missingSubRule,TResult? Function( String name)?  missingTarget,TResult? Function( String name)?  missingDialer,TResult? Function( String proxy,  String target)?  dialerLoop,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  emptyName,TResult? Function( String name)?  reservedName,TResult? Function( String name)?  duplicateName,TResult? Function( String message)?  coreRejected,TResult? Function( List<String> names)?  missingProxies,TResult? Function( List<String> names)?  missingProviders,TResult? Function()?  noProxySource,TResult? Function( List<String> names)?  groupLoop,TResult? Function( String name)?  invalidEmptyFallback,TResult? Function( String name,  String message)?  invalidFilter,TResult? Function( RulePayloadError error)?  invalidPayload,TResult? Function( String value)?  unsupportedRustRule,TResult? Function( String name)?  missingRuleSet,TResult? Function( String name)?  missingSubRule,TResult? Function( String name)?  missingTarget,TResult? Function( String name)?  missingDialer,TResult? Function( String proxy,  String target)?  dialerLoop,}) {final _that = this;
 switch (_that) {
 case EmptyNameIssue() when emptyName != null:
 return emptyName();case ReservedNameIssue() when reservedName != null:
@@ -1478,7 +1483,8 @@ return noProxySource();case GroupLoopIssue() when groupLoop != null:
 return groupLoop(_that.names);case InvalidEmptyFallbackIssue() when invalidEmptyFallback != null:
 return invalidEmptyFallback(_that.name);case InvalidFilterIssue() when invalidFilter != null:
 return invalidFilter(_that.name,_that.message);case InvalidPayloadIssue() when invalidPayload != null:
-return invalidPayload(_that.error);case MissingRuleSetIssue() when missingRuleSet != null:
+return invalidPayload(_that.error);case UnsupportedRustRuleIssue() when unsupportedRustRule != null:
+return unsupportedRustRule(_that.value);case MissingRuleSetIssue() when missingRuleSet != null:
 return missingRuleSet(_that.name);case MissingSubRuleIssue() when missingSubRule != null:
 return missingSubRule(_that.name);case MissingTargetIssue() when missingTarget != null:
 return missingTarget(_that.name);case MissingDialerIssue() when missingDialer != null:
@@ -2181,6 +2187,74 @@ class _$InvalidPayloadIssueCopyWithImpl<$Res>
   return _then(InvalidPayloadIssue(
 null == error ? _self.error : error // ignore: cast_nullable_to_non_nullable
 as RulePayloadError,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class UnsupportedRustRuleIssue implements CustomIssue {
+  const UnsupportedRustRuleIssue(this.value);
+  
+
+ final  String value;
+
+/// Create a copy of CustomIssue
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$UnsupportedRustRuleIssueCopyWith<UnsupportedRustRuleIssue> get copyWith => _$UnsupportedRustRuleIssueCopyWithImpl<UnsupportedRustRuleIssue>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is UnsupportedRustRuleIssue&&(identical(other.value, value) || other.value == value));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,value);
+}
+
+@override
+String toString() {
+    return 'CustomIssue.unsupportedRustRule(value: $value)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $UnsupportedRustRuleIssueCopyWith<$Res> implements $CustomIssueCopyWith<$Res> {
+  factory $UnsupportedRustRuleIssueCopyWith(UnsupportedRustRuleIssue value, $Res Function(UnsupportedRustRuleIssue) _then) = _$UnsupportedRustRuleIssueCopyWithImpl;
+@useResult
+$Res call({
+ String value
+});
+
+
+
+
+}
+/// @nodoc
+class _$UnsupportedRustRuleIssueCopyWithImpl<$Res>
+    implements $UnsupportedRustRuleIssueCopyWith<$Res> {
+  _$UnsupportedRustRuleIssueCopyWithImpl(this._self, this._then);
+
+  final UnsupportedRustRuleIssue _self;
+  final $Res Function(UnsupportedRustRuleIssue) _then;
+
+/// Create a copy of CustomIssue
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? value = null,}) {
+  return _then(UnsupportedRustRuleIssue(
+null == value ? _self.value : value // ignore: cast_nullable_to_non_nullable
+as String,
   ));
 }
 

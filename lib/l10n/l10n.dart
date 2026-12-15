@@ -8793,8 +8793,7 @@ class AppLocalizations {
   String customImportDroppedSubRules(num count, Object label) {
     return Intl.plural(
       count,
-      one:
-          '1 SUB-RULE rule was dropped, since custom profiles do not support sub-rules',
+      one: '1 SUB-RULE rule was dropped, since custom profiles do not support sub-rules',
       other:
           '$label SUB-RULE rules were dropped, since custom profiles do not support sub-rules',
       name: 'customImportDroppedSubRules',
@@ -10828,8 +10827,7 @@ class AppLocalizations {
     return Intl.message(
       'not',
       name: 'rcxCondNotPrefix',
-      desc:
-          'Lowercase word placed before a negated clause, e.g. \'not Exit country is RU\'',
+      desc: 'Lowercase word placed before a negated clause, e.g. \'not Exit country is RU\'',
       args: [],
     );
   }
@@ -12860,8 +12858,7 @@ class AppLocalizations {
     return Intl.message(
       'Where it goes',
       name: 'rcxRouteWhere',
-      desc:
-          'Route editor section title above the three destination options (best server, one server, direct)',
+      desc: 'Route editor section title above the three destination options (best server, one server, direct)',
       args: [],
     );
   }
@@ -12871,8 +12868,7 @@ class AppLocalizations {
     return Intl.message(
       'Best server',
       name: 'rcxSendBest',
-      desc:
-          'Destination option: the app picks the best working server automatically',
+      desc: 'Destination option: the app picks the best working server automatically',
       args: [],
     );
   }
@@ -12882,8 +12878,7 @@ class AppLocalizations {
     return Intl.message(
       'How to pick the server',
       name: 'rcxHowToChoose',
-      desc:
-          'Row and page title: behaviour, server order and server filters used to pick the best server',
+      desc: 'Row and page title: behaviour, server order and server filters used to pick the best server',
       args: [],
     );
   }
@@ -12893,8 +12888,7 @@ class AppLocalizations {
     return Intl.message(
       'only $condition',
       name: 'rcxOnly',
-      desc:
-          'Summary fragment: only servers matching the condition are used. Lowercase, joined with \' · \'',
+      desc: 'Summary fragment: only servers matching the condition are used. Lowercase, joined with \' · \'',
       args: [condition],
     );
   }
@@ -12904,8 +12898,7 @@ class AppLocalizations {
     return Intl.message(
       'Direct',
       name: 'rcxSendDirect',
-      desc:
-          'Destination option in the route editor: this traffic bypasses the proxy. An adverb in Russian, next to «Лучший сервер» and «Один сервер»',
+      desc: 'Destination option in the route editor: this traffic bypasses the proxy. An adverb in Russian, next to «Лучший сервер» and «Один сервер»',
       args: [],
     );
   }
@@ -12976,8 +12969,7 @@ class AppLocalizations {
     return Intl.message(
       'By scenario',
       name: 'rcxModeScenario',
-      desc:
-          'Label of the tunnel-mode choice where the running scenario sets the mode (dashboard mode card and mode bar). Short, 1–2 words.',
+      desc: 'Label of the tunnel-mode choice where the running scenario sets the mode (dashboard mode card and mode bar). Short, 1–2 words.',
       args: [],
     );
   }
@@ -13829,8 +13821,7 @@ class AppLocalizations {
       one: '1 setting changed, needs a VPN restart',
       other: '$count settings changed, need a VPN restart',
       name: 'restartPendingCount',
-      desc:
-          'Banner above the network settings: how many changed settings now wait on a VPN restart.',
+      desc: 'Banner above the network settings: how many changed settings now wait on a VPN restart.',
       args: [count],
     );
   }
@@ -13862,6 +13853,16 @@ class AppLocalizations {
       name: 'mtuFarAboveHint',
       desc: '',
       args: [],
+    );
+  }
+
+  /// `Rust core does not support this rule action or target: {value}`
+  String unsupportedRustRule(Object value) {
+    return Intl.message(
+      'Rust core does not support this rule action or target: $value',
+      name: 'unsupportedRustRule',
+      desc: '',
+      args: [value],
     );
   }
 }

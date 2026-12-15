@@ -68,7 +68,8 @@ class _SnifferOverrideSpec extends OverrideSpec<SnifferOverrideKey, Sniffer>
   String title(AppLocalizations l) => l.sniffer;
 
   @override
-  List<SnifferOverrideKey> get values => SnifferOverrideKey.values;
+  List<SnifferOverrideKey> get values =>
+      supportsSniffer() ? SnifferOverrideKey.values : const [];
 
   @override
   String overrideYaml(Sniffer model, Set<SnifferOverrideKey> keys) =>

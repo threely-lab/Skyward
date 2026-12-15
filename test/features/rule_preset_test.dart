@@ -25,6 +25,17 @@ void main() {
       expect(rule.content, '((NETWORK,UDP),(DST-PORT,443))');
       expect(rule.ruleTarget, 'REJECT-DROP');
     });
+
+    test('Rust offers only presets whose rules it parses', () {
+      expect(RulePreset.blockDot.supported(rustCore: true), isTrue);
+      expect(RulePreset.lanDirect.supported(rustCore: true), isTrue);
+      expect(RulePreset.systemServicesDirect.supported(rustCore: true), isTrue);
+      expect(RulePreset.blockQuic.supported(rustCore: true), isFalse);
+      expect(RulePreset.blockStun.supported(rustCore: true), isFalse);
+      expect(RulePreset.blockLoopback.supported(rustCore: true), isFalse);
+      expect(RulePreset.bittorrentDirect.supported(rustCore: true), isFalse);
+      expect(RulePreset.blockQuic.supported(rustCore: false), isTrue);
+    });
   });
 
   testWidgets('adds the selected presets in order only on confirm', (

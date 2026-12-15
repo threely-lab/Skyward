@@ -6,6 +6,7 @@ export 'changelog.dart';
 export 'cidr.dart';
 export 'compute.dart';
 export 'constant.dart';
+export 'core_capabilities.dart';
 export 'context.dart';
 export 'converter.dart';
 export 'datetime.dart';
