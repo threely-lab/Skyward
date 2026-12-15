@@ -244,6 +244,13 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
       _UpdatePhase.downloadFailed => remote,
       _ => installed,
     };
+    final versionText = Text(
+      version,
+      key: const ValueKey('update-version'),
+      style: (largeText ? AppTextStyle.title1 : AppTextStyle.largeTitle)
+          .of(context, emphasized: true)
+          .copyWith(color: _updateBlack),
+    );
     final (status, caption, glyph, color) = switch (phase) {
       _UpdatePhase.checking => (
         l.versionUpdateChecking,
@@ -351,16 +358,14 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
                                         .of(context)
                                         .copyWith(color: _updateSecondaryText),
                                   ),
-                                  Text(
-                                    version,
-                                    key: const ValueKey('update-version'),
-                                    style:
-                                        (largeText
-                                                ? AppTextStyle.title1
-                                                : AppTextStyle.largeTitle)
-                                            .of(context, emphasized: true)
-                                            .copyWith(color: _updateBlack),
-                                  ),
+                                  if (largeText)
+                                    versionText
+                                  else
+                                    FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      alignment: Alignment.centerLeft,
+                                      child: versionText,
+                                    ),
                                   const SizedBox(height: 6),
                                   Semantics(
                                     liveRegion: true,

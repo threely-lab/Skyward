@@ -72,12 +72,12 @@ extension PackageInfoExtension on PackageInfo {
   /// Known channels get a readable label; other suffixes retain build identity.
   String get labeledVersion {
     final built = displayVersion;
-    final label = _channelLabel(channelOf(built));
-    if (label.isEmpty) return built;
+    if (_channelLabel(channelOf(built)).isEmpty) return built;
     final core = built.split('+').first;
     final dash = core.indexOf('-');
     final number = dash < 0 ? core : core.substring(0, dash);
-    return '$number $label';
+    final label = buildChannelLabel();
+    return label.isEmpty ? number : '$number $label';
   }
 
   /// Who this build says it is when it fetches a profile. Providers choose the
