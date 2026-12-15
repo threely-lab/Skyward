@@ -201,6 +201,16 @@ async function main() {
       assert.match(await page.locator('#noticeText').textContent(), /已停止测速/);
 
       await visit('mine');
+      await page.locator('[data-panel="appearance"]').click();
+      await page.selectOption('#theme', 'dark');
+      await page.selectOption('#interval', '0');
+      await page.reload();
+      await page.waitForFunction(() => document.getElementById('coreVersion').textContent === 'mihomo-preview');
+      assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
+      assert.equal(await page.locator('#interval').inputValue(), '0');
+      await page.locator('[data-panel="about"]').click();
+      assert.equal(await page.locator('#panelVersion').innerText(), await page.locator('#appVersion').textContent());
+      await page.locator('#settings form button').click();
       await page.locator('[data-panel="advanced"]').click();
       await page.locator('#configEdit').click();
       await page.waitForFunction(() => document.getElementById('noticeText').textContent.includes('管理员账号'));
