@@ -118,7 +118,8 @@ flutter:
     - path: assets/images/tray/windows/
       platforms: [ windows ]
   shaders:
-    - shaders/liquid_glass.frag
+    - shaders/liquid_glass/lens.frag
+    - shaders/liquid_glass/control.frag
   fonts:
     - family: JetBrainsMono
       fonts:

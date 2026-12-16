@@ -188,7 +188,7 @@ twice as much on the dark page as on the light one and carried the seed's tint.
 - The mobile dock and the docked navigation bar are floats; their indicator is a neutral platter one level above
   them, and the selected destination's content takes primary, as iOS's tab bar marks its selection.
 - With Liquid Glass on (Theme settings), the dock, the buttons of a page's bar, a docked search, popup
-  menus, and alerts are glass from `lib/ui/liquid_glass.dart` instead of a fill, and the dock's platter takes the
+  menus, and alerts are glass from `lib/ui/liquid_glass/` instead of a fill, and the dock's platter takes the
   neutral `onSurface` at tone 90, or at tone 4 in dark, which sinks it below the bar as iOS 27 does: iOS draws that
   platter as a color matrix of the bar, with no hue of its own.
 - The proxies page's group tabs are compact choice chips, the current group in the chosen segment's solid `primary`.

@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:skyward/ui/color.dart';
 import 'package:skyward/ui/context.dart';
 import 'package:skyward/ui/input.dart';
-import 'package:skyward/ui/liquid_glass.dart';
+import 'package:skyward/ui/liquid_glass/liquid_glass.dart';
 import 'package:skyward/ui/motion.dart';
 import 'package:skyward/ui/navigation_dock.dart';
 import 'package:skyward/ui/shape.dart';
@@ -259,7 +259,7 @@ class _AlertGlass extends SingleChildRenderObjectWidget {
 class _RenderAlertGlass extends RenderProxyBox {
   _RenderAlertGlass(this._style, this._rim, this._shadows);
 
-  late final _pane = LiquidGlassPane(markNeedsPaint);
+  late final _pane = LiquidGlassPane(this);
 
   LiquidGlassStyle _style;
   set style(LiquidGlassStyle value) {
@@ -306,12 +306,12 @@ class _RenderAlertGlass extends RenderProxyBox {
       _pane.paint(
         context,
         rect,
+        origin: offset,
         shape: LiquidGlassCorners.circular(AppCorner.alert),
         style: _style,
         shadows: _shadows,
         rim: _rim,
       );
-      _rim.paintLine(context.canvas, rect, AppCorner.alert);
     }
     super.paint(context, offset);
   }

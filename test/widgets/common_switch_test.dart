@@ -97,58 +97,32 @@ void main() {
     expect(tester.getSize(thumbFinder()), const Size.square(24));
   });
 
-  testWidgets('on glass the held thumb turns into a clear lens over a solid '
-      'track', (tester) async {
-    await pump(tester, glass: true);
-    expect(find.byType(LiquidGlass), findsNothing);
-
-    final gesture = await hold(tester);
-    final colorScheme = Theme.of(tester.element(switchFinder())).colorScheme;
-
-    final lens = tester.widget<LiquidGlass>(
-      find.descendant(of: switchFinder(), matching: find.byType(LiquidGlass)),
-    );
-    expect(lens.style, LiquidGlassStyle.lens(colorScheme).scale(1));
-    expect(
-      (tester.widget<DecoratedBox>(thumbFinder()).decoration as ShapeDecoration)
-          .color!
-          .a,
-      0,
-    );
-
-    await gesture.up();
-    await tester.pumpAndSettle();
-
-    expect(value, isTrue);
-    expect(find.byType(LiquidGlass), findsNothing);
-  });
-
-  testWidgets('on glass a tap carries the lens across before it settles', (
+  testWidgets('on glass it is the kit\'s switch, which a tap flips', (
     tester,
   ) async {
     await pump(tester, glass: true);
-
-    await tester.tap(switchFinder());
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 150));
-
-    expect(value, isTrue);
     expect(
-      find.descendant(of: switchFinder(), matching: find.byType(LiquidGlass)),
+      find.descendant(of: switchFinder(), matching: find.byType(GlassSwitch)),
       findsOneWidget,
     );
-    expect(
-      tester.getSize(thumbFinder()).height,
-      greaterThan(CommonSwitch.trackHeight),
-    );
 
+    await tester.tap(switchFinder());
     await tester.pumpAndSettle();
 
-    expect(find.byType(LiquidGlass), findsNothing);
-    expect(tester.getSize(thumbFinder()), const Size.square(24));
+    expect(value, isTrue);
+    expect(rowTaps, 0);
   });
 
-  testWidgets('on glass a row that flips the switch carries the lens too', (
+  testWidgets('on glass a drag past the middle flips it', (tester) async {
+    await pump(tester, glass: true);
+
+    await tester.drag(find.byType(GlassSwitch), const Offset(60, 0));
+    await tester.pumpAndSettle();
+
+    expect(value, isTrue);
+  });
+
+  testWidgets('on glass a row that flips the switch moves its knob too', (
     tester,
   ) async {
     await pump(tester, glass: true, rowFlips: true);
@@ -156,20 +130,11 @@ void main() {
     await tester.tapAt(
       tester.getTopLeft(find.byType(InkWell).first) + const Offset(24, 24),
     );
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 150));
+    await tester.pumpAndSettle();
 
     expect(rowTaps, 1);
     expect(value, isTrue);
-    expect(
-      find.descendant(of: switchFinder(), matching: find.byType(LiquidGlass)),
-      findsOneWidget,
-    );
-
-    await tester.pumpAndSettle();
-
-    expect(find.byType(LiquidGlass), findsNothing);
-    expect(tester.getSize(thumbFinder()), const Size.square(24));
+    expect(tester.widget<GlassSwitch>(find.byType(GlassSwitch)).value, isTrue);
   });
 
   testWidgets('dragging the thumb across flips the switch', (tester) async {

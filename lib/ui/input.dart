@@ -2,6 +2,7 @@ import 'package:skyward/ui/context.dart';
 import 'package:skyward/ui/dialog.dart';
 import 'package:skyward/ui/icons/icons.dart';
 import 'package:skyward/ui/l10n.dart';
+import 'package:skyward/ui/liquid_glass/liquid_glass.dart';
 import 'package:skyward/ui/shape.dart';
 import 'package:skyward/ui/surface.dart';
 import 'package:flutter/services.dart';
@@ -21,6 +22,14 @@ class CommonCheckBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (LiquidGlassScope.of(context) && value != null) {
+      return GlassCheckbox(
+        value: value!,
+        onChanged: onChanged,
+        circle: isCircle,
+        color: context.colorScheme.primary,
+      );
+    }
     return Checkbox(
       materialTapTargetSize: MaterialTapTargetSize.padded,
       visualDensity: VisualDensity.standard,

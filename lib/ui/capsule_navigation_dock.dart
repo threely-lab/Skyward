@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:skyward/ui/context.dart';
 import 'package:skyward/ui/haptic.dart';
 import 'package:skyward/ui/icons/icons.dart';
-import 'package:skyward/ui/liquid_glass.dart';
+import 'package:skyward/ui/liquid_glass/liquid_glass.dart';
 import 'package:skyward/ui/navigation_dock.dart'
     show NavigationDockDestination, dockGlassShadows, dockShadows;
 import 'package:skyward/ui/shape.dart';

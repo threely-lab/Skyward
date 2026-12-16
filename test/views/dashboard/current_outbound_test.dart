@@ -667,10 +667,16 @@ void main() {
       container.read(runTimeProvider.notifier).value = 1;
       await pumpCard(tester, glass: true);
       await tester.pumpAndSettle();
-      final glass = tester.widget<LiquidGlass>(
-        find.descendant(of: startButton(), matching: find.byType(LiquidGlass)),
+      expect(
+        find.ancestor(
+          of: find.descendant(
+            of: startButton(),
+            matching: find.byType(LiquidGlass),
+          ),
+          matching: find.byType(ClipPath),
+        ),
+        findsWidgets,
       );
-      expect(glass.clipper, isNotNull);
 
       final press = find.descendant(
         of: startButton(),

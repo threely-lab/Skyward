@@ -219,7 +219,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
     expect(_dialogOpacity(tester), inExclusiveRange(0, 1));
-    expect(LiquidGlassHost.debugLastCapture!.panes, hasLength(1));
+    expect(LiquidGlassPane.debugLastGlobalRect, isNotNull);
 
     await tester.pumpAndSettle();
     final surface = find
@@ -229,8 +229,8 @@ void main() {
         )
         .first;
     expect(
-      LiquidGlassHost.debugLastCapture!.panes.single.pane,
-      rectMoreOrLessEquals(tester.getRect(surface)),
+      LiquidGlassPane.debugLastGlobalRect!.size,
+      tester.getRect(surface).size,
     );
   });
 
