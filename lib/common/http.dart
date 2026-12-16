@@ -1,7 +1,6 @@
 import 'dart:io';
 
 import 'package:skyward/common/common.dart';
-import 'package:skyward/common/core_capabilities.dart';
 import 'package:skyward/enum/enum.dart';
 import 'package:skyward/models/models.dart';
 import 'package:skyward/providers/config.dart';
