@@ -261,6 +261,19 @@ enum _ProviderOption {
   skipCertVerify,
   ipVersion;
 
+  bool get isSupported => switch (this) {
+    url ||
+    interval ||
+    timeout ||
+    lazy ||
+    expectedStatus => supportsProxyProviderHealthCheck(),
+    additionalPrefix ||
+    additionalSuffix ||
+    udp ||
+    skipCertVerify ||
+    ipVersion => supportsProxyProviderOverride(),
+  };
+
   String label(AppLocalizations l) => switch (this) {
     url => l.testUrl,
     interval => l.testInterval,
@@ -341,7 +354,7 @@ class _ProxyProviderOptionsViewState
     final options = ref.read(proxyProviderOptionsProvider);
     _shown = {
       for (final option in _ProviderOption.values)
-        if (option.isSetIn(options)) option,
+        if (option.isSupported && option.isSetIn(options)) option,
     };
     NestedFormSheet.bindSave(context, _handleSave);
   }
@@ -594,7 +607,7 @@ class _ProxyProviderOptionsViewState
     final options = ref.watch(proxyProviderOptionsProvider);
     final remaining = [
       for (final option in _ProviderOption.values)
-        if (!_shown.contains(option)) option,
+        if (option.isSupported && !_shown.contains(option)) option,
     ];
     void handleAdd() => _handleAddOption(remaining);
     return CommonScaffold(

@@ -45,6 +45,8 @@ jobs:
           dart format --output=none --set-exit-if-changed \
             lib/common/core_capabilities.dart lib/common/task.dart \
             lib/common/http.dart \
+            lib/features/editor/clash_completion.dart \
+            test/features/editor_completion_test.dart \
             lib/models/clash_config.dart \
             lib/providers/state/custom.dart lib/providers/state/system.dart \
             lib/views/config/dns.dart lib/views/config/general.dart \
@@ -52,10 +54,12 @@ jobs:
             lib/views/config/settings_index.dart \
             lib/views/config/override.dart \
             lib/views/profiles/custom/custom.dart \
+            lib/views/profiles/custom/providers.dart \
             test/common/core_capabilities_test.dart \
             test/common/http_test.dart \
             test/common/rust_profile_capabilities_test.dart \
             test/views/rust_config_capabilities_test.dart \
+            test/views/custom_providers_view_test.dart \
             test/providers/custom_state_test.dart \
             test/providers/state_derived_test.dart
       - name: Analyze full repository
@@ -66,16 +70,20 @@ jobs:
           flutter analyze --no-fatal-infos \
             lib/common/core_capabilities.dart lib/common/task.dart \
             lib/common/http.dart \
+            lib/features/editor/clash_completion.dart \
+            test/features/editor_completion_test.dart \
             lib/models/clash_config.dart \
             lib/providers/state/custom.dart lib/providers/state/system.dart \
             lib/views/config/dns.dart lib/views/config/general.dart \
             lib/views/config/network.dart lib/views/config/ntp.dart \
             lib/views/config/settings_index.dart \
             lib/views/config/override.dart lib/views/profiles/custom/custom.dart \
+            lib/views/profiles/custom/providers.dart \
             test/common/core_capabilities_test.dart \
             test/common/http_test.dart \
             test/common/rust_profile_capabilities_test.dart \
             test/views/rust_config_capabilities_test.dart \
+            test/views/custom_providers_view_test.dart \
             test/providers/custom_state_test.dart \
             test/providers/state_derived_test.dart
       - name: Verify default core behavior
@@ -90,13 +98,20 @@ jobs:
             test/views/dns_view_test.dart test/views/tun_view_test.dart \
             test/views/ntp_view_test.dart test/providers/custom_state_test.dart \
             test/views/general_config_test.dart \
+            test/views/custom_providers_view_test.dart \
             test/l10n test/lint/dynamic_message_key_test.dart --reporter expanded
+          flutter test test/features/editor_completion_test.dart \
+            --plain-name='provider completion follows core support' --reporter expanded
       - name: Verify Rust core behavior
         run: |
           flutter test --dart-define=APP_CHANNEL=rust \
             test/common/core_capabilities_test.dart test/common/http_test.dart \
             test/common/rust_profile_capabilities_test.dart \
+            test/views/custom_providers_view_test.dart \
             test/views/rust_config_capabilities_test.dart --reporter expanded
+          flutter test --dart-define=APP_CHANNEL=rust \
+            test/features/editor_completion_test.dart \
+            --plain-name='provider completion follows core support' --reporter expanded
           flutter test --dart-define=APP_CHANNEL=rust \
             test/providers/state_derived_test.dart \
             --plain-name='local authentication withholds the VPN system proxy' \

@@ -91,6 +91,13 @@ void main() {
       );
     });
 
+    test('reports provider probes and overrides only for the default core', () {
+      expect(supportsProxyProviderHealthCheck(rustCore: true), isFalse);
+      expect(supportsProxyProviderHealthCheck(rustCore: false), isTrue);
+      expect(supportsProxyProviderOverride(rustCore: true), isFalse);
+      expect(supportsProxyProviderOverride(rustCore: false), isTrue);
+    });
+
     test('accepts only numeric plain DNS upstreams for Rust', () {
       for (final server in [
         '1.1.1.1',

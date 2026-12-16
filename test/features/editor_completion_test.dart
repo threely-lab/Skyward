@@ -1,4 +1,5 @@
 import 'package:code_forge/code_forge.dart';
+import 'package:skyward/common/core_capabilities.dart';
 import 'package:skyward/enum/enum.dart';
 import 'package:skyward/features/editor/editor.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -53,6 +54,26 @@ rule-providers:
 
 void main() {
   group('Clash YAML', () {
+    test(
+      'provider completion follows core support for probes and overrides',
+      () {
+        const prefix = 'proxy-providers:\n  sub:\n    type: file\n    ';
+        expect(
+          _labels(_complete('${prefix}health|')),
+          isRustCore()
+              ? isNot(contains('health-check'))
+              : contains('health-check'),
+        );
+        expect(
+          _labels(_complete('${prefix}over|')),
+          isRustCore() ? isNot(contains('override')) : contains('override'),
+        );
+        expect(_labels(_complete('${prefix}fil|')), contains('filter'));
+        expect(_labels(_complete('${prefix}pay|')), contains('payload'));
+        expect(_labels(_complete('${prefix}int|')), contains('interval'));
+      },
+    );
+
     test('completes top-level keys and inserts the separator', () {
       final completion = _complete('mode: rule\nmix|');
       expect(_labels(completion).first, 'mixed-port');

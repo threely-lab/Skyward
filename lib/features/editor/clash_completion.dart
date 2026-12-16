@@ -99,10 +99,21 @@ class ClashCompletionSource {
       prefix: typed,
       suggestions: rankSuggestions(typed, [
         for (final MapEntry(:key, :value) in fields.entries)
-          if (!scope.siblings.containsKey(key))
+          if (!scope.siblings.containsKey(key) && _supportsKey(scope.path, key))
             _keySuggestion(key, value, rest.trim().isEmpty, extraIndent),
       ]),
     );
+  }
+
+  bool _supportsKey(List<YamlStep> path, String key) {
+    if (path case [YamlKeyStep(key: 'proxy-providers'), YamlKeyStep()]) {
+      return switch (key) {
+        'health-check' => supportsProxyProviderHealthCheck(),
+        'override' => supportsProxyProviderOverride(),
+        _ => true,
+      };
+    }
+    return true;
   }
 
   YamlSchema? _resolve(List<YamlStep> path) {

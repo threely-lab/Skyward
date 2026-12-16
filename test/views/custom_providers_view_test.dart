@@ -126,6 +126,69 @@ void main() {
   ProfileOverrides overrides() =>
       container.read(profilesProvider).getProfile(_profileId)!.overrides;
 
+  testWidgets(
+    'Rust hides saved provider options while preserving filters and data',
+    (tester) async {
+      const options = ProxyProviderOptions(
+        filter: 'HK',
+        excludeFilter: 'expired',
+        healthCheck: ProviderHealthCheck(
+          url: 'https://probe.example',
+          interval: 600,
+          timeout: 3000,
+          lazy: false,
+          expectedStatus: '204',
+        ),
+        proxyOverride: ProviderOverride(
+          additionalPrefix: 'test-',
+          additionalSuffix: '-test',
+          udp: false,
+          skipCertVerify: true,
+          ipVersion: IpVersion.ipv4,
+        ),
+      );
+      await pumpView(
+        tester,
+        groups: const [
+          ProxyGroup(id: 1, name: 'g', type: GroupType.Selector, use: ['sub']),
+        ],
+        overrides: const ProfileOverrides(proxyProviders: {'sub': options}),
+      );
+      final l = currentAppLocalizations;
+      await tester.tap(find.byTooltip(l.edit));
+      await tester.pumpAndSettle();
+
+      expect(find.text('HK'), findsOneWidget);
+      expect(find.text('expired'), findsOneWidget);
+      expect(find.text(l.addFilters), findsOneWidget);
+      expect(find.text(l.addSettingEntry), findsNothing);
+      expect(find.byType(TextFormField), findsNothing);
+      expect(find.byType(CommonSwitch), findsNothing);
+      for (final title in [
+        l.testUrl,
+        l.testInterval,
+        l.timeout,
+        l.testWhenUsed,
+        l.expectedStatus,
+        l.additionalPrefix,
+        l.additionalSuffix,
+        'UDP',
+        l.skipCertVerify,
+        l.ipVersion,
+      ]) {
+        expect(
+          find.widgetWithText(FormRow, title),
+          findsNothing,
+          reason: title,
+        );
+      }
+      await tester.tap(find.widgetWithText(TextButton, l.save));
+      await tester.pumpAndSettle();
+      expect(overrides().proxyProviders['sub'], options);
+    },
+    skip: !isRustCore(),
+  );
+
   testWidgets('lists the providers its groups and rules name', (tester) async {
     await pumpView(
       tester,
@@ -203,7 +266,7 @@ void main() {
         healthCheck: ProviderHealthCheck(interval: 600),
       ),
     );
-  });
+  }, skip: isRustCore());
 
   testWidgets('an override starts at the value it is added to set', (
     tester,
@@ -237,7 +300,7 @@ void main() {
         proxyOverride: ProviderOverride(udp: true, ipVersion: IpVersion.dual),
       ),
     );
-  });
+  }, skip: isRustCore());
 
   testWidgets('text options left empty stay after reopening', (tester) async {
     await pumpView(
@@ -282,7 +345,7 @@ void main() {
         reason: title,
       );
     }
-  });
+  }, skip: isRustCore());
 
   testWidgets('options emptied after holding a value are dropped', (
     tester,
@@ -323,7 +386,7 @@ void main() {
         healthCheck: ProviderHealthCheck(expectedStatus: ''),
       ),
     );
-  });
+  }, skip: isRustCore());
 
   testWidgets('filters are picked from the presets as member rows', (
     tester,
@@ -393,7 +456,10 @@ void main() {
 
     await tester.tap(find.text('sub'));
     await tester.pumpAndSettle();
-    expect(find.text(l.addSettingEntry), findsOneWidget);
+    expect(
+      find.text(l.addSettingEntry),
+      isRustCore() ? findsNothing : findsOneWidget,
+    );
   });
 
   testWidgets('a rule set is listed without opening its options', (

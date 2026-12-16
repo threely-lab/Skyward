@@ -69,6 +69,12 @@ bool supportsHosts({bool? rustCore}) => !isRustCore(rustCore: rustCore);
 bool supportsCoreGlobalUserAgent({bool? rustCore}) =>
     !isRustCore(rustCore: rustCore);
 
+bool supportsProxyProviderHealthCheck({bool? rustCore}) =>
+    !isRustCore(rustCore: rustCore);
+
+bool supportsProxyProviderOverride({bool? rustCore}) =>
+    !isRustCore(rustCore: rustCore);
+
 const defaultRustNameservers = ['223.5.5.5', '8.8.8.8'];
 
 final _dnsSocketAddress = RegExp(r'^(?:\[([^\]]+)\]|([^:]+)):([0-9]+)$');

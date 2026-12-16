@@ -9,6 +9,7 @@ Future<YamlMap> _config({
   ProfileOverrides overrides = const ProfileOverrides(),
   PatchClashConfig patch = const PatchClashConfig(),
   List<String> authentication = const [],
+  Map<String, dynamic> injectedProxyProviders = const {},
 }) async {
   final result = await makeRealProfileTask(
     MakeRealProfileState(
@@ -24,6 +25,7 @@ Future<YamlMap> _config({
       rules: const [],
       addedRules: const [],
       defaultUA: 'Skyward-Test',
+      injectedProxyProviders: injectedProxyProviders,
     ),
   );
   return loadYaml(result.yaml) as YamlMap;
@@ -54,6 +56,73 @@ void main() {
       expect(config['global-ua'], 'app-agent');
     }
   });
+
+  test(
+    'provider options follow core support for imported and injected data',
+    () async {
+      const healthCheck = {
+        'enable': true,
+        'url': 'https://probe.example',
+        'interval': 300,
+      };
+      const proxyOverride = {'additional-prefix': 'test-', 'udp': false};
+      Map<String, dynamic> provider(String type) => {
+        'type': type,
+        'url': 'https://subscription.example',
+        'path': '/cache/sub',
+        'interval': 3600,
+        'filter': 'HK',
+        'exclude-filter': 'expired',
+        'exclude-type': 'http',
+        'payload': [
+          {'name': 'HK', 'type': 'direct'},
+        ],
+        'health-check': {...healthCheck},
+        'override': {...proxyOverride},
+      };
+      final config = await _config(
+        raw: {
+          'proxy-providers': {
+            'remote': provider('http'),
+            'local': provider('file'),
+            'inline': provider('inline'),
+          },
+          'rule-providers': {
+            'rules': {
+              'type': 'inline',
+              'interval': 600,
+              'payload': ['example.org'],
+            },
+          },
+        },
+        injectedProxyProviders: {'injected': provider('file')},
+      );
+      final providers = config['proxy-providers'] as YamlMap;
+      expect(
+        providers.keys,
+        unorderedEquals(['remote', 'local', 'inline', 'injected']),
+      );
+      for (final value in providers.values) {
+        final item = value as YamlMap;
+        expect(item['filter'], 'HK');
+        expect(item['exclude-filter'], 'expired');
+        expect(item['exclude-type'], 'http');
+        expect(item['interval'], 3600);
+        expect(item['payload'], [
+          {'name': 'HK', 'type': 'direct'},
+        ]);
+        if (isRustCore()) {
+          expect(item.containsKey('health-check'), isFalse);
+          expect(item.containsKey('override'), isFalse);
+        } else {
+          expect(item['health-check'], healthCheck);
+          expect(item['override'], proxyOverride);
+        }
+      }
+      expect(providers['injected']['path'], '/cache/sub');
+      expect(config['rule-providers']['rules']['interval'], 600);
+    },
+  );
 
   group('Rust generated profiles', () {
     test(

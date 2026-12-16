@@ -335,6 +335,14 @@ Future<RealProfile> _makeRealProfileTask(MakeRealProfileState data) async {
   confineProviders('rule-providers', rulesProviderDirectoryName);
   injectUnconfinedProviders('proxy-providers', data.injectedProxyProviders);
   injectUnconfinedProviders('rule-providers', data.injectedRuleProviders);
+  final proxyProviders = rawConfig['proxy-providers'];
+  if (proxyProviders is Map) {
+    for (final provider in proxyProviders.values) {
+      if (provider is! Map) continue;
+      if (!supportsProxyProviderHealthCheck()) provider.remove('health-check');
+      if (!supportsProxyProviderOverride()) provider.remove('override');
+    }
+  }
   rawConfig['profile']['store-selected'] = false;
   rawConfig['geox-url'] = realPatchConfig.geoXUrl.raw;
   if (supportsCoreGlobalUserAgent()) {
