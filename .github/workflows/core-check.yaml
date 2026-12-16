@@ -81,6 +81,7 @@ jobs:
       - name: Verify default core behavior
         run: |
           flutter test test/common/core_capabilities_test.dart \
+            test/common/rust_profile_capabilities_test.dart \
             test/common/http_test.dart \
             test/providers/state_derived_test.dart \
             test/common/task_dns_override_test.dart \

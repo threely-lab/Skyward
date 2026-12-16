@@ -250,12 +250,16 @@ Future<RealProfile> _makeRealProfileTask(MakeRealProfileState data) async {
     rawConfig['geodata-loader'] = realPatchConfig.geodataLoader.name;
     rawConfig['geo-auto-update'] = realPatchConfig.geoAutoUpdate;
     rawConfig['geo-update-interval'] = realPatchConfig.geoUpdateInterval;
+  }
+  if (supportsHosts()) {
     if (rawConfig['hosts'] == null) {
       rawConfig['hosts'] = {};
     }
     for (final host in realPatchConfig.hosts.entries) {
       rawConfig['hosts'][host.key] = host.value.splitByMultipleSeparators;
     }
+  } else {
+    rawConfig.remove('hosts');
   }
   rawConfig['mixed-port'] = realPatchConfig.mixedPort;
   rawConfig['port'] = realPatchConfig.port;
@@ -333,7 +337,11 @@ Future<RealProfile> _makeRealProfileTask(MakeRealProfileState data) async {
   injectUnconfinedProviders('rule-providers', data.injectedRuleProviders);
   rawConfig['profile']['store-selected'] = false;
   rawConfig['geox-url'] = realPatchConfig.geoXUrl.raw;
-  rawConfig['global-ua'] = realPatchConfig.globalUa ?? defaultUA;
+  if (supportsCoreGlobalUserAgent()) {
+    rawConfig['global-ua'] = realPatchConfig.globalUa ?? defaultUA;
+  } else {
+    rawConfig.remove('global-ua');
+  }
   var rawDns = rawConfig['dns'] is Map
       ? Map<String, dynamic>.from(rawConfig['dns'] as Map)
       : <String, dynamic>{};

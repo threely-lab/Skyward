@@ -7,6 +7,7 @@ import 'package:yaml/yaml.dart';
 Future<YamlMap> _config({
   Map<String, dynamic> raw = const {},
   ProfileOverrides overrides = const ProfileOverrides(),
+  PatchClashConfig patch = const PatchClashConfig(),
   List<String> authentication = const [],
 }) async {
   final result = await makeRealProfileTask(
@@ -14,7 +15,7 @@ Future<YamlMap> _config({
       profilesPath: '/profiles',
       profileId: 1,
       rawConfig: raw,
-      realPatchConfig: const PatchClashConfig(),
+      realPatchConfig: patch,
       overrides: overrides,
       appendSystemDns: true,
       authentication: authentication,
@@ -29,6 +30,31 @@ Future<YamlMap> _config({
 }
 
 void main() {
+  test('generates hosts and core UA only for the default core', () async {
+    final config = await _config(
+      patch: const PatchClashConfig(
+        globalUa: 'app-agent',
+        hosts: {'app.example': '192.0.2.2'},
+      ),
+      raw: {
+        'hosts': {
+          'profile.example': ['192.0.2.1'],
+        },
+        'global-ua': 'profile-agent',
+      },
+    );
+    if (isRustCore()) {
+      expect(config.containsKey('hosts'), isFalse);
+      expect(config.containsKey('global-ua'), isFalse);
+    } else {
+      expect(config['hosts'], {
+        'profile.example': ['192.0.2.1'],
+        'app.example': ['192.0.2.2'],
+      });
+      expect(config['global-ua'], 'app-agent');
+    }
+  });
+
   group('Rust generated profiles', () {
     test(
       'uses effective plain DNS defaults without mihomo-only baseline',
@@ -37,6 +63,7 @@ void main() {
         expect(config['dns'], {'nameserver': defaultRustNameservers});
         expect(config.containsKey('ntp'), isFalse);
         expect(config.containsKey('sniffer'), isFalse);
+        expect(config.containsKey('global-ua'), isFalse);
       },
     );
 

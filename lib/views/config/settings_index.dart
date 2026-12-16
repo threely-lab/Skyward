@@ -175,7 +175,7 @@ final _generalEntries = <SettingsEntry>[
     page: (l) => l.general,
     view: _generalView,
   ),
-  if (!isRustCore())
+  if (supportsHosts())
     SettingsEntry(
       title: (l) => 'Hosts',
       page: (l) => l.general,

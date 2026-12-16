@@ -9,6 +9,7 @@ import 'package:skyward/views/config/general.dart';
 import 'package:skyward/views/config/network.dart';
 import 'package:skyward/views/config/ntp.dart';
 import 'package:skyward/views/config/override.dart';
+import 'package:skyward/views/config/settings_index.dart';
 import 'package:skyward/views/config/tun.dart';
 import 'package:skyward/widgets/widgets.dart';
 import 'package:material_ui/material_ui.dart';
@@ -96,6 +97,13 @@ void main() {
       expect(find.text(currentAppLocalizations.authentication), findsNothing);
       expect(find.text(currentAppLocalizations.account), findsNothing);
       expect(find.text(currentAppLocalizations.password), findsNothing);
+      expect(find.byType(UaItem), findsOneWidget);
+      expect(find.text('Hosts'), findsNothing);
+      final titles = settingsEntries.map(
+        (entry) => entry.title(currentAppLocalizations),
+      );
+      expect(titles, contains(currentAppLocalizations.userAgent));
+      expect(titles, isNot(contains('Hosts')));
     });
 
     test(

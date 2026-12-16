@@ -422,7 +422,7 @@ class GeneralView extends ConsumerWidget {
           select: (state) => state.ipv6,
           update: (state, value) => state.copyWith(ipv6: value),
         ),
-        const HostsItem(),
+        if (supportsHosts()) const HostsItem(),
         ConfigToggleItem(
           title: (l) => l.appendSystemDns,
           selector: networkSettingProvider.select(

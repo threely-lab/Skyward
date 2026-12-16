@@ -73,6 +73,10 @@ void main() {
       expect(supportsNtp(rustCore: false), isTrue);
       expect(supportsSniffer(rustCore: true), isFalse);
       expect(supportsSniffer(rustCore: false), isTrue);
+      expect(supportsHosts(rustCore: true), isFalse);
+      expect(supportsHosts(rustCore: false), isTrue);
+      expect(supportsCoreGlobalUserAgent(rustCore: true), isFalse);
+      expect(supportsCoreGlobalUserAgent(rustCore: false), isTrue);
       expect(
         DnsOverrideKey.values.every(
           (key) => supportsDnsOverride(key, rustCore: false),
