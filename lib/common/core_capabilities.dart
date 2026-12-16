@@ -52,12 +52,10 @@ bool supportsRuleTarget(String target, {bool? rustCore}) =>
     !isRustCore(rustCore: rustCore) || _rustRuleTargets.contains(target);
 
 bool supportsDnsOverride(DnsOverrideKey key, {bool? rustCore}) =>
-    !isRustCore(rustCore: rustCore) ||
-    key == DnsOverrideKey.nameserver;
+    !isRustCore(rustCore: rustCore) || key == DnsOverrideKey.nameserver;
 
 bool supportsTunOverride(TunOverrideKey key, {bool? rustCore}) =>
-    !isRustCore(rustCore: rustCore) ||
-    key == TunOverrideKey.mtu;
+    !isRustCore(rustCore: rustCore) || key == TunOverrideKey.mtu;
 
 bool supportsNtp({bool? rustCore}) => !isRustCore(rustCore: rustCore);
 

@@ -2127,6 +2127,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "runTime": MessageLookupByLibrary.simpleMessage("运行时长"),
     "running": MessageLookupByLibrary.simpleMessage("运行中"),
     "runtimeConfig": MessageLookupByLibrary.simpleMessage("运行时配置"),
+    "rustDnsServerHint": MessageLookupByLibrary.simpleMessage(
+      "请输入 IP 地址，可附端口，例如 1.1.1.1、1.1.1.1:53 或 [2606:4700:4700::1111]:53。Rust DNS 暂不支持域名、DoH、DoT 或 DoQ。",
+    ),
+    "rustDnsSettingsDesc": MessageLookupByLibrary.simpleMessage(
+      "Rust DNS 仅支持普通 DNS 上游。TUN DNS 固定使用 Fake-IP 和 198.18.0.0/16 地址池，暂不支持修改 DNS 模式或地址范围。",
+    ),
     "safeMode": MessageLookupByLibrary.simpleMessage("安全模式"),
     "safeModeAppTitle": m152,
     "saturation": MessageLookupByLibrary.simpleMessage("饱和度"),

@@ -28,39 +28,53 @@ Future<YamlMap> _config({
 
 void main() {
   group('Rust generated profiles', () {
-    test('uses effective plain DNS defaults without mihomo-only baseline', () async {
-      final config = await _config();
-      expect(config['dns'], {'nameserver': defaultRustNameservers});
-      expect(config.containsKey('ntp'), isFalse);
-      expect(config.containsKey('sniffer'), isFalse);
-    });
+    test(
+      'uses effective plain DNS defaults without mihomo-only baseline',
+      () async {
+        final config = await _config();
+        expect(config['dns'], {'nameserver': defaultRustNameservers});
+        expect(config.containsKey('ntp'), isFalse);
+        expect(config.containsKey('sniffer'), isFalse);
+      },
+    );
 
-    test('keeps a profile nameserver even when its DNS enable is false', () async {
-      final config = await _config(
-        raw: {
-          'dns': {
-            'enable': false,
-            'nameserver': ['9.9.9.9'],
+    test(
+      'keeps a profile nameserver even when its DNS enable is false',
+      () async {
+        final config = await _config(
+          raw: {
+            'dns': {
+              'enable': false,
+              'nameserver': ['9.9.9.9'],
+            },
           },
-        },
-      );
-      expect(config['dns']['nameserver'], ['9.9.9.9']);
-    });
+        );
+        expect(config['dns']['nameserver'], ['9.9.9.9']);
+      },
+    );
 
-    test('filters saved unsupported DNS keys and encrypted upstreams', () async {
-      final config = await _config(
-        overrides: ProfileOverrides(
-          dns: const Dns(
-            nameserver: ['https://dns.google/dns-query', '1.1.1.1:5353'],
+    test(
+      'filters saved unsupported DNS keys and encrypted upstreams',
+      () async {
+        final config = await _config(
+          overrides: ProfileOverrides(
+            dns: const Dns(
+              nameserver: ['https://dns.google/dns-query', '1.1.1.1:5353'],
+            ),
+            dnsOverrideKeys: DnsOverrideKey.values.toSet(),
           ),
-          dnsOverrideKeys: DnsOverrideKey.values.toSet(),
-        ),
-      );
-      expect(config['dns'], {'nameserver': ['1.1.1.1:5353']});
-    });
+        );
+        expect(config['dns'], {
+          'nameserver': ['1.1.1.1:5353'],
+        });
+      },
+    );
 
     test('an unusable saved override keeps the profile nameserver', () async {
-      for (final servers in [<String>[], ['https://dns.google/dns-query']]) {
+      for (final servers in [
+        <String>[],
+        ['https://dns.google/dns-query'],
+      ]) {
         final config = await _config(
           raw: {
             'dns': {
@@ -109,7 +123,10 @@ void main() {
           ntp: Ntp(server: 'other.example.org'),
           ntpOverrideKeys: {NtpOverrideKey.server},
           tun: ProfileTun(gso: true, congestionController: 'bbr'),
-          tunOverrideKeys: {TunOverrideKey.gso, TunOverrideKey.congestionController},
+          tunOverrideKeys: {
+            TunOverrideKey.gso,
+            TunOverrideKey.congestionController,
+          },
         ),
       );
       expect(config['ntp'], ntp);

@@ -81,7 +81,11 @@ void main() {
         '[2606:4700:4700::1111]:53',
         '[::1]:65535',
       ]) {
-        expect(supportsDnsServer(server, rustCore: true), isTrue, reason: server);
+        expect(
+          supportsDnsServer(server, rustCore: true),
+          isTrue,
+          reason: server,
+        );
       }
       for (final server in [
         '',
@@ -102,8 +106,16 @@ void main() {
         '1.1.1.1:53/path',
         ' 1.1.1.1',
       ]) {
-        expect(supportsDnsServer(server, rustCore: true), isFalse, reason: server);
-        expect(supportsDnsServer(server, rustCore: false), isTrue, reason: server);
+        expect(
+          supportsDnsServer(server, rustCore: true),
+          isFalse,
+          reason: server,
+        );
+        expect(
+          supportsDnsServer(server, rustCore: false),
+          isTrue,
+          reason: server,
+        );
       }
     });
 

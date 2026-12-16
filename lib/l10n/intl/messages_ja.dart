@@ -2328,6 +2328,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "runTime": MessageLookupByLibrary.simpleMessage("稼働時間"),
     "running": MessageLookupByLibrary.simpleMessage("実行中"),
     "runtimeConfig": MessageLookupByLibrary.simpleMessage("ランタイム設定"),
+    "rustDnsServerHint": MessageLookupByLibrary.simpleMessage(
+      "IP アドレスを入力してください。ポートも指定できます（例：1.1.1.1、1.1.1.1:53、[2606:4700:4700::1111]:53）。Rust DNS はホスト名、DoH、DoT、DoQ に対応していません。",
+    ),
+    "rustDnsSettingsDesc": MessageLookupByLibrary.simpleMessage(
+      "Rust DNS は通常の DNS 上流のみ対応しています。TUN DNS は固定範囲 198.18.0.0/16 の Fake-IP を常に使用し、DNS モードや範囲は変更できません。",
+    ),
     "safeMode": MessageLookupByLibrary.simpleMessage("セーフモード"),
     "safeModeAppTitle": m152,
     "saturation": MessageLookupByLibrary.simpleMessage("彩度"),

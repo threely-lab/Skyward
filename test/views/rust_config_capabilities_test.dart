@@ -24,54 +24,78 @@ void main() {
       await AppLocalizations.load(const Locale('en'));
     });
 
-    testWidgets('saved ignored DNS entries stay hidden and IP input is validated', (
-      tester,
-    ) async {
-      final container = ProviderContainer();
-      addTearDown(container.dispose);
-      globalState.container = container;
-      container.read(patchClashConfigProvider.notifier).update(
-        (state) => state.copyWith(
-          dns: const Dns(nameserver: ['1.1.1.1']),
-          dnsOverrideKeys: DnsOverrideKey.values.toSet(),
-        ),
-      );
-      await tester.pumpWidget(
-        UncontrolledProviderScope(
-          container: container,
-          child: const TestApp(child: DnsView()),
-        ),
-      );
-      await tester.pumpAndSettle();
+    testWidgets(
+      'saved ignored DNS entries stay hidden and IP input is validated',
+      (tester) async {
+        final container = ProviderContainer();
+        addTearDown(container.dispose);
+        globalState.container = container;
+        container
+            .read(patchClashConfigProvider.notifier)
+            .update(
+              (state) => state.copyWith(
+                dns: const Dns(nameserver: ['1.1.1.1']),
+                dnsOverrideKeys: DnsOverrideKey.values.toSet(),
+              ),
+            );
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: const TestApp(child: DnsView()),
+          ),
+        );
+        await tester.pumpAndSettle();
 
-      expect(find.byType(OverrideEntry<DnsOverrideKey, Dns>), findsOneWidget);
-      expect(find.byType(CommonSwitch), findsNothing);
-      expect(find.text(currentAppLocalizations.rustDnsSettingsDesc), findsOneWidget);
-      final entry = tester.widget<ConfigListEditItem>(
-        find.byType(ConfigListEditItem),
-      );
-      expect(entry.itemValidator!('1.1.1.1:5353', currentAppLocalizations), isNull);
-      expect(
-        entry.itemValidator!('https://dns.google/dns-query', currentAppLocalizations),
-        currentAppLocalizations.rustDnsServerHint,
-      );
-    });
+        expect(find.byType(OverrideEntry<DnsOverrideKey, Dns>), findsOneWidget);
+        expect(find.byType(CommonSwitch), findsNothing);
+        expect(
+          find.text(currentAppLocalizations.rustDnsSettingsDesc),
+          findsOneWidget,
+        );
+        final entry = tester.widget<ConfigListEditItem>(
+          find.byType(ConfigListEditItem),
+        );
+        expect(
+          entry.itemValidator!('1.1.1.1:5353', currentAppLocalizations),
+          isNull,
+        );
+        expect(
+          entry.itemValidator!(
+            'https://dns.google/dns-query',
+            currentAppLocalizations,
+          ),
+          currentAppLocalizations.rustDnsServerHint,
+        );
+      },
+    );
 
-    test('quick edit rejects encrypted DNS and omits saved unsupported keys', () {
-      final spec = DnsView.custom(1).spec as OverrideQuickEdit<DnsOverrideKey, Dns>;
-      const dns = Dns(nameserver: ['1.1.1.1']);
-      expect(spec.overrideYaml(dns, {DnsOverrideKey.nameserver, DnsOverrideKey.enable}),
-        isNot(contains('enable')));
-      expect(
-        () => spec.validateOverride(
-          spec.applyOverrideYaml(dns, 'nameserver: [https://dns.google/dns-query]'),
-        ),
-        throwsA(isA<MessageException>()),
-      );
-      final next = spec.applyOverrideYaml(dns, 'nameserver: ["[::1]:5353"]');
-      spec.validateOverride(next);
-      expect(next.model.nameserver, ['[::1]:5353']);
-    });
+    test(
+      'quick edit rejects encrypted DNS and omits saved unsupported keys',
+      () {
+        final spec =
+            DnsView.custom(1).spec as OverrideQuickEdit<DnsOverrideKey, Dns>;
+        const dns = Dns(nameserver: ['1.1.1.1']);
+        expect(
+          spec.overrideYaml(dns, {
+            DnsOverrideKey.nameserver,
+            DnsOverrideKey.enable,
+          }),
+          isNot(contains('enable')),
+        );
+        expect(
+          () => spec.validateOverride(
+            spec.applyOverrideYaml(
+              dns,
+              'nameserver: [https://dns.google/dns-query]',
+            ),
+          ),
+          throwsA(isA<MessageException>()),
+        );
+        final next = spec.applyOverrideYaml(dns, 'nameserver: ["[::1]:5353"]');
+        spec.validateOverride(next);
+        expect(next.model.nameserver, ['[::1]:5353']);
+      },
+    );
 
     test('TUN and NTP editors cannot offer unused tuning controls', () {
       expect(TunView(1).spec.values, [TunOverrideKey.mtu]);

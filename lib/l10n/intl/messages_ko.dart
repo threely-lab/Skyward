@@ -2308,6 +2308,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "runTime": MessageLookupByLibrary.simpleMessage("실행 시간"),
     "running": MessageLookupByLibrary.simpleMessage("실행 중"),
     "runtimeConfig": MessageLookupByLibrary.simpleMessage("런타임 구성"),
+    "rustDnsServerHint": MessageLookupByLibrary.simpleMessage(
+      "IP 주소를 입력하세요. 포트도 지정할 수 있습니다(예: 1.1.1.1, 1.1.1.1:53, [2606:4700:4700::1111]:53). Rust DNS는 호스트 이름, DoH, DoT, DoQ를 지원하지 않습니다.",
+    ),
+    "rustDnsSettingsDesc": MessageLookupByLibrary.simpleMessage(
+      "Rust DNS는 일반 DNS 업스트림만 지원합니다. TUN DNS는 고정 범위 198.18.0.0/16의 Fake-IP를 항상 사용하며 DNS 모드와 범위는 변경할 수 없습니다.",
+    ),
     "safeMode": MessageLookupByLibrary.simpleMessage("안전 모드"),
     "safeModeAppTitle": m152,
     "saturation": MessageLookupByLibrary.simpleMessage("채도"),

@@ -6361,6 +6361,26 @@ class AppLocalizations {
     );
   }
 
+  /// `Use an IP address, optionally with a port, such as 1.1.1.1, 1.1.1.1:53 or [2606:4700:4700::1111]:53. Rust DNS does not support hostnames, DoH, DoT or DoQ.`
+  String get rustDnsServerHint {
+    return Intl.message(
+      'Use an IP address, optionally with a port, such as 1.1.1.1, 1.1.1.1:53 or [2606:4700:4700::1111]:53. Rust DNS does not support hostnames, DoH, DoT or DoQ.',
+      name: 'rustDnsServerHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Rust DNS uses plain DNS upstreams only. TUN DNS always uses Fake-IP with the fixed range 198.18.0.0/16; DNS mode and range cannot be changed.`
+  String get rustDnsSettingsDesc {
+    return Intl.message(
+      'Rust DNS uses plain DNS upstreams only. TUN DNS always uses Fake-IP with the fixed range 198.18.0.0/16; DNS mode and range cannot be changed.',
+      name: 'rustDnsSettingsDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `{proxyName} is an invalid proxy`
   String invalidProxy(Object proxyName) {
     return Intl.message(

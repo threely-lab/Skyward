@@ -2827,6 +2827,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "runtimeConfig": MessageLookupByLibrary.simpleMessage(
       "Конфигурация выполнения",
     ),
+    "rustDnsServerHint": MessageLookupByLibrary.simpleMessage(
+      "Укажите IP-адрес с необязательным портом, например 1.1.1.1, 1.1.1.1:53 или [2606:4700:4700::1111]:53. DNS Rust не поддерживает имена хостов, DoH, DoT и DoQ.",
+    ),
+    "rustDnsSettingsDesc": MessageLookupByLibrary.simpleMessage(
+      "DNS Rust использует только обычные DNS-серверы. DNS TUN всегда использует Fake-IP с фиксированным диапазоном 198.18.0.0/16; режим DNS и диапазон изменить нельзя.",
+    ),
     "safeMode": MessageLookupByLibrary.simpleMessage("Безопасный режим"),
     "safeModeAppTitle": m152,
     "saturation": MessageLookupByLibrary.simpleMessage("Насыщенность"),

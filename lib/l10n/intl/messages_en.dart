@@ -2708,6 +2708,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "runTime": MessageLookupByLibrary.simpleMessage("Run time"),
     "running": MessageLookupByLibrary.simpleMessage("Running"),
     "runtimeConfig": MessageLookupByLibrary.simpleMessage("Runtime config"),
+    "rustDnsServerHint": MessageLookupByLibrary.simpleMessage(
+      "Use an IP address, optionally with a port, such as 1.1.1.1, 1.1.1.1:53 or [2606:4700:4700::1111]:53. Rust DNS does not support hostnames, DoH, DoT or DoQ.",
+    ),
+    "rustDnsSettingsDesc": MessageLookupByLibrary.simpleMessage(
+      "Rust DNS uses plain DNS upstreams only. TUN DNS always uses Fake-IP with the fixed range 198.18.0.0/16; DNS mode and range cannot be changed.",
+    ),
     "safeMode": MessageLookupByLibrary.simpleMessage("Safe mode"),
     "safeModeAppTitle": m152,
     "saturation": MessageLookupByLibrary.simpleMessage("Saturation"),
