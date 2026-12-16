@@ -19,9 +19,10 @@ async function main() {
       const page = await browser.newPage({ viewport: { width, height: 900 } });
       const errors = [], modeRequests = [];
       let core = false, tun = true;
+      let localIp = '192.168.1.10', exitIp = '203.0.113.8', failProbe = false;
       let selected = names[0], mode = 'rule', failedEndpoint = '', rejectMode = false;
       let active = 0, maximumActive = 0, delayStarted = 0, delayFinished = 0, delayWait = 30;
-      let holdSelection, selectionRequested, heldRefresh;
+      let holdSelection, selectionRequested, heldRefresh, holdProbe, probeRequested;
       page.on('pageerror', error => errors.push(error.message));
       await page.route('http://skyward.test/**', async route => {
         const request = route.request();
@@ -30,8 +31,11 @@ async function main() {
         const respond = (body, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
         if (url.pathname === '/favicon.ico') return route.fulfill({ status: 204 });
         if (endpoint === '/icon.png' || endpoint === '/coast.svg') return route.fulfill({ path: path.join(root, 'fnos/app/www', endpoint) });
-        if (endpoint === '/api/check' && url.searchParams.get('mode') === 'proxy') return respond({ ip: '203.0.113.8' });
-        if (endpoint === '/api/check' && url.searchParams.get('mode') === 'direct') return respond({ ip: '198.51.100.7' });
+        if (endpoint === '/api/check' && url.searchParams.get('mode') === 'proxy') {
+          if (probeRequested) probeRequested();
+          if (holdProbe) await holdProbe;
+          return failProbe ? respond({ error: '出口检测失败' }, 502) : respond({ ip: exitIp, country: '新加坡', lat: 1.35, lon: 103.82 });
+        }
         if (endpoint === '/index.html') return route.fulfill({ contentType: 'text/html', body: html });
         if (endpoint === failedEndpoint) return respond({ message: '模拟接口不可用' }, 502);
         if (heldRefresh && endpoint.startsWith('/mihomo/') && request.method() === 'GET') {
@@ -43,7 +47,7 @@ async function main() {
             PROXY: { name: 'PROXY', type: 'Selector', now: hold.selected, all: names }
           } });
         }
-        if (endpoint === '/api/status') return respond({ core, tun, info:{upload:10,download:20,total:100}, script: {enabled:false, source:''}, subscription: 'https://example.com/subscription?' + 'token=preview'.repeat(30) });
+        if (endpoint === '/api/status') return respond({ core, tun, localIp, info:{upload:10,download:20,total:100}, script: {enabled:false, source:''}, subscription: 'https://example.com/subscription?' + 'token=preview'.repeat(30) });
         if (endpoint === '/api/tun') {
           tun = request.postDataJSON().enable;
           return route.fulfill({ status: 204 });
@@ -123,12 +127,33 @@ async function main() {
       await page.locator('#tunSwitch[aria-checked="true"]').waitFor();
       await page.locator('#probe').click();
       await page.waitForFunction(() => document.getElementById('exitIp').textContent === '203.0.113.8');
-      assert.equal(await page.locator('#source').textContent(), '198.51.100.7');
+      assert.equal(await page.locator('#localIp').textContent(), '192.168.1.10');
+      assert.equal(await page.locator('#proxyExitIp').textContent(), '203.0.113.8');
       assert.equal(await page.locator('#via').textContent(), names[0]);
       assert.equal(await page.locator('#routeSummary').textContent(), '代理 1 · 直连 1');
       assert.equal(await page.locator('[data-mode="rule"]').getAttribute('aria-pressed'), 'true');
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'Page overflows at ' + width);
+      if (await page.locator('#noticeClose').isVisible()) await page.locator('#noticeClose').click();
       await page.screenshot({ path: path.join(root, 'test-results', `fnos-${width}.png`), fullPage: true });
+      await page.locator('.map').screenshot({ path: path.join(root, 'test-results', `fnos-route-${width}.png`) });
+      assert.equal(await page.locator('#points circle').count(), 1);
+      failProbe = true;
+      await page.locator('#probe').click();
+      await page.waitForFunction(() => document.getElementById('proxyExitIp').textContent === '检测失败');
+      assert.equal(await page.locator('#exitIp').textContent(), '检测失败');
+      assert.equal(await page.locator('#localIp').textContent(), localIp);
+      assert.equal(await page.locator('#points circle').count(), 0);
+      failProbe = false;
+      localIp = 'fd12:3456:789a:bcde:1234:5678:9abc:def0';
+      exitIp = '2001:db8:1234:5678:9abc:def0:1234:5678';
+      await page.locator('#refresh').click();
+      await page.waitForFunction(ip => document.getElementById('localIp').textContent === ip, localIp);
+      await page.locator('#probe').click();
+      await page.waitForFunction(ip => document.getElementById('proxyExitIp').textContent === ip, exitIp);
+      for (const selector of ['#localIp', '#proxyExitIp']) {
+        assert.equal(await page.locator(selector).evaluate(el => el.scrollWidth <= el.clientWidth && getComputedStyle(el).whiteSpace === 'normal'), true, `IP is clipped at ${width}px`);
+      }
+      await page.screenshot({ path: path.join(root, 'test-results', `fnos-ipv6-${width}.png`), fullPage: true });
       const visit = async name => {
         await page.locator(`nav a[href="#${name}"]`).click();
         await page.locator(`[data-page="${name}"]`).waitFor();
@@ -253,6 +278,26 @@ async function main() {
       assert.equal(await page.locator('#configSave').isDisabled(), true);
       assert.equal(await page.locator('#configEdit').isEnabled(), true);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'Expanded maintenance overflows at ' + width);
+      await page.locator('#settings form button').click();
+      await visit('home');
+      let releaseProbe;
+      holdProbe = new Promise(resolve => { releaseProbe = resolve; });
+      const probeSeen = new Promise(resolve => { probeRequested = resolve; });
+      const probeResponse = page.waitForResponse(response => response.url().includes('/api/check?mode=proxy'));
+      await page.locator('#probe').click();
+      await probeSeen;
+      assert.equal(await page.locator('#proxyExitIp').textContent(), '检测中…');
+      assert.equal(await page.locator('#localIp').textContent(), localIp);
+      await page.locator('#power').click();
+      await page.locator('#power[aria-checked="false"]').waitFor();
+      await page.waitForFunction(() => document.getElementById('proxyExitIp').textContent === '—');
+      releaseProbe();
+      await probeResponse;
+      await page.waitForFunction(() => document.getElementById('probe').dataset.busy === 'false');
+      assert.equal(await page.locator('#exitIp').textContent(), '—');
+      assert.equal(await page.locator('#localIp').textContent(), localIp);
+      assert.equal(await page.locator('#via').textContent(), '—');
+      assert.equal(await page.locator('#points circle').count(), 0);
       assert.deepEqual(errors, []);
       await page.close();
       console.log(`Dashboard interactions passed at ${width}px`);

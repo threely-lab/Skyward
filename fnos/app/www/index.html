@@ -37,6 +37,8 @@
   .world svg { color: var(--accent); }
   .map .facts { font-size: 13px; }
   .map .facts span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .map .ip-facts span { white-space: normal; overflow-wrap: anywhere; font-size: 17px; font-weight: 550; }
+  .map .route-path { border-top: 1px solid var(--line); padding-top: 12px; }
   #uptime { margin-left: auto; color: var(--muted); font-size: 13px; }
   #routeSummary { font-size: 13px; font-weight: 400; color: var(--muted); }
   #exitIp { font-size: clamp(19px,2vw,28px); }
@@ -208,6 +210,7 @@
     .notice { bottom: calc(86px + env(safe-area-inset-bottom)); }
   }
   @media (max-width: 560px) {
+    .map .ip-facts { flex-direction: column; gap: 12px; }
     .wrap { padding: 16px 14px 100px; }
     header { gap: 6px; margin-bottom: 16px; }
     h1 { font-size: 20px; }
@@ -293,10 +296,11 @@
     <article class="card wide map">
       <h2><svg class="icon" viewBox="0 0 24 24"><use href="#globe"/></svg>路由<span id="routeSummary"></span><a class="jump" href="#connections" aria-label="查看连接">›</a></h2>
       <div class="world" aria-hidden="true"><img src="/app/skyward/coast.svg" alt="">
-        <svg viewBox="0 0 400 160" fill="currentColor"><path id="arc" stroke="currentColor" stroke-width="1.6" fill="none"/><g id="points"></g></svg>
+        <svg viewBox="0 0 400 160" fill="currentColor"><g id="points"></g></svg>
       </div>
       <div class="hint" id="mapLabel"></div>
-      <div class="facts"><div><small>系统出口</small><span id="source">—</span><small id="sourceIp"></small></div><div><small>连接经由</small><span id="via">—</span><small id="matchedRule"></small></div><div><small>连接目标</small><span id="target">—</span><small id="targetRegion"></small></div></div>
+      <div class="facts ip-facts"><div><small>本机 IP</small><span id="localIp">—</span><small>NAS 局域网地址</small></div><div><small>当前出口 IP</small><span id="proxyExitIp">—</span><small id="proxyExitRegion"></small></div></div>
+      <div class="facts route-path"><div><small>活跃连接经由</small><span id="via">—</span><small id="matchedRule"></small></div><div><small>活跃连接目标</small><span id="target">—</span><small id="targetRegion"></small></div></div>
       <a class="hint" href="#connections" id="routeInfo">查看连接详情 ›</a>
     </article>
     <a class="card" href="#profile"><h2><svg class="icon" viewBox="0 0 24 24"><use href="#doc"/></svg>配置</h2>
@@ -615,6 +619,7 @@ function refresh() {
     if (started !== revision) return;
     const [, p, c, ru, v, cfg] = results;
     coreOn = st.value?.core ?? null;
+    $('localIp').textContent = st.value?.localIp || '暂不可用';
     $('power').textContent = coreOn ? '关闭代理' : '开启代理';
     $('power').setAttribute('aria-checked', String(!!coreOn));
     if (off) {
@@ -942,25 +947,17 @@ function showUptime() {
 }
 setInterval(showUptime, 1000);
 
-function drawExits(system, proxy) {
+function drawExit(proxy) {
   $('points').replaceChildren();
-  $('arc').removeAttribute('d');
   $('mapLabel').textContent = '';
-  const coords = [];
-  for (const item of [system, proxy]) {
-    if (!Number.isFinite(item?.lon) || !Number.isFinite(item?.lat)) continue;
-    const x = (180 + item.lon) * 400 / 360, y = (80 - item.lat) * 160 / 136;
+  if (Number.isFinite(proxy?.lon) && Number.isFinite(proxy?.lat)) {
+    const x = (180 + proxy.lon) * 400 / 360, y = (80 - proxy.lat) * 160 / 136;
     const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
     dot.setAttribute('cx', x);
     dot.setAttribute('cy', y);
     dot.setAttribute('r', '4');
     $('points').append(dot);
-    coords.push([x,y]);
-  }
-  if (coords.length === 2) {
-    const [[x,y],[u,v]] = coords;
-    $('arc').setAttribute('d', `M${x} ${y} Q${(x+u)/2} ${Math.max(0,Math.min(y,v)-Math.abs(u-x)*.28)} ${u} ${v}`);
-    $('mapLabel').textContent = system.ip === proxy.ip ? '系统与本机代理检测到相同出口' : '出口对比 · 系统请求与本机代理请求';
+    $('mapLabel').textContent = '当前出口 IP 的大致位置';
   }
 }
 
@@ -977,23 +974,24 @@ function updateExit(started) {
 async function probeExits() {
   const id = ++probeId;
   $('exitIp').textContent = coreOn ? '检测中…' : '—';
-  $('exitOrg').textContent = $('sourceIp').textContent = '';
-  $('source').textContent = '—';
+  $('exitOrg').textContent = $('proxyExitRegion').textContent = '';
+  $('proxyExitIp').textContent = coreOn ? '检测中…' : '—';
   $('exitLabel').textContent = coreOn ? '正在查询公网出口' : '开启代理后检测公网出口';
-  drawExits();
+  drawExit();
   $('probe').dataset.busy = String(!!coreOn);
   syncControls();
   if (!coreOn) return;
-  const [proxy, system] = await Promise.allSettled(['proxy', 'direct'].map(path =>
-    request(BASE + '/api/check?mode=' + path).then(JSON.parse)));
+  let ip;
+  try {
+    ip = JSON.parse(await request(BASE + '/api/check?mode=proxy'));
+  } catch {}
   if (id !== probeId) return;
-  const ip = proxy.value, local = system.value;
   $('exitIp').textContent = ip?.ip || '检测失败';
   $('exitOrg').textContent = [ip?.country, ip?.region, ip?.org].filter(Boolean).join(' · ');
-  $('exitLabel').textContent = ip?.ip ? '本机代理请求 · ' + new Date().toLocaleTimeString('zh-CN') : '点击右侧重试';
-  $('source').textContent = local?.region || local?.country || local?.ip || '—';
-  $('sourceIp').textContent = local?.region || local?.country ? local.ip : '';
-  drawExits(local, ip);
+  $('proxyExitIp').textContent = ip?.ip || '检测失败';
+  $('proxyExitRegion').textContent = ip?.ip ? [ip.region, ip.country].filter(Boolean).join(' · ') || '按当前模式检测' : '请重试出口检测';
+  $('exitLabel').textContent = ip?.ip ? '按当前模式检测 · ' + new Date().toLocaleTimeString('zh-CN') : '点击右侧重试';
+  drawExit(ip);
   $('probe').dataset.busy = 'false';
   syncControls();
 }

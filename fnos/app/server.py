@@ -286,6 +286,35 @@ def check_ip(use_proxy):
         return {'ip': str(ipaddress.ip_address(json.load(response).get('ip')))}
 
 
+def local_ip():
+    for version in ('-4', '-6'):
+        try:
+            routes = json.loads(subprocess.run(
+                ['ip', '-j', version, 'route', 'show', 'table', 'main', 'default'],
+                capture_output=True, text=True, timeout=2, check=True,
+            ).stdout)
+            for route in sorted(routes, key=lambda item: item.get('metric', 0)):
+                device = route.get('dev', '')
+                if not device or device.lower() in ('lo', 'skyward') or (Path('/sys/class/net') / device / 'tun_flags').exists():
+                    continue
+                address = route.get('prefsrc')
+                if not address:
+                    interfaces = json.loads(subprocess.run(
+                        ['ip', '-j', version, 'address', 'show', 'dev', device],
+                        capture_output=True, text=True, timeout=2, check=True,
+                    ).stdout)
+                    address = next((item['local'] for interface in interfaces
+                                    for item in interface.get('addr_info', [])
+                                    if item.get('scope') == 'global'), None)
+                if address:
+                    parsed = ipaddress.ip_address(address)
+                    if not (parsed.is_loopback or parsed.is_link_local or parsed.is_unspecified or parsed.is_multicast):
+                        return str(parsed)
+        except (OSError, ValueError, subprocess.SubprocessError):
+            pass
+    return None
+
+
 class Handler(SimpleHTTPRequestHandler):
     def address_string(self):
         # UnixStreamServer 的 client_address 是空字符串，默认的 [0] 会越界。
@@ -352,7 +381,7 @@ class Handler(SimpleHTTPRequestHandler):
         path = split.path
         if path == PREFIX + "/api/status":
             raw = current_subscription()
-            state = {"core": process_alive("core.pid"), "subscription": raw, "tun": tun_enabled(PKGVAR)}
+            state = {"core": process_alive("core.pid"), "subscription": raw, "tun": tun_enabled(PKGVAR), "localIp": local_ip()}
             if state['core']:
                 try:
                     state['started'] = int((Path(PKGVAR) / 'core.pid').stat().st_mtime)
