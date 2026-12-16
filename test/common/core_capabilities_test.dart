@@ -46,10 +46,12 @@ void main() {
       expect(supportsInboundAuthentication(rustCore: true), isFalse);
       expect(supportsInboundAuthentication(rustCore: false), isTrue);
       expect(
-        const PatchClashConfig().toUpdateParams(
-          authentication: ['user:pass'],
-          skipCertVerify: false,
-        ).authentication,
+        const PatchClashConfig()
+            .toUpdateParams(
+              authentication: ['user:pass'],
+              skipCertVerify: false,
+            )
+            .authentication,
         isRustCore() ? isEmpty : equals(['user:pass']),
       );
     });

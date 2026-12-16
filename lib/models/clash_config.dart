@@ -2220,7 +2220,9 @@ extension PatchClashConfigExt on PatchClashConfig {
   }) {
     return UpdateParams(
       tun: tun,
-      authentication: supportsInboundAuthentication() ? authentication : const [],
+      authentication: supportsInboundAuthentication()
+          ? authentication
+          : const [],
       allowLan: allowLan,
       findProcessMode: findProcessMode,
       mode: mode,
