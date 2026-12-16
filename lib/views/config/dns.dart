@@ -187,7 +187,9 @@ class _DnsOverrideSpec extends OverrideSpec<DnsOverrideKey, Dns> {
   NullStatusIllustration get illustration => NullStatusIllustration.dns;
 
   @override
-  Dns get defaults => defaultDns;
+  Dns get defaults => isRustCore()
+      ? defaultDns.copyWith(nameserver: defaultRustNameservers)
+      : defaultDns;
 
   @override
   String sectionOf(DnsOverrideKey key, AppLocalizations l) => key.section(l);

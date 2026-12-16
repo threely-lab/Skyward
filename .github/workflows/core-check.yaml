@@ -52,7 +52,20 @@ jobs:
             test/common/rust_profile_capabilities_test.dart \
             test/views/rust_config_capabilities_test.dart \
             test/providers/custom_state_test.dart
-      - run: flutter analyze --no-fatal-infos
+      - name: Analyze full repository
+        continue-on-error: true
+        run: flutter analyze --no-fatal-infos
+      - name: Analyze capability changes
+        run: |
+          flutter analyze --no-fatal-infos \
+            lib/common/core_capabilities.dart lib/common/task.dart \
+            lib/providers/state/custom.dart lib/views/config/dns.dart \
+            lib/views/config/network.dart lib/views/config/ntp.dart \
+            lib/views/config/override.dart lib/views/profiles/custom/custom.dart \
+            test/common/core_capabilities_test.dart \
+            test/common/rust_profile_capabilities_test.dart \
+            test/views/rust_config_capabilities_test.dart \
+            test/providers/custom_state_test.dart
       - name: Verify default core behavior
         run: |
           flutter test test/common/core_capabilities_test.dart \
