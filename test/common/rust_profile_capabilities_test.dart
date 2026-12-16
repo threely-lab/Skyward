@@ -37,7 +37,7 @@ void main() {
         hosts: {'app.example': '192.0.2.2'},
       ),
       raw: {
-        'hosts': {
+        'hosts': <String, dynamic>{
           'profile.example': ['192.0.2.1'],
         },
         'global-ua': 'profile-agent',
@@ -49,7 +49,7 @@ void main() {
     } else {
       expect(config['hosts'], {
         'profile.example': ['192.0.2.1'],
-        'app.example': ['192.0.2.2'],
+        'app.example': '192.0.2.2',
       });
       expect(config['global-ua'], 'app-agent');
     }
