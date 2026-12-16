@@ -75,7 +75,10 @@ void main() {
         final spec =
             DnsView.custom(1).spec as OverrideQuickEdit<DnsOverrideKey, Dns>;
         const dns = Dns(nameserver: ['1.1.1.1']);
-        expect(DnsView.custom(1).spec.defaults.nameserver, defaultRustNameservers);
+        expect(
+          DnsView.custom(1).spec.defaults.nameserver,
+          defaultRustNameservers,
+        );
         expect(
           spec.overrideYaml(dns, {
             DnsOverrideKey.nameserver,
