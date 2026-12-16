@@ -56,6 +56,13 @@
   #shortcuts button, #shortcuts small { overflow: hidden; text-overflow: ellipsis; }
   #probe { border-radius: 50%; width: 56px; height: 56px; padding: 0; box-shadow: 0 3px 12px #20204024; color: var(--accent); }
   #probe svg { width: 26px; height: 26px; }
+  #probe .wave { transform-origin: center; animation: exit-wave 1.6s ease-in-out infinite alternate; animation-play-state: paused; }
+  #probe[data-running="true"] .wave { animation-play-state: running; }
+  #probe[data-busy="true"] .wave { animation-duration: .4s; }
+  #probe .wave:nth-child(2) { animation-delay: -.5s; }
+  #probe .wave:nth-child(3) { animation-delay: -1s; }
+  @keyframes exit-wave { from { transform: scaleY(.35); } to { transform: scaleY(1); } }
+  @media (prefers-reduced-motion: reduce) { #probe .wave { animation: none; } }
   .endpoint { min-width: 0; flex: 1; }
   .well { margin-top: 10px; display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
   .sub-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
@@ -238,7 +245,7 @@
     .wrap { padding: 16px 14px 100px; }
     header { gap: 6px; margin-bottom: 16px; }
     h1 { font-size: 20px; }
-    .badge, #refresh { padding: 5px 7px; font-size: 12px; }
+    .badge, #power { padding: 5px 7px; font-size: 12px; }
     .connection { gap: 6px; }
     .connection button.small { padding: 4px; }
     #updatedAt { flex-basis: 100%; order: 1; }
@@ -285,11 +292,11 @@
 <main class="wrap">
   <header>
     <h1 id="title">仪表盘</h1>
-    <small id="appVersion" class="muted">v1.1.12</small>
+    <small id="appVersion" class="muted">v1.1.13</small>
     <span class="spacer"></span>
     <span id="status" class="badge">检查中…</span>
     <span id="updatedAt" class="muted numeric" aria-live="polite">每 8 秒自动刷新</span>
-    <button id="refresh">刷新</button>
+    <button id="power" class="primary" role="switch" aria-label="代理服务" aria-checked="false" data-mutation disabled>开启代理</button>
   </header>
 
   <div id="error" class="error" role="alert"></div>
@@ -299,7 +306,7 @@
       <div class="row">
         <div class="endpoint"><div class="value" id="exitIp">—</div>
           <div id="exitOrg"></div><div class="hint" id="exitLabel">等待内核状态</div></div>
-        <button id="probe" aria-label="检测代理出口 IP" title="检测代理出口 IP"><svg class="icon" viewBox="0 0 24 24"><use href="#activity"/></svg></button>
+        <button id="probe" aria-label="检测代理出口 IP" title="检测代理出口 IP" data-running="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path class="wave" d="M5 9v6"/><path class="wave" d="M12 4v16"/><path class="wave" d="M19 7v10"/></svg></button>
       </div>
       <div class="hint">mihomo <span id="version"></span></div>
     </article>
@@ -308,7 +315,7 @@
     <article class="card"><h2>↓ 下载</h2><div class="value" id="downloadRate">—</div><div class="hint" id="downloadTotal">累计 —</div>
       <svg class="spark" viewBox="0 0 150 30" preserveAspectRatio="none" aria-hidden="true"><polyline id="downloadLine"/></svg></article>
     <article class="card wide">
-      <h2><svg class="icon" viewBox="0 0 24 24"><use href="#links"/></svg>网络控制<button id="power" class="primary" role="switch" aria-label="代理服务" aria-checked="false" data-mutation disabled>开启代理</button></h2>
+      <h2><svg class="icon" viewBox="0 0 24 24"><use href="#links"/></svg>网络控制</h2>
       <div class="hint" id="tunHint">应用启动时代理默认关闭。</div>
       <div class="modes" id="modes">
         <button data-mode="rule" data-mutation aria-pressed="false">规则</button>
@@ -355,10 +362,13 @@
       <summary>扩展 · <span id="policyState"></span></summary>
       <h3>扩展模式</h3>
       <label class="well">模式<select id="extendMode" data-mutation><option value="standard">标准 · 使用订阅配置</option><option value="script">脚本 · 改写整个配置</option></select></label>
-      <label class="well">扩展脚本<input id="policyName" maxlength="80" placeholder="skyward" aria-label="扩展脚本名称"></label>
-      <label class="well">选择脚本<select id="policySelect" aria-label="选择扩展脚本"></select></label>
-      <button id="policyNew" type="button">新建脚本</button>
+      <label class="well">扩展脚本<input id="policyName" maxlength="80" placeholder="skyward" aria-label="扩展脚本名称" data-mutation></label>
+      <label class="well">选择脚本<select id="policySelect" aria-label="选择扩展脚本" data-mutation></select></label>
+      <button id="policyNew" type="button" data-mutation>新建脚本</button>
       <button id="configureScript" type="button">前往配置脚本</button>
+      <label class="well">脚本来源链接<input id="policyUrl" type="url" maxlength="4096" placeholder="https://example.com/script.js" autocomplete="off" spellcheck="false" data-mutation></label>
+      <div class="row toolbar"><button id="policyImport" type="button" data-mutation>从链接导入</button><button id="policySync" type="button" data-mutation>同步脚本</button><label>从文件导入<input id="policyFile" type="file" accept=".js,.txt,text/javascript,text/plain" data-mutation></label></div>
+      <div class="hint" id="policyUpdated">链接用于下载 JavaScript 脚本，与订阅链接分开。导入或同步后，点击保存脚本并应用。</div>
       <div class="hint">仅用于当前订阅。保存时会重新下载订阅，启用后每次更新都会执行 main(config) 并切换到规则模式。</div>
       <textarea id="policySource" aria-label="JavaScript 分流脚本" spellcheck="false" autocapitalize="off" placeholder="function main(config) { return config; }" data-mutation></textarea>
       <div class="row toolbar">
@@ -427,7 +437,7 @@
     <div id="appearance" hidden>
       <label class="well">外观<select id="theme"><option value="system">跟随系统</option><option value="light">浅色</option><option value="dark">深色</option></select></label>
       <label class="well">自动刷新<select id="interval"><option value="8">8 秒</option><option value="15">15 秒</option><option value="25">25 秒</option><option value="0">关闭</option></select></label>
-      <p class="hint">仅在页面可见时刷新。关闭后可点击顶部刷新按钮获取最新数据。</p>
+      <p class="hint">仅在页面可见时自动刷新，返回前台时立即更新。关闭定时刷新后，返回前台仍会更新。</p>
     </div>
     <div id="network" hidden>
       <div class="network-section">
@@ -672,8 +682,7 @@ function renderSubscription(next, info = {}) {
 function refresh() {
   if (refreshing || mutating) return refreshing;
   const started = revision;
-  $('refresh').disabled = true;
-  $('refresh').textContent = '刷新中…';
+  $('updatedAt').setAttribute('aria-busy', 'true');
   refreshing = (async () => {
     const [st] = await Promise.allSettled([request(BASE + '/api/status').then(JSON.parse)]);
     if (started !== revision) return;
@@ -703,6 +712,7 @@ function refresh() {
         $('policyName').value = script.name || 'skyward';
         scriptLibrary = script.scripts || [{name: script.name || 'skyward', source: script.source}];
         renderScriptLibrary(script.name || 'skyward');
+        loadScriptSource(scriptLibrary.find(item => item.name === (script.name || 'skyward')) || script);
       }
       $('policyEditor').hidden = !script;
       $('policyState').textContent = script?.enabled ? '已启用' : '未启用';
@@ -753,8 +763,7 @@ function refresh() {
     $('error').textContent = '刷新失败：' + error.message;
   }).finally(() => {
     refreshing = null;
-    $('refresh').disabled = false;
-    $('refresh').textContent = '刷新';
+    $('updatedAt').removeAttribute('aria-busy');
   });
   return refreshing;
 }
@@ -1009,7 +1018,8 @@ $('modes').addEventListener('click', async e => {
   }, true);
 });
 
-$('refresh').addEventListener('click', refresh);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+window.addEventListener('pageshow', event => { if (event.persisted) refresh(); });
 let exitKey = '', probeId = 0, startedAt = 0;
 function showUptime() {
   const seconds = Math.max(0, Math.floor(Date.now()/1000) - startedAt);
@@ -1115,6 +1125,7 @@ function drawExit(proxy) {
 }
 
 function updateExit(started) {
+  $('probe').dataset.running = String(!!coreOn);
   startedAt = coreOn && started || 0;
   showUptime();
   const key = coreOn ? JSON.stringify([started,mode,tunOn,subscription,groups.filter(g => g.type === 'Selector').map(g => g.now)]) : 'off';
@@ -1182,18 +1193,65 @@ $('policyExample').addEventListener('click', () => {
 });
 
 let scriptLibrary = [];
+let scriptUpdated = 0;
+function loadScriptSource(script) {
+  $('policyUrl').value = script.url || '';
+  scriptUpdated = script.updated || 0;
+  $('policyUpdated').textContent = scriptUpdated ? '上次同步：' + new Date(scriptUpdated * 1000).toLocaleString('zh-CN') : '链接用于下载 JavaScript 脚本，与订阅链接分开。导入或同步后，点击保存脚本并应用。';
+}
 function renderScriptLibrary(selected) {
   $('policySelect').innerHTML = scriptLibrary.map(item => `<option value="${esc(item.name)}">${esc(item.name)}</option>`).join('');
   $('policySelect').value = selected;
 }
 $('policySelect').addEventListener('change', () => {
   const script = scriptLibrary.find(item => item.name === $('policySelect').value);
-  if (script) { $('policyName').value = script.name; $('policySource').value = script.source; }
+  if (script) { $('policyName').value = script.name; $('policySource').value = script.source; loadScriptSource(script); }
 });
 $('policyNew').addEventListener('click', () => {
   $('policyName').value = '';
   $('policySource').value = 'function main(config) {\n  return config;\n}';
+  $('policySelect').value = '';
+  loadScriptSource({});
   $('policyName').focus();
+});
+$('policyUrl').addEventListener('input', () => { scriptUpdated = 0; });
+for (const id of ['policyImport', 'policySync']) $(id).addEventListener('click', () => {
+  const url = $('policyUrl').value.trim();
+  if (!url) { notify('请填写脚本来源链接', 'error'); return; }
+  if ($('policySource').value.trim() && !confirm('下载内容将替换编辑器中的脚本，继续？')) return;
+  const generation = subscription;
+  runAction($(id), '下载中…', async () => {
+    const script = JSON.parse(await request(BASE + '/api/script/download', {
+      method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({url})
+    }));
+    if (generation !== subscription) throw new Error('订阅已切换，请重新导入');
+    if (id === 'policyImport') {
+      const base = script.name;
+      let name = base, suffix = 2;
+      while (scriptLibrary.some(item => item.name === name)) name = base.slice(0, 70) + ' ' + suffix++;
+      $('policyName').value = name;
+      $('policySelect').value = '';
+    }
+    $('policySource').value = script.source;
+    loadScriptSource(script);
+    return '脚本已下载，请保存并应用';
+  }, true);
+});
+$('policyFile').addEventListener('change', () => {
+  const file = $('policyFile').files[0];
+  if (!file) return;
+  runAction($('policyFile'), '导入中…', async () => {
+    if (file.size > 256 * 1024) throw new Error('脚本须为 256 KiB 以内的文本');
+    const source = await file.text();
+    if ($('policySource').value.trim() && !confirm('用文件内容替换编辑器中的脚本？')) return;
+    let name = file.name.replace(/\.[^.]+$/, '').slice(0, 70) || 'script', base = name, suffix = 2;
+    while (scriptLibrary.some(item => item.name === name)) name = base + ' ' + suffix++;
+    $('policyName').value = name;
+    $('policySelect').value = '';
+    $('policySource').value = source;
+    loadScriptSource({});
+    return '文件已导入，请保存并应用';
+  }, true).finally(() => { $('policyFile').value = ''; });
 });
 $('extendMode').addEventListener('change', () => { $('policyEnabled').checked = $('extendMode').value === 'script'; });
 $('policyEnabled').addEventListener('change', () => { $('extendMode').value = $('policyEnabled').checked ? 'script' : 'standard'; });
@@ -1207,8 +1265,10 @@ $('advancedScripts').addEventListener('click', () => {
 
 $('policySave').addEventListener('click', () => {
   const script = { enabled: $('policyEnabled').checked, name: $('policyName').value.trim() || 'skyward', source: $('policySource').value };
-  const scripts = scriptLibrary.filter(item => item.name !== script.name);
-  script.scripts = [...scripts, {name: script.name, source: script.source}];
+  const selected = $('policySelect').value;
+  if (scriptLibrary.some(item => item.name === script.name && item.name !== selected)) { notify('脚本名称已存在', 'error'); return; }
+  const scripts = scriptLibrary.filter(item => item.name !== selected);
+  script.scripts = [...scripts, {name: script.name, source: script.source, url: $('policyUrl').value.trim(), updated: scriptUpdated}];
   runAction($('policySave'), '保存中…', async () => {
     await request(BASE + '/api/subscription/script', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },

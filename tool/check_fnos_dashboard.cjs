@@ -31,6 +31,7 @@ async function main() {
       let selected = names[0], mode = 'rule', failedEndpoint = '', rejectMode = false;
       let active = 0, maximumActive = 0, delayStarted = 0, delayFinished = 0, delayWait = 30;
       let holdSelection, selectionRequested, heldRefresh, holdProbe, probeRequested;
+      let savedScript, failScript = false;
       page.on('pageerror', error => errors.push(error.message));
       await page.route('http://skyward.test/**', async route => {
         const request = route.request();
@@ -38,6 +39,10 @@ async function main() {
         const endpoint = decodeURIComponent(url.pathname.replace('/app/skyward', ''));
         const respond = (body, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
         if (url.pathname === '/favicon.ico') return route.fulfill({ status: 204 });
+        if (endpoint === '/api/script/download') return failScript ? respond({error: '脚本下载失败'}, 400) : respond({
+          name: 'remote', source: 'function main(config) { config.rules = ["MATCH,DIRECT"]; return config; }',
+          url: request.postDataJSON().url, updated: 1800000000
+        });
         if (endpoint === '/api/check' && url.searchParams.get('mode') === 'direct') return respond({ip: '198.51.100.2', country: '中国', lat: 31.23, lon: 121.47});
         if (endpoint === '/api/location') return respond(url.searchParams.get('ip') === '192.0.2.1' ?
           {ip: routeDestination, country: '美国', lat: 34.05, lon: -118.24} :
@@ -75,6 +80,7 @@ async function main() {
           return route.fulfill({ status: 204 });
         }
         if (endpoint === '/api/subscription/script') {
+          savedScript = request.postDataJSON().script;
           assert.equal(request.postDataJSON().script.enabled, true);
           assert.match(request.postDataJSON().script.source, /function main/);
           return route.fulfill({ status: 204 });
@@ -125,6 +131,9 @@ async function main() {
       assert.equal(await page.locator('nav [aria-current]').textContent(), '仪表盘');
       await page.waitForFunction(() => !document.getElementById('power').disabled);
       assert.equal(core, false);
+      assert.equal(await page.locator('header #power').count(), 1);
+      assert.equal(await page.locator('#refresh').count(), 0);
+      assert.equal(await page.locator('#probe').getAttribute('data-running'), 'false');
       await page.locator('#tunSwitch').click();
       await page.locator('#tunSwitch[aria-checked="false"]').waitFor();
       assert.equal(core, false);
@@ -136,7 +145,7 @@ async function main() {
       assert.equal(await page.locator('#error').textContent(), '');
       await page.locator('#power').click();
       await page.waitForFunction(() => document.querySelectorAll('.node').length === 8);
-      await page.waitForFunction(() => !document.getElementById('refresh').disabled);
+      await page.waitForFunction(() => !document.getElementById('updatedAt').hasAttribute('aria-busy'));
       assert.equal(await page.locator('#status').textContent(), '内核运行中');
       assert.equal(await page.locator('#downloadTotal').textContent(), '累计 17.9 MB');
       assert.equal(tun, false);
@@ -151,7 +160,7 @@ async function main() {
       assert.match(await page.locator('#mapLabel').textContent(), /本机.*中国.*代理.*香港.*目标.*美国/);
       const targetBefore = await page.locator('#points [data-role="目标"]').getAttribute('cx');
       routeDestination = '192.0.2.2';
-      await page.locator('#refresh').click();
+      await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
       await page.waitForFunction(() => document.getElementById('mapLabel').textContent.includes('目标 · 日本'));
       assert.notEqual(await page.locator('#points [data-role="目标"]').getAttribute('cx'), targetBefore);
       assert.equal(await page.locator('#via').textContent(), names[0]);
@@ -171,7 +180,7 @@ async function main() {
       failProbe = false;
       localIp = 'fd12:3456:789a:bcde:1234:5678:9abc:def0';
       exitIp = '2001:db8:1234:5678:9abc:def0:1234:5678';
-      await page.locator('#refresh').click();
+      await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
       await page.waitForFunction(ip => document.getElementById('localIp').textContent === ip, localIp);
       await page.locator('#probe').click();
       await page.waitForFunction(ip => document.getElementById('proxyExitIp').textContent === ip, exitIp);
@@ -197,14 +206,32 @@ async function main() {
       await page.locator('#policyName').fill('skyward');
       await page.locator('#policySave').click();
       await page.waitForFunction(() => document.getElementById('noticeText').textContent.includes('分流脚本已应用'));
-      await page.waitForFunction(() => !document.getElementById('refresh').disabled);
+      await page.waitForFunction(() => !document.getElementById('updatedAt').hasAttribute('aria-busy'));
       assert.match(await page.locator('#policySource').inputValue(), /DOMAIN-SUFFIX/);
       assert.equal(await page.locator('#policySelect').inputValue(), 'skyward');
+      page.on('dialog', dialog => dialog.accept());
+      await page.locator('#policyUrl').fill('https://example.com/remote.js');
+      await page.locator('#policyImport').click();
+      await page.waitForFunction(() => document.getElementById('policyName').value === 'remote');
+      await page.waitForFunction(() => !document.getElementById('policySave').disabled);
+      await page.locator('#policySave').click();
+      await page.waitForFunction(() => !document.getElementById('updatedAt').hasAttribute('aria-busy') && !document.getElementById('policySave').disabled);
+      assert.equal(savedScript.scripts.find(item => item.name === 'remote').url, 'https://example.com/remote.js');
+      await page.locator('#policySelect').selectOption('skyward');
+      assert.equal(await page.locator('#policyUrl').inputValue(), '');
+      await page.locator('#policySelect').selectOption('remote');
+      assert.equal(await page.locator('#policyUrl').inputValue(), 'https://example.com/remote.js');
+      failScript = true;
+      const previousSource = await page.locator('#policySource').inputValue();
+      await page.locator('#policySync').click();
+      await page.waitForFunction(() => document.getElementById('noticeText').textContent.includes('脚本下载失败'));
+      assert.equal(await page.locator('#policySource').inputValue(), previousSource);
+      failScript = false;
       await visit('connections');
       await page.locator('#connSearch').fill(routeDestination);
       await page.locator('#conns summary').click();
-      await page.locator('#refresh').click();
-      await page.waitForFunction(() => !document.getElementById('refresh').disabled);
+      await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+      await page.waitForFunction(() => !document.getElementById('updatedAt').hasAttribute('aria-busy'));
       assert.equal(await page.locator('#conns details[open]').count(), 1);
       await page.locator('#connSearch').fill('missing');
       assert.equal(await page.locator('.connection').count(), 0);
@@ -213,7 +240,7 @@ async function main() {
       await page.locator('#modes [data-mode="global"]').click();
       await page.waitForFunction(() => document.querySelector('[data-mode="global"]').getAttribute('aria-pressed') === 'true');
       assert.deepEqual(modeRequests[0], { method: 'PATCH', body: { mode: 'global' } });
-      await page.waitForFunction(() => !document.getElementById('refresh').disabled);
+      await page.waitForFunction(() => !document.getElementById('updatedAt').hasAttribute('aria-busy'));
       rejectMode = true;
       await page.locator('#modes [data-mode="direct"]').click();
       await page.waitForFunction(() => document.getElementById('noticeText').textContent.includes('模式切换被拒绝'));
@@ -225,7 +252,7 @@ async function main() {
       let releaseRefresh;
       const stale = { mode, selected, started: 0, release: new Promise(resolve => { releaseRefresh = resolve; }) };
       heldRefresh = stale;
-      await page.locator('#refresh').click();
+      await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
       const staleDeadline = Date.now() + 3000;
       while (stale.started < 5 && Date.now() < staleDeadline) await new Promise(resolve => setTimeout(resolve, 20));
       assert.equal(stale.started, 5);
@@ -233,7 +260,7 @@ async function main() {
       await page.waitForFunction(() => document.querySelector('[data-mode="direct"]').getAttribute('aria-pressed') === 'true');
       heldRefresh = null;
       releaseRefresh();
-      await page.waitForFunction(() => !document.getElementById('refresh').disabled);
+      await page.waitForFunction(() => !document.getElementById('updatedAt').hasAttribute('aria-busy'));
       assert.equal(await page.locator('[data-mode="direct"]').getAttribute('aria-pressed'), 'true', 'A stale refresh must not undo a mode change');
 
       await page.locator('#shortcuts button').first().click();
@@ -283,7 +310,7 @@ async function main() {
       });
 
       failedEndpoint = '/mihomo/rules';
-      await page.locator('#refresh').click();
+      await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
       await page.waitForFunction(() => document.getElementById('error').textContent.includes('部分数据未更新'));
       assert.equal(await page.locator('#status').textContent(), '内核运行中');
       assert.equal(await page.locator('.node').count(), 8);
@@ -331,6 +358,8 @@ async function main() {
       const probeResponse = page.waitForResponse(response => response.url().includes('/api/check?mode=proxy'));
       await page.locator('#probe').click();
       await probeSeen;
+      assert.equal(await page.locator('#probe').getAttribute('data-running'), 'true');
+      assert.equal(await page.locator('#probe').getAttribute('data-busy'), 'true');
       assert.equal(await page.locator('#proxyExitIp').textContent(), '检测中…');
       assert.equal(await page.locator('#localIp').textContent(), localIp);
       await page.locator('#power').click();
@@ -340,6 +369,7 @@ async function main() {
       await probeResponse;
       await page.waitForFunction(() => document.getElementById('probe').dataset.busy === 'false');
       assert.equal(await page.locator('#exitIp').textContent(), '—');
+      assert.equal(await page.locator('#probe').getAttribute('data-running'), 'false');
       assert.equal(await page.locator('#localIp').textContent(), localIp);
       assert.equal(await page.locator('#via').textContent(), '—');
       assert.equal(await page.locator('#points circle').count(), 0);

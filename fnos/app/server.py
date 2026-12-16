@@ -94,6 +94,31 @@ def read_script(raw):
         return {"enabled": False, "source": ""}
 
 
+def script_url(value):
+    if not isinstance(value, str) or len(value) > 4096:
+        raise ValueError('脚本链接无效')
+    parsed = urllib.parse.urlsplit(value)
+    if parsed.scheme not in ('http', 'https') or not parsed.hostname or parsed.username or parsed.password:
+        raise ValueError('请输入 http(s) 脚本链接')
+    return value
+
+
+def download_script(payload):
+    if not isinstance(payload, dict):
+        raise ValueError('请求格式无效')
+    url = script_url(payload.get('url'))
+    with urllib.request.urlopen(url, timeout=30) as response:
+        script_url(response.geturl())
+        data = response.read(256 * 1024 + 1)
+    if len(data) > 256 * 1024:
+        raise ValueError('脚本须为 256 KiB 以内的文本')
+    source = data.decode('utf-8-sig')
+    if not source.strip() or '\x00' in source or source.lstrip().startswith('<'):
+        raise ValueError('下载内容不是 JavaScript 文本')
+    name = Path(urllib.parse.unquote(urllib.parse.urlsplit(url).path)).stem[:80] or 'script'
+    return {'name': name, 'source': source, 'url': url, 'updated': int(time.time())}
+
+
 def apply_script(config, script):
     if not isinstance(script, dict) or type(script.get('enabled')) is not bool:
         raise ValueError('脚本设置无效')
@@ -106,6 +131,13 @@ def apply_script(config, script):
             isinstance(item, dict) and isinstance(item.get('name'), str) and 1 <= len(item['name']) <= 80 and
             isinstance(item.get('source'), str) and len(item['source'].encode()) <= 256 * 1024 for item in scripts):
             raise ValueError('脚本列表无效')
+        if len({item['name'] for item in scripts}) != len(scripts):
+            raise ValueError('脚本名称不能重复')
+        for item in scripts:
+            if item.get('url'):
+                script_url(item['url'])
+            if 'updated' in item and (type(item['updated']) is not int or item['updated'] < 0):
+                raise ValueError('脚本同步时间无效')
     if not isinstance(source, str) or len(source.encode()) > 256 * 1024:
         raise ValueError('脚本须为 256 KiB 以内的文本')
     if not script['enabled']:
@@ -517,6 +549,15 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_POST(self):
         path = urllib.parse.urlsplit(self.path).path
+        if path == PREFIX + '/api/script/download':
+            if not self.is_admin():
+                return self.send_json(403, b'{}')
+            try:
+                script = download_script(json.loads(self.body_bytes()))
+                self.dashboard = True
+                return self.send_json(200, json.dumps(script).encode())
+            except (OSError, ValueError, urllib.error.URLError) as error:
+                return self.send_json(400, json.dumps({'error': str(error)}).encode())
         if path == PREFIX + '/api/network':
             if not self.is_admin():
                 return self.send_json(403, b'{}')

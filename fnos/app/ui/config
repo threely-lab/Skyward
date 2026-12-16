@@ -7,7 +7,7 @@
       "protocol": "",
       "gatewayPrefix": "/app/skyward",
       "gatewaySocket": "app.sock",
-      "url": "/app/skyward/index.html?v=1.1.12",
+      "url": "/app/skyward/index.html?v=1.1.13",
       "allUsers": true
     }
   }

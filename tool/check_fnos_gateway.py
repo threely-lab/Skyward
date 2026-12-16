@@ -25,6 +25,10 @@ class Upstream(BaseHTTPRequestHandler):
         body = b'{"mode":"rule","secret":"test-controller-secret"}'
         if self.path.startswith('/feed'):
             body = b'rules: ["MATCH,DIRECT"]\nmode: global\n'
+        if self.path == '/script.js':
+            body = b'function main(config) { return config; }'
+        if self.path == '/large.js':
+            body = b'x' * (256 * 1024 + 1)
         self.send_response(200)
         self.send_header('Subscription-Userinfo', 'upload=10; download=20; total=100; expire=1800000000')
         self.send_header("Content-Type", "application/json")
@@ -250,6 +254,20 @@ class GatewayChecks(unittest.TestCase):
         status, body = self.request("GET", "/api/config")
         self.assertEqual(status, 200)
         self.assertNotIn(b"test-controller-secret", body)
+
+    def test_script_download(self):
+        endpoint = '/api/script/download'
+        url = f'http://127.0.0.1:{self.upstream.server_port}/script.js'
+        self.assertEqual(self.request('POST', endpoint, {'url': url})[0], 403)
+        status, body = self.request('POST', endpoint, {'url': url}, admin=True)
+        self.assertEqual(status, 200)
+        script = json.loads(body)
+        self.assertEqual(script['url'], url)
+        self.assertEqual(script['name'], 'script')
+        self.assertIn('function main', script['source'])
+        self.assertGreater(script['updated'], 0)
+        for bad in ('file:///etc/passwd', 'ftp://example.com/test.js', url.replace('script.js', 'large.js')):
+            self.assertEqual(self.request('POST', endpoint, {'url': bad}, admin=True)[0], 400)
 
     def test_subscription_script(self):
         url = f'http://127.0.0.1:{self.upstream.server_port}/feed'
