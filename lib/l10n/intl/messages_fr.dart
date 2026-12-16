@@ -1430,10 +1430,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "inputRuleContent": MessageLookupByLibrary.simpleMessage(
       "Saisissez le contenu de la règle",
     ),
-    "installedAppsPermissionDeniedMessage":
-        MessageLookupByLibrary.simpleMessage(
-          "L’autorisation de la liste des apps a été refusée ; les apps installées ne peuvent donc pas être listées. Veuillez l’accorder manuellement dans les réglages du système.",
-        ),
+    "installedAppsPermissionDeniedMessage": MessageLookupByLibrary.simpleMessage(
+      "L’autorisation de la liste des apps a été refusée ; les apps installées ne peuvent donc pas être listées. Veuillez l’accorder manuellement dans les réglages du système.",
+    ),
     "installedAppsPermissionDesc": MessageLookupByLibrary.simpleMessage(
       "Ce système masque la liste des apps installées tant que l’autorisation n’est pas accordée. Accordez-la pour configurer le proxy par app.",
     ),
@@ -2943,6 +2942,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "rustDnsSettingsDesc": MessageLookupByLibrary.simpleMessage(
       "Le DNS Rust utilise uniquement des serveurs DNS classiques. Le DNS TUN utilise toujours Fake-IP avec la plage fixe 198.18.0.0/16 ; le mode DNS et la plage ne sont pas modifiables.",
+    ),
+    "rustProviderMutationUnsupported": MessageLookupByLibrary.simpleMessage(
+      "Le noyau Rust ne permet pas encore de mettre à jour ou de remplacer les ressources externes. Mettez à jour les abonnements gérés par l’application depuis les profils.",
     ),
     "safeMode": MessageLookupByLibrary.simpleMessage("Mode sans échec"),
     "safeModeAppTitle": m152,

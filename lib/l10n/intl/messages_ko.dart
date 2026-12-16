@@ -2314,6 +2314,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "rustDnsSettingsDesc": MessageLookupByLibrary.simpleMessage(
       "Rust DNS는 일반 DNS 업스트림만 지원합니다. TUN DNS는 고정 범위 198.18.0.0/16의 Fake-IP를 항상 사용하며 DNS 모드와 범위는 변경할 수 없습니다.",
     ),
+    "rustProviderMutationUnsupported": MessageLookupByLibrary.simpleMessage(
+      "Rust 코어는 아직 외부 리소스 업데이트나 교체를 지원하지 않습니다. 앱에서 관리하는 구독은 프로필에서 업데이트하세요.",
+    ),
     "safeMode": MessageLookupByLibrary.simpleMessage("안전 모드"),
     "safeModeAppTitle": m152,
     "saturation": MessageLookupByLibrary.simpleMessage("채도"),

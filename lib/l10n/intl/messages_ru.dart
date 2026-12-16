@@ -1385,10 +1385,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "inputRuleContent": MessageLookupByLibrary.simpleMessage(
       "Введите содержимое правила",
     ),
-    "installedAppsPermissionDeniedMessage":
-        MessageLookupByLibrary.simpleMessage(
-          "Разрешение на список приложений отклонено, поэтому установленные приложения недоступны. Предоставьте его вручную в системных настройках.",
-        ),
+    "installedAppsPermissionDeniedMessage": MessageLookupByLibrary.simpleMessage(
+      "Разрешение на список приложений отклонено, поэтому установленные приложения недоступны. Предоставьте его вручную в системных настройках.",
+    ),
     "installedAppsPermissionDesc": MessageLookupByLibrary.simpleMessage(
       "Эта система не выдаёт список установленных приложений без разрешения. Предоставьте его, чтобы настроить прокси для отдельных приложений.",
     ),
@@ -2832,6 +2831,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "rustDnsSettingsDesc": MessageLookupByLibrary.simpleMessage(
       "DNS Rust использует только обычные DNS-серверы. DNS TUN всегда использует Fake-IP с фиксированным диапазоном 198.18.0.0/16; режим DNS и диапазон изменить нельзя.",
+    ),
+    "rustProviderMutationUnsupported": MessageLookupByLibrary.simpleMessage(
+      "Ядро Rust пока не поддерживает обновление и замену внешних ресурсов. Обновляйте подписки, управляемые приложением, в разделе профилей.",
     ),
     "safeMode": MessageLookupByLibrary.simpleMessage("Безопасный режим"),
     "safeModeAppTitle": m152,

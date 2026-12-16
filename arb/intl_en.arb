@@ -313,6 +313,7 @@
   "proxyProviders": "Proxy providers",
   "ruleProviders": "Rule providers",
   "providerUrlTip": "Only remote providers are supported",
+  "rustProviderMutationUnsupported": "The Rust core does not yet support updating or replacing external resources. Update app-managed subscriptions from Profiles.",
   "ruleSetEmptyTip": "The rule set has no usable entries",
   "ruleSetMixedTip": "The rule set mixes domains and IP ranges, so its type cannot be told",
   "ruleSetInvalidTip": "This mrs file cannot be read",

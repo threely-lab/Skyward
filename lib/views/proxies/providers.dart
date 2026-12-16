@@ -32,6 +32,7 @@ class _ExternalProvidersSliverState
   bool _isUpdating = false;
 
   Future<void> _updateProviders() async {
+    if (!supportsExternalProviderMutation()) return;
     final appLocalizations = context.appLocalizations;
     final proxiesAction = ref.read(proxiesActionProvider.notifier);
     final List<UpdatingMessage> messages = [];
@@ -78,12 +79,13 @@ class _ExternalProvidersSliverState
           child: ListHeader(
             title: appLocalizations.providers,
             actions: [
-              IconButtonData(
-                glyph: AppGlyphs.sync,
-                tooltip: appLocalizations.update,
-                isLoading: _isUpdating,
-                onPressed: _updateProviders,
-              ),
+              if (supportsExternalProviderMutation())
+                IconButtonData(
+                  glyph: AppGlyphs.sync,
+                  tooltip: appLocalizations.update,
+                  isLoading: _isUpdating,
+                  onPressed: _updateProviders,
+                ),
             ],
           ),
         ),
@@ -121,7 +123,9 @@ class _ProviderItemState extends ConsumerState<ProviderItem> {
 
   ExternalProvider get provider => widget.provider;
 
-  bool get _isSyncable => provider.vehicleType == 'HTTP' || _isAppRuleSet;
+  bool get _isSyncable =>
+      supportsExternalProviderMutation() &&
+      (provider.vehicleType == 'HTTP' || _isAppRuleSet);
 
   @override
   void initState() {
@@ -238,7 +242,7 @@ class _ProviderItemState extends ConsumerState<ProviderItem> {
     final appLocalizations = context.appLocalizations;
     final subscriptionInfo = provider.subscriptionInfo;
     return [
-      if (_file == _ProviderFile.text)
+      if (supportsExternalProviderMutation() && _file == _ProviderFile.text)
         CommonPopupMenuItem(
           glyph: AppGlyphs.edit,
           label: appLocalizations.edit,
@@ -254,13 +258,14 @@ class _ProviderItemState extends ConsumerState<ProviderItem> {
             _handlePreviewProvider(context);
           },
         ),
-      CommonPopupMenuItem(
-        glyph: AppGlyphs.upload,
-        label: appLocalizations.upload,
-        onPressed: () {
-          _handleSideLoadProvider();
-        },
-      ),
+      if (supportsExternalProviderMutation())
+        CommonPopupMenuItem(
+          glyph: AppGlyphs.upload,
+          label: appLocalizations.upload,
+          onPressed: () {
+            _handleSideLoadProvider();
+          },
+        ),
       if (_isSyncable)
         CommonPopupMenuItem(
           glyph: AppGlyphs.sync,

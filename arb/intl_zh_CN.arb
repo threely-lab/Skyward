@@ -313,6 +313,7 @@
   "proxyProviders": "代理集",
   "ruleProviders": "规则集",
   "providerUrlTip": "仅支持远程资源",
+  "rustProviderMutationUnsupported": "Rust 内核暂不支持更新或替换外部资源。应用管理的订阅请在配置页面更新。",
   "ruleSetEmptyTip": "规则集中没有可用的条目",
   "ruleSetMixedTip": "规则集同时包含域名和 IP 段，无法判断类型",
   "ruleSetInvalidTip": "无法读取该 mrs 文件",

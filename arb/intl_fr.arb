@@ -313,6 +313,7 @@
   "proxyProviders": "Fournisseurs de proxys",
   "ruleProviders": "Fournisseurs de règles",
   "providerUrlTip": "Seuls les fournisseurs distants sont pris en charge",
+  "rustProviderMutationUnsupported": "Le noyau Rust ne permet pas encore de mettre à jour ou de remplacer les ressources externes. Mettez à jour les abonnements gérés par l’application depuis les profils.",
   "ruleSetEmptyTip": "Le jeu de règles ne contient aucune entrée exploitable",
   "ruleSetMixedTip": "Le jeu de règles mélange des domaines et des plages d’IP : son type est indéterminable",
   "ruleSetInvalidTip": "Ce fichier mrs est illisible",

@@ -49,6 +49,7 @@ jobs:
             test/features/editor_completion_test.dart \
             lib/models/clash_config.dart \
             lib/providers/state/custom.dart lib/providers/state/system.dart \
+            lib/providers/actions/proxies.dart lib/views/proxies/providers.dart \
             lib/views/config/dns.dart lib/views/config/general.dart \
             lib/views/config/network.dart lib/views/config/ntp.dart \
             lib/views/config/settings_index.dart \
@@ -74,6 +75,7 @@ jobs:
             test/features/editor_completion_test.dart \
             lib/models/clash_config.dart \
             lib/providers/state/custom.dart lib/providers/state/system.dart \
+            lib/providers/actions/proxies.dart lib/views/proxies/providers.dart \
             lib/views/config/dns.dart lib/views/config/general.dart \
             lib/views/config/network.dart lib/views/config/ntp.dart \
             lib/views/config/settings_index.dart \
@@ -102,6 +104,9 @@ jobs:
             test/l10n test/lint/dynamic_message_key_test.dart --reporter expanded
           flutter test test/features/editor_completion_test.dart \
             --plain-name='provider completion follows core support' --reporter expanded
+          flutter test test/providers/proxies_action_test.dart \
+            --name='updateProvider|sideLoadExternalProvider' --reporter expanded
+          flutter test test/views/proxy_providers_view_test.dart --reporter expanded
       - name: Verify Rust core behavior
         run: |
           flutter test --dart-define=APP_CHANNEL=rust \

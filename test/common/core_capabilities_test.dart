@@ -92,6 +92,8 @@ void main() {
     });
 
     test('reports provider probes and overrides only for the default core', () {
+      expect(supportsExternalProviderMutation(rustCore: true), isFalse);
+      expect(supportsExternalProviderMutation(rustCore: false), isTrue);
       expect(supportsProxyProviderHealthCheck(rustCore: true), isFalse);
       expect(supportsProxyProviderHealthCheck(rustCore: false), isTrue);
       expect(supportsProxyProviderOverride(rustCore: true), isFalse);

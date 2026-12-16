@@ -226,6 +226,9 @@ class ProxiesAction extends _$ProxiesAction {
     ExternalProvider provider, {
     bool showLoading = false,
   }) async {
+    if (!supportsExternalProviderMutation()) {
+      return currentAppLocalizations.rustProviderMutationUnsupported;
+    }
     final operation = showLoading
         ? ref
               .read(updatingKeysProvider.notifier)
@@ -261,6 +264,9 @@ class ProxiesAction extends _$ProxiesAction {
     String data, {
     bool showLoading = false,
   }) async {
+    if (!supportsExternalProviderMutation()) {
+      return currentAppLocalizations.rustProviderMutationUnsupported;
+    }
     final operation = showLoading
         ? ref
               .read(updatingKeysProvider.notifier)

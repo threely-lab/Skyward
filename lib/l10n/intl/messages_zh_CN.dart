@@ -2133,6 +2133,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "rustDnsSettingsDesc": MessageLookupByLibrary.simpleMessage(
       "Rust DNS 仅支持普通 DNS 上游。TUN DNS 固定使用 Fake-IP 和 198.18.0.0/16 地址池，暂不支持修改 DNS 模式或地址范围。",
     ),
+    "rustProviderMutationUnsupported": MessageLookupByLibrary.simpleMessage(
+      "Rust 内核暂不支持更新或替换外部资源。应用管理的订阅请在配置页面更新。",
+    ),
     "safeMode": MessageLookupByLibrary.simpleMessage("安全模式"),
     "safeModeAppTitle": m152,
     "saturation": MessageLookupByLibrary.simpleMessage("饱和度"),

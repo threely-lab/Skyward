@@ -1336,10 +1336,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "inputRuleContent": MessageLookupByLibrary.simpleMessage(
       "Enter the rule content",
     ),
-    "installedAppsPermissionDeniedMessage":
-        MessageLookupByLibrary.simpleMessage(
-          "The app list permission was denied, so installed apps cannot be listed. Please grant it manually in system settings.",
-        ),
+    "installedAppsPermissionDeniedMessage": MessageLookupByLibrary.simpleMessage(
+      "The app list permission was denied, so installed apps cannot be listed. Please grant it manually in system settings.",
+    ),
     "installedAppsPermissionDesc": MessageLookupByLibrary.simpleMessage(
       "This system hides the installed app list until the permission is granted. Authorize it to configure the per-app proxy.",
     ),
@@ -2713,6 +2712,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "rustDnsSettingsDesc": MessageLookupByLibrary.simpleMessage(
       "Rust DNS uses plain DNS upstreams only. TUN DNS always uses Fake-IP with the fixed range 198.18.0.0/16; DNS mode and range cannot be changed.",
+    ),
+    "rustProviderMutationUnsupported": MessageLookupByLibrary.simpleMessage(
+      "The Rust core does not yet support updating or replacing external resources. Update app-managed subscriptions from Profiles.",
     ),
     "safeMode": MessageLookupByLibrary.simpleMessage("Safe mode"),
     "safeModeAppTitle": m152,
