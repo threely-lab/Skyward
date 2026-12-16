@@ -759,6 +759,8 @@
   "invalidPortRangeContent": "Saisissez un port ou une plage, par exemple 443 ou 8000-9000",
   "invalidHostContent": "Saisissez un domaine ou une adresse IP",
   "invalidListenContent": "Saisissez une adresse et un port, par exemple 0.0.0.0:1053",
+  "rustDnsServerHint": "Utilisez une adresse IP, avec un port facultatif, comme 1.1.1.1, 1.1.1.1:53 ou [2606:4700:4700::1111]:53. Le DNS Rust ne prend pas en charge les noms d’hôte, DoH, DoT ou DoQ.",
+  "rustDnsSettingsDesc": "Le DNS Rust utilise uniquement des serveurs DNS classiques. Le DNS TUN utilise toujours Fake-IP avec la plage fixe 198.18.0.0/16 ; le mode DNS et la plage ne sont pas modifiables.",
   "invalidProxy": "{proxyName} n’est pas un proxy valide",
   "locationPermissionRequired": "Autorisation de localisation requise",
   "locationPermissionGuide": "1. Ouvrez Réglages système > Confidentialité et sécurité\n2. Choisissez Service de localisation\n3. Trouvez {appName} dans la liste et cochez-le\n\nUne fois terminé, revenez dans l’app pour continuer. Merci de votre coopération.",

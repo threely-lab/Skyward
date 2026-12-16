@@ -759,6 +759,8 @@
   "invalidPortRangeContent": "Enter a port or a range such as 443 or 8000-9000",
   "invalidHostContent": "Enter a domain or an IP address",
   "invalidListenContent": "Enter an address and port such as 0.0.0.0:1053",
+  "rustDnsServerHint": "Use an IP address, optionally with a port, such as 1.1.1.1, 1.1.1.1:53 or [2606:4700:4700::1111]:53. Rust DNS does not support hostnames, DoH, DoT or DoQ.",
+  "rustDnsSettingsDesc": "Rust DNS uses plain DNS upstreams only. TUN DNS always uses Fake-IP with the fixed range 198.18.0.0/16; DNS mode and range cannot be changed.",
   "invalidProxy": "{proxyName} is an invalid proxy",
   "locationPermissionRequired": "Location permission required",
   "locationPermissionGuide": "1. Open System Settings > Privacy & Security\n2. Choose Location Services\n3. Find and check {appName} in the list\n\nWhen you are done, return to the app to continue. Thank you for your cooperation.",

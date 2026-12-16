@@ -196,7 +196,10 @@ class _DnsOverrideSpec extends OverrideSpec<DnsOverrideKey, Dns> {
   String label(DnsOverrideKey key, AppLocalizations l) => key.label(l);
 
   @override
-  ConfigLabel? description(DnsOverrideKey key) => key.description;
+  ConfigLabel? description(DnsOverrideKey key) =>
+      isRustCore() && key == DnsOverrideKey.nameserver
+      ? (l) => l.rustDnsSettingsDesc
+      : key.description;
 
   @override
   OverrideField<Dns> fieldOf(DnsOverrideKey key) => switch (key) {
@@ -292,6 +295,8 @@ class _DnsOverrideSpec extends OverrideSpec<DnsOverrideKey, Dns> {
       (dns) => dns.nameserver,
       (dns, value) => dns.copyWith(nameserver: value),
       itemMaxLength: TextInputLimits.dnsServer,
+      itemValidator: (value, l) =>
+          supportsDnsServer(value ?? '') ? null : l.rustDnsServerHint,
     ),
     DnsOverrideKey.fallback => ListOverrideField(
       (dns) => dns.fallback,
@@ -354,12 +359,20 @@ class _ProfileDnsOverrideSpec extends _DnsOverrideSpec
 
   @override
   String overrideYaml(Dns model, Set<DnsOverrideKey> keys) =>
-      model.overrideYaml(keys);
+      model.overrideYaml(keys.where(supportsDnsOverride).toSet());
 
   @override
   _DnsState applyOverrideYaml(Dns model, String content) {
     final result = model.applyOverrideYaml(content);
     return (model: result.dns, keys: result.keys);
+  }
+
+  @override
+  void validateOverride(_DnsState state) {
+    if (state.keys.contains(DnsOverrideKey.nameserver) &&
+        !state.model.nameserver.every(supportsDnsServer)) {
+      throw MessageException(currentAppLocalizations.rustDnsServerHint);
+    }
   }
 
   @override

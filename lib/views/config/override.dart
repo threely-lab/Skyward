@@ -411,6 +411,8 @@ mixin OverrideQuickEdit<K extends OverrideKey, M> on OverrideSpec<K, M> {
   /// cannot hold.
   OverrideState<K, M> applyOverrideYaml(M model, String content);
 
+  void validateOverride(OverrideState<K, M> state) {}
+
   EditorSchema get schema;
 }
 
@@ -504,6 +506,7 @@ class OverrideView<K extends OverrideKey, M> extends ConsumerWidget {
           quickEdit.schema,
           (content) => quickEdit.applyOverrideYaml(state.model, content),
         );
+        quickEdit.validateOverride(next);
         final nextKeys = next.keys.where(spec.values.contains).toSet();
         final stillSet = quickEdit
             .applyOverrideYaml(

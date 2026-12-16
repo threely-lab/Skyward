@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:skyward/common/constant.dart';
 import 'package:skyward/enum/enum.dart';
 
@@ -51,21 +53,34 @@ bool supportsRuleTarget(String target, {bool? rustCore}) =>
 
 bool supportsDnsOverride(DnsOverrideKey key, {bool? rustCore}) =>
     !isRustCore(rustCore: rustCore) ||
-    const {
-      DnsOverrideKey.enable,
-      DnsOverrideKey.enhancedMode,
-      DnsOverrideKey.defaultNameserver,
-      DnsOverrideKey.nameserver,
-      DnsOverrideKey.fallback,
-      DnsOverrideKey.fakeIpRange,
-    }.contains(key);
+    key == DnsOverrideKey.nameserver;
 
 bool supportsTunOverride(TunOverrideKey key, {bool? rustCore}) =>
     !isRustCore(rustCore: rustCore) ||
-    const {
-      TunOverrideKey.mtu,
-      TunOverrideKey.gso,
-      TunOverrideKey.congestionController,
-    }.contains(key);
+    key == TunOverrideKey.mtu;
+
+bool supportsNtp({bool? rustCore}) => !isRustCore(rustCore: rustCore);
 
 bool supportsSniffer({bool? rustCore}) => !isRustCore(rustCore: rustCore);
+
+const defaultRustNameservers = ['223.5.5.5', '8.8.8.8'];
+
+final _dnsSocketAddress = RegExp(r'^(?:\[([^\]]+)\]|([^:]+)):([0-9]+)$');
+
+bool supportsDnsServer(String server, {bool? rustCore}) {
+  if (!isRustCore(rustCore: rustCore)) return true;
+  if (server.contains('%')) return false;
+  if (InternetAddress.tryParse(server) != null) return true;
+  final match = _dnsSocketAddress.firstMatch(server);
+  if (match == null) return false;
+  final address = InternetAddress.tryParse(match[1] ?? match[2]!);
+  final port = int.tryParse(match[3]!);
+  return address != null &&
+      address.type ==
+          (match[1] == null
+              ? InternetAddressType.IPv4
+              : InternetAddressType.IPv6) &&
+      port != null &&
+      port > 0 &&
+      port <= 65535;
+}

@@ -42,32 +42,69 @@ void main() {
       expect(supportsRuleType('AND', rustCore: false), isTrue);
     });
 
-    test('limits DNS, TUN and sniffer overrides to consumed settings', () {
+    test('limits DNS, TUN, NTP and sniffer overrides to consumed settings', () {
       expect(
         DnsOverrideKey.values
             .where((key) => supportsDnsOverride(key, rustCore: true))
             .toSet(),
-        {
-          DnsOverrideKey.enable,
-          DnsOverrideKey.enhancedMode,
-          DnsOverrideKey.defaultNameserver,
-          DnsOverrideKey.nameserver,
-          DnsOverrideKey.fallback,
-          DnsOverrideKey.fakeIpRange,
-        },
+        {DnsOverrideKey.nameserver},
       );
       expect(
         TunOverrideKey.values
             .where((key) => supportsTunOverride(key, rustCore: true))
             .toSet(),
-        {
-          TunOverrideKey.mtu,
-          TunOverrideKey.gso,
-          TunOverrideKey.congestionController,
-        },
+        {TunOverrideKey.mtu},
       );
+      expect(supportsNtp(rustCore: true), isFalse);
+      expect(supportsNtp(rustCore: false), isTrue);
       expect(supportsSniffer(rustCore: true), isFalse);
       expect(supportsSniffer(rustCore: false), isTrue);
+      expect(
+        DnsOverrideKey.values.every(
+          (key) => supportsDnsOverride(key, rustCore: false),
+        ),
+        isTrue,
+      );
+      expect(
+        TunOverrideKey.values.every(
+          (key) => supportsTunOverride(key, rustCore: false),
+        ),
+        isTrue,
+      );
+    });
+
+    test('accepts only numeric plain DNS upstreams for Rust', () {
+      for (final server in [
+        '1.1.1.1',
+        '1.1.1.1:5353',
+        '2606:4700:4700::1111',
+        '[2606:4700:4700::1111]:53',
+        '[::1]:65535',
+      ]) {
+        expect(supportsDnsServer(server, rustCore: true), isTrue, reason: server);
+      }
+      for (final server in [
+        '',
+        'dns.google',
+        'dns.google:53',
+        'https://dns.google/dns-query',
+        'tls://1.1.1.1',
+        'quic://1.1.1.1',
+        'udp://1.1.1.1',
+        'system://',
+        'dhcp://eth0',
+        '1.1.1.1#DIRECT',
+        '1.1.1.1:0',
+        '1.1.1.1:65536',
+        '[1.1.1.1]:53',
+        '[::1]',
+        '1.1.1.1:abc',
+        '1.1.1.1:53/path',
+        ' 1.1.1.1',
+      ]) {
+        expect(supportsDnsServer(server, rustCore: true), isFalse, reason: server);
+        expect(supportsDnsServer(server, rustCore: false), isTrue, reason: server);
+      }
     });
 
     test('reports unsupported actions and targets in saved custom rules', () {

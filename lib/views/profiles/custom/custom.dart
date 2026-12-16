@@ -438,7 +438,7 @@ class _Overview extends ConsumerWidget {
     final status = ref.watch(_sectionStatus(profileId));
     final moreInEffect = [
       dialerCount > 0,
-      status.ntp,
+      supportsNtp() && status.ntp,
       supportsSniffer() && status.sniffer,
       showsTun && status.tunSettings > 0,
     ].where((inEffect) => inEffect).length;
@@ -491,7 +491,7 @@ ProviderListenable<_SectionStatus> _sectionStatus(int profileId) =>
     profileProvider(profileId).select((profile) {
       final overrides = profile?.overrides ?? const ProfileOverrides();
       return (
-        dns: overrides.customDnsEnabled,
+        dns: isRustCore() || overrides.customDnsEnabled,
         ntp: overrides.customNtpEnabled,
         sniffer: overrides.customSnifferEnabled,
         tunSettings: overrides.tunOverrideKeys
@@ -557,18 +557,19 @@ class _MoreSectionsView extends ConsumerWidget {
                 ),
                 CustomProxyDialersView(profileId),
               ),
-              _sectionRow(
-                context,
-                AppGlyphs.clock,
-                'NTP',
-                Text(
-                  _enabledText(appLocalizations, status.ntp),
-                  style: hasNtpIssues
-                      ? TextStyle(color: context.colorScheme.error)
-                      : null,
+              if (supportsNtp())
+                _sectionRow(
+                  context,
+                  AppGlyphs.clock,
+                  'NTP',
+                  Text(
+                    _enabledText(appLocalizations, status.ntp),
+                    style: hasNtpIssues
+                        ? TextStyle(color: context.colorScheme.error)
+                        : null,
+                  ),
+                  NtpView(profileId),
                 ),
-                NtpView(profileId),
-              ),
               if (supportsSniffer())
                 _sectionRow(
                   context,

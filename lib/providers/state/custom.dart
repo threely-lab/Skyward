@@ -905,7 +905,7 @@ CustomProfileIssues customProfileIssues(Ref ref, int profileId) {
     return const CustomProfileIssues();
   }
   final missingDnsProxies = [
-    if (overrides.customDnsEnabled)
+    if (!isRustCore() && overrides.customDnsEnabled)
       for (final name in overrides.dnsProxies)
         if (!data.isRuleTarget(name)) name,
   ];
@@ -943,7 +943,9 @@ CustomProfileIssues customProfileIssues(Ref ref, int profileId) {
     ],
     ntp: [
       if (overrides.ntpProxy case final name?
-          when overrides.customNtpEnabled && !data.isRuleTarget(name))
+          when supportsNtp() &&
+              overrides.customNtpEnabled &&
+              !data.isRuleTarget(name))
         CustomIssue.missingDialer(name),
     ],
   );

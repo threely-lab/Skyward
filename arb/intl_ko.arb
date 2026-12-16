@@ -759,6 +759,8 @@
   "invalidPortRangeContent": "443 또는 8000-9000과 같은 포트나 범위를 입력하세요",
   "invalidHostContent": "도메인 또는 IP 주소를 입력하세요",
   "invalidListenContent": "0.0.0.0:1053과 같은 주소와 포트를 입력하세요",
+  "rustDnsServerHint": "IP 주소를 입력하세요. 포트도 지정할 수 있습니다(예: 1.1.1.1, 1.1.1.1:53, [2606:4700:4700::1111]:53). Rust DNS는 호스트 이름, DoH, DoT, DoQ를 지원하지 않습니다.",
+  "rustDnsSettingsDesc": "Rust DNS는 일반 DNS 업스트림만 지원합니다. TUN DNS는 고정 범위 198.18.0.0/16의 Fake-IP를 항상 사용하며 DNS 모드와 범위는 변경할 수 없습니다.",
   "invalidProxy": "올바르지 않은 프록시: {proxyName}",
   "locationPermissionRequired": "위치 권한 필요",
   "locationPermissionGuide": "1. 시스템 설정 > 개인정보 보호 및 보안을 엽니다\n2. 위치 서비스를 선택합니다\n3. 목록에서 {appName}을(를) 찾아 체크합니다\n\n완료되면 앱으로 돌아와 계속하세요. 협조해 주셔서 감사합니다.",

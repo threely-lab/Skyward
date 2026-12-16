@@ -553,7 +553,7 @@ class _MtuItem extends ConsumerWidget {
 List<Widget> tunItems({required bool isMipsStack}) {
   return [
     const _MtuItem(),
-    if (isMipsStack || isRustCore())
+    if (isMipsStack && supportsTunOverride(TunOverrideKey.congestionController))
       ConfigOptionsItem<String>(
         title: (l) => l.congestionController,
         options: congestionControllers,

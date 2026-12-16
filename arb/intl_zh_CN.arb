@@ -759,6 +759,8 @@
   "invalidPortRangeContent": "请输入端口或范围，如 443 或 8000-9000",
   "invalidHostContent": "请输入域名或 IP 地址",
   "invalidListenContent": "请输入地址和端口，如 0.0.0.0:1053",
+  "rustDnsServerHint": "请输入 IP 地址，可附端口，例如 1.1.1.1、1.1.1.1:53 或 [2606:4700:4700::1111]:53。Rust DNS 暂不支持域名、DoH、DoT 或 DoQ。",
+  "rustDnsSettingsDesc": "Rust DNS 仅支持普通 DNS 上游。TUN DNS 固定使用 Fake-IP 和 198.18.0.0/16 地址池，暂不支持修改 DNS 模式或地址范围。",
   "invalidProxy": "{proxyName} 是一个无效的代理",
   "locationPermissionRequired": "需要位置权限",
   "locationPermissionGuide": "1. 打开 系统设置 > 隐私与安全性\n2. 选择 定位服务\n3. 在右侧列表中找到并勾选 {appName}\n\n完成设置后，返回应用即可正常使用。感谢您的配合。",

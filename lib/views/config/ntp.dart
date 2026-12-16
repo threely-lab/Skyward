@@ -61,7 +61,8 @@ class _NtpOverrideSpec extends OverrideSpec<NtpOverrideKey, Ntp>
   String title(AppLocalizations l) => 'NTP';
 
   @override
-  List<NtpOverrideKey> get values => NtpOverrideKey.values;
+  List<NtpOverrideKey> get values =>
+      supportsNtp() ? NtpOverrideKey.values : const [];
 
   @override
   String overrideYaml(Ntp model, Set<NtpOverrideKey> keys) =>

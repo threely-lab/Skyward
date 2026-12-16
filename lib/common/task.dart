@@ -337,21 +337,31 @@ Future<RealProfile> _makeRealProfileTask(MakeRealProfileState data) async {
       : <String, dynamic>{};
   final isEnableDns = rawDns['enable'] == true;
   const systemDns = 'system://';
-  if (!isEnableDns) {
+  if (isRustCore()) {
+    rawDns.putIfAbsent('nameserver', () => defaultRustNameservers);
+  } else if (!isEnableDns) {
     rawDns = mergeDnsOverride(
       rawDns,
       baselineDns.overrideJson(baselineDnsOverrideKeys),
     );
   }
-  rawDns = mergeDnsOverride(
-    rawDns,
-    overrides.dns.overrideJson(
-      overrides.dnsOverrideKeys.where(supportsDnsOverride).toSet(),
-      keepEmpty: data.keepEmptyDnsOverrides,
-    ),
+  final dnsOverride = overrides.dns.overrideJson(
+    overrides.dnsOverrideKeys.where(supportsDnsOverride).toSet(),
+    keepEmpty: data.keepEmptyDnsOverrides,
   );
+  if (dnsOverride['nameserver'] case final List servers when isRustCore()) {
+    final supported = servers.cast<String>().where(supportsDnsServer).toList();
+    if (supported.isEmpty) {
+      dnsOverride.remove('nameserver');
+    } else {
+      dnsOverride['nameserver'] = supported;
+    }
+  }
+  rawDns = mergeDnsOverride(rawDns, dnsOverride);
   rawConfig['dns'] = rawDns;
-  final ntpOverride = overrides.ntp.overrideJson(overrides.ntpOverrideKeys);
+  final ntpOverride = supportsNtp()
+      ? overrides.ntp.overrideJson(overrides.ntpOverrideKeys)
+      : <String, dynamic>{};
   if (ntpOverride.isNotEmpty) {
     final rawNtp = rawConfig['ntp'] is Map
         ? Map<String, dynamic>.from(rawConfig['ntp'] as Map)

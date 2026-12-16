@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:skyward/common/core_capabilities.dart';
 import 'package:skyward/enum/enum.dart';
 import 'package:skyward/models/models.dart';
 import 'package:skyward/providers/database.dart';
@@ -337,9 +338,11 @@ void main() {
     await _loadSources(container);
     var issues = container.read(customProfileIssuesProvider(profileId));
     expect(issues.dns, [
-      const CustomIssue.missingProxies(['Gone', 'Away']),
+      if (!isRustCore()) const CustomIssue.missingProxies(['Gone', 'Away']),
     ]);
-    expect(issues.ntp, [const CustomIssue.missingDialer('Gone')]);
+    expect(issues.ntp, [
+      if (supportsNtp()) const CustomIssue.missingDialer('Gone'),
+    ]);
 
     container = containerFor(
       overrides.copyWith(
