@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:skyward/common/core_capabilities.dart';
 import 'package:skyward/common/constant.dart';
 import 'package:skyward/common/http.dart';
 import 'package:skyward/models/models.dart';
@@ -91,7 +92,9 @@ void main() {
 
     expect(
       SkywardHttpOverrides.findProxyFor(container, remote),
-      'PROXY user:pass@localhost:7890',
+      isRustCore()
+          ? 'PROXY localhost:7890'
+          : 'PROXY user:pass@localhost:7890',
     );
 
     container.read(networkSettingProvider.notifier).value = const NetworkProps()

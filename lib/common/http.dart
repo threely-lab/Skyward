@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:skyward/common/common.dart';
+import 'package:skyward/common/core_capabilities.dart';
 import 'package:skyward/enum/enum.dart';
 import 'package:skyward/models/models.dart';
 import 'package:skyward/providers/config.dart';
@@ -57,7 +58,9 @@ class SkywardHttpOverrides extends HttpOverrides {
     final authentication = read(
       networkSettingProvider.select((state) => state.authentication),
     );
-    final credentials = authentication.credentials;
+    final credentials = supportsInboundAuthentication()
+        ? authentication.credentials
+        : const <String>[];
     final userInfo = credentials.isNotEmpty ? '${credentials.first}@' : '';
     return 'PROXY ${userInfo}localhost:$mixedPort';
   }

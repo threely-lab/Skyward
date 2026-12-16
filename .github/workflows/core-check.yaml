@@ -44,6 +44,7 @@ jobs:
         run: |
           dart format --output=none --set-exit-if-changed \
             lib/common/core_capabilities.dart lib/common/task.dart \
+            lib/common/http.dart \
             lib/providers/state/custom.dart lib/providers/state/system.dart \
             lib/views/config/dns.dart lib/views/config/general.dart \
             lib/views/config/network.dart lib/views/config/ntp.dart \
@@ -51,6 +52,7 @@ jobs:
             lib/views/config/override.dart \
             lib/views/profiles/custom/custom.dart \
             test/common/core_capabilities_test.dart \
+            test/common/http_test.dart \
             test/common/rust_profile_capabilities_test.dart \
             test/views/rust_config_capabilities_test.dart \
             test/providers/custom_state_test.dart \
@@ -62,12 +64,14 @@ jobs:
         run: |
           flutter analyze --no-fatal-infos \
             lib/common/core_capabilities.dart lib/common/task.dart \
+            lib/common/http.dart \
             lib/providers/state/custom.dart lib/providers/state/system.dart \
             lib/views/config/dns.dart lib/views/config/general.dart \
             lib/views/config/network.dart lib/views/config/ntp.dart \
             lib/views/config/settings_index.dart \
             lib/views/config/override.dart lib/views/profiles/custom/custom.dart \
             test/common/core_capabilities_test.dart \
+            test/common/http_test.dart \
             test/common/rust_profile_capabilities_test.dart \
             test/views/rust_config_capabilities_test.dart \
             test/providers/custom_state_test.dart \
@@ -75,6 +79,7 @@ jobs:
       - name: Verify default core behavior
         run: |
           flutter test test/common/core_capabilities_test.dart \
+            test/common/http_test.dart \
             test/providers/state_derived_test.dart \
             test/common/task_dns_override_test.dart \
             test/common/task_tun_override_test.dart \
@@ -86,7 +91,7 @@ jobs:
       - name: Verify Rust core behavior
         run: |
           flutter test --dart-define=APP_CHANNEL=rust \
-            test/common/core_capabilities_test.dart \
+            test/common/core_capabilities_test.dart test/common/http_test.dart \
             test/common/rust_profile_capabilities_test.dart \
             test/views/rust_config_capabilities_test.dart --reporter expanded
           flutter test --dart-define=APP_CHANNEL=rust \

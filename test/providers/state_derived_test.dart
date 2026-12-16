@@ -935,7 +935,7 @@ void main() {
     await container.read(vpnOptionsProvider.future);
     expect(
       container.read(sharedStateProvider).vpnOptions?.systemProxy,
-      !isRustCore(),
+      isRustCore(),
     );
     expect(
       container.read(updateParamsProvider).authentication,
