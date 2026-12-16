@@ -1,6 +1,7 @@
 import 'package:skyward/common/app_ports.dart';
 import 'package:skyward/common/cidr.dart';
 import 'package:skyward/common/constant.dart';
+import 'package:skyward/common/core_capabilities.dart';
 import 'package:skyward/common/system.dart';
 import 'package:skyward/enum/enum.dart';
 import 'package:skyward/l10n/l10n.dart';
