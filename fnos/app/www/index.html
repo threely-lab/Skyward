@@ -172,11 +172,22 @@
   .network-row label { min-width: 0; }
   .network-row small { display: block; color: var(--muted); }
   .network-row input, .network-row select, .network-row textarea { width: 100%; }
+  .network-row > *, .network-row .row > * { min-width: 0; }
+  .network-row .row { flex-wrap: nowrap; }
+  .network-row .row > select, .network-row .row > textarea, .network-row .row > input { flex: 1; }
+  .network-row .row > button { flex-shrink: 0; }
   .network-row textarea { min-height: 76px; resize: vertical; }
   .network-check { display: flex; justify-content: flex-end; }
   .network-check input { width: 22px; min-height: 22px; accent-color: var(--accent); }
   .network-actions { position: sticky; bottom: -20px; padding: 12px 0 4px; background: var(--card); }
   #tunOverrides { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(290px,100%),1fr)); gap: 0 20px; }
+  @media (max-width: 600px) {
+    .network-row { grid-template-columns: minmax(0,1fr); gap: 8px; }
+    .network-row:has(.network-check) { grid-template-columns: minmax(0,1fr) 32px; }
+    #tunOverrides { grid-template-columns: minmax(0,1fr); }
+    .network-actions { position: static; flex-direction: column; align-items: stretch; }
+    .network-actions button { width: 100%; }
+  }
   #settings { width: min(540px,94vw); max-height: 88dvh; border: 0; padding: 20px; border-radius: 24px;
     background: var(--card); color: var(--ink); box-shadow: 0 16px 60px #10102025; }
   #settings:has(#advanced:not([hidden])) { width: min(860px,94vw); }
@@ -274,7 +285,7 @@
 <main class="wrap">
   <header>
     <h1 id="title">仪表盘</h1>
-    <small id="appVersion" class="muted">v1.1.11</small>
+    <small id="appVersion" class="muted">v1.1.12</small>
     <span class="spacer"></span>
     <span id="status" class="badge">检查中…</span>
     <span id="updatedAt" class="muted numeric" aria-live="polite">每 8 秒自动刷新</span>
@@ -311,7 +322,7 @@
       <div class="world" aria-hidden="true"><img src="/app/skyward/coast.svg" alt="">
         <svg viewBox="0 0 400 160" fill="currentColor"><g id="points"></g></svg>
       </div>
-      <div class="hint" id="mapLabel"></div>
+      <div class="hint" id="mapLabel" aria-live="polite"></div>
       <div class="facts ip-facts"><div><small>本机 IP</small><span id="localIp">—</span><small>NAS 局域网地址</small></div><div><small>当前出口 IP</small><span id="proxyExitIp">—</span><small id="proxyExitRegion"></small></div></div>
       <div class="facts route-path"><div><small>活跃连接经由</small><span id="via">—</span><small id="matchedRule"></small></div><div><small>活跃连接目标</small><span id="target">—</span><small id="targetRegion"></small></div></div>
       <a class="hint" href="#connections" id="routeInfo">查看连接详情 ›</a>
@@ -341,11 +352,17 @@
       <div class="hint" id="subHelp" style="flex-basis:100%">粘贴订阅链接，支持 HTTPS 和 Clash 安装链接。</div>
     </form>
     <details id="policyEditor" hidden>
-      <summary>分流脚本 · <span id="policyState"></span></summary>
+      <summary>扩展 · <span id="policyState"></span></summary>
+      <h3>扩展模式</h3>
+      <label class="well">模式<select id="extendMode" data-mutation><option value="standard">标准 · 使用订阅配置</option><option value="script">脚本 · 改写整个配置</option></select></label>
+      <label class="well">扩展脚本<input id="policyName" maxlength="80" placeholder="skyward" aria-label="扩展脚本名称"></label>
+      <label class="well">选择脚本<select id="policySelect" aria-label="选择扩展脚本"></select></label>
+      <button id="policyNew" type="button">新建脚本</button>
+      <button id="configureScript" type="button">前往配置脚本</button>
       <div class="hint">仅用于当前订阅。保存时会重新下载订阅，启用后每次更新都会执行 main(config) 并切换到规则模式。</div>
       <textarea id="policySource" aria-label="JavaScript 分流脚本" spellcheck="false" autocapitalize="off" placeholder="function main(config) { return config; }" data-mutation></textarea>
       <div class="row toolbar">
-        <label><input id="policyEnabled" type="checkbox" data-mutation> 启用脚本</label>
+        <input id="policyEnabled" type="checkbox" hidden data-mutation>
         <button id="policyExample" type="button" data-mutation>填入示例</button>
         <button id="policySave" type="button" class="primary" data-mutation>保存脚本并应用</button>
       </div>
@@ -415,7 +432,8 @@
     <div id="network" hidden>
       <div class="network-section">
         <h3>系统</h3>
-        <p>fnOS 没有可供应用控制的系统代理接口，因此系统代理和按域名绕过列表不可用。NAS 本机代理地址为 127.0.0.1:7892；需要代理的服务请在其网络设置中填写。</p>
+        <p>fnOS 没有可供应用控制的系统代理接口。NAS 本机代理地址为 127.0.0.1:7892；需要代理的服务请在其网络设置中填写。</p>
+        <div class="network-row"><label for="netBypassDomains">排除域名<small>每行一个域名，规则模式下匹配的域名及其子域名优先直连；支持 *.example.com。</small></label><textarea id="netBypassDomains" spellcheck="false" placeholder="example.com"></textarea></div>
       </div>
       <div class="network-section">
         <h3>选项</h3>
@@ -458,6 +476,7 @@
       </div>
     </div>
     <div id="advanced" hidden>
+      <button id="advancedScripts" type="button">脚本 · 配置扩展脚本</button>
     <button id="configEdit">查看/编辑配置</button>
     <details id="editor">
       <summary>配置编辑器（YAML）</summary>
@@ -680,6 +699,10 @@ function refresh() {
       if (script && (subscription !== next || $('policyEditor').hidden)) {
         $('policySource').value = script.source;
         $('policyEnabled').checked = script.enabled;
+        $('extendMode').value = script.enabled ? 'script' : 'standard';
+        $('policyName').value = script.name || 'skyward';
+        scriptLibrary = script.scripts || [{name: script.name || 'skyward', source: script.source}];
+        renderScriptLibrary(script.name || 'skyward');
       }
       $('policyEditor').hidden = !script;
       $('policyState').textContent = script?.enabled ? '已启用' : '未启用';
@@ -825,6 +848,7 @@ function updateTraffic(data) {
 }
 
 function renderRoute(rows, previous = []) {
+  routeRenderRevision++;
   const total = c => (c.download || 0) + (c.upload || 0);
   const last = new Map(previous.map(c => [c.id, total(c)]));
   let direct = 0, proxied = 0, route, best = -1, newest = -1;
@@ -852,6 +876,7 @@ function renderRoute(rows, previous = []) {
   $('targetRegion').textContent = c?.metadata?.destinationGeoIP?.[0] || '';
   $('routeInfo').textContent = !c ? '暂无可展示的连接' :
     (proxied ? '活跃连接示例' : '当前仅有直连') + ' · 查看全部连接 ›';
+  updateRouteMap(c, route?.local);
 }
 
 function renderConns() {
@@ -993,18 +1018,100 @@ function showUptime() {
 }
 setInterval(showUptime, 1000);
 
-function drawExit(proxy) {
-  $('points').replaceChildren();
-  $('mapLabel').textContent = '';
-  if (Number.isFinite(proxy?.lon) && Number.isFinite(proxy?.lat)) {
-    const x = (180 + proxy.lon) * 400 / 360, y = (80 - proxy.lat) * 160 / 136;
-    const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-    dot.setAttribute('cx', x);
-    dot.setAttribute('cy', y);
-    dot.setAttribute('r', '4');
-    $('points').append(dot);
-    $('mapLabel').textContent = '当前出口 IP 的大致位置';
+const routePlaces = [
+  ['CN', '中国|China', 31.23, 121.47], ['HK', '香港|Hong Kong', 22.32, 114.17],
+  ['TW', '台湾|Taiwan', 25.03, 121.57], ['MO', '澳门|Macao', 22.20, 113.54],
+  ['JP', '日本|Japan|东京|大阪', 35.68, 139.69], ['KR', '韩国|Korea|首尔', 37.57, 126.98],
+  ['SG', '新加坡|Singapore|狮城', 1.35, 103.82], ['US', '美国|United States|洛杉矶|硅谷', 34.05, -118.24],
+  ['GB', '英国|United Kingdom|伦敦', 51.51, -0.13], ['DE', '德国|Germany|法兰克福', 50.11, 8.68],
+  ['FR', '法国|France|巴黎', 48.86, 2.35], ['CA', '加拿大|Canada', 43.65, -79.38],
+  ['AU', '澳大利亚|Australia|悉尼', -33.87, 151.21], ['NL', '荷兰|Netherlands', 52.37, 4.90],
+  ['IN', '印度|India', 19.08, 72.88], ['TH', '泰国|Thailand', 13.76, 100.50],
+  ['VN', '越南|Vietnam', 10.82, 106.63], ['MY', '马来西亚|Malaysia', 3.14, 101.69],
+  ['RU', '俄罗斯|Russia', 55.76, 37.62], ['BR', '巴西|Brazil', -23.55, -46.63],
+];
+function routePlace(value) {
+  const text = String(value || '');
+  const place = routePlaces.find(([code, names]) => {
+    const flag = String.fromCodePoint(...[...code].map(c => 127397 + c.charCodeAt(0)));
+    return text.includes(flag) || new RegExp('(^|[^a-z])' + code + '([^a-z]|$)', 'i').test(text) ||
+      names.split('|').some(name => text.toLowerCase().includes(name.toLowerCase()));
+  });
+  return place && {lat: place[2], lon: place[3], country: place[1].split('|')[0]};
+}
+let routeLocal, routeExit, routeConnection, routeDirect = false, routeTarget, routeTargetKey = '', routeRenderRevision = 0;
+let localLookupAt = 0, localLookupPending = false;
+const routeLocations = new Map();
+function drawRouteMap() {
+  const c = routeConnection;
+  const source = routeLocal || routePlace(c?.metadata?.sourceGeoIP?.[0]);
+  const relay = routeDirect ? null : routePlace(c?.chains?.[0]) || routeExit;
+  const target = routeTarget || routePlace(c?.metadata?.destinationGeoIP?.[0]);
+  const stops = c ? [['本机', source], ...(!routeDirect ? [['代理', relay]] : []), ['目标', target]] : [['本机', source]];
+  const valid = stops.filter(([, p]) => Number.isFinite(p?.lat) && Number.isFinite(p?.lon));
+  const svg = (tag, attributes) => {
+    const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value);
+    return node;
+  };
+  const project = p => [(180 + p.lon) * 400 / 360, (80 - p.lat) * 160 / 136];
+  const layer = $('points');
+  layer.replaceChildren();
+  for (let i = 1; i < stops.length; i++) {
+    if (!valid.includes(stops[i - 1]) || !valid.includes(stops[i])) continue;
+    const [x1, y1] = project(stops[i - 1][1]), [x2, y2] = project(stops[i][1]);
+    const path = svg('path', {d: `M${x1},${y1} Q${(x1+x2)/2},${Math.min(y1,y2)-Math.min(30,Math.abs(x2-x1)/4)} ${x2},${y2}`, fill: 'none', stroke: 'currentColor', 'stroke-width': 1.4, 'stroke-opacity': .65, 'stroke-dasharray': '4 3'});
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      path.append(svg('animate', {attributeName: 'stroke-dashoffset', from: 14, to: 0, dur: '1.4s', repeatCount: 'indefinite'}));
+    }
+    layer.append(path);
   }
+  for (const [role, p] of valid) {
+    const [cx, cy] = project(p);
+    const dot = svg('circle', {cx, cy, r: 3.5, 'data-role': role});
+    const title = svg('title', {});
+    title.textContent = role + ' · ' + (p.country || '已定位');
+    dot.append(title);
+    layer.append(svg('circle', {cx, cy, r: 7, opacity: .15}), dot);
+  }
+  $('mapLabel').textContent = stops.map(([role, p]) => role + ' · ' + (p?.country || '位置未知')).join(' → ') + (c ? '（大致位置）' : ' · 等待活跃连接');
+}
+function updateRouteMap(connection, direct) {
+  routeConnection = connection;
+  routeDirect = !!direct;
+  const key = connection?.metadata?.destinationIP || '';
+  if (key !== routeTargetKey) { routeTargetKey = key; routeTarget = null; }
+  if (coreOn && key) {
+    let entry = routeLocations.get(key);
+    if (!entry || Date.now() - entry.at > (entry.value ? 3600000 : 120000)) {
+      entry = {at: Date.now(), value: null};
+      routeLocations.set(key, entry);
+      if (routeLocations.size > 128) routeLocations.delete(routeLocations.keys().next().value);
+      request(BASE + '/api/location?ip=' + enc(key)).then(text => {
+        entry.value = JSON.parse(text);
+        if (routeTargetKey !== key || !coreOn) return;
+        routeTarget = entry.value;
+        drawRouteMap();
+      }).catch(() => {});
+    }
+    routeTarget = entry.value;
+  }
+  drawRouteMap();
+}
+function drawExit(proxy) {
+  routeExit = proxy;
+  if (!coreOn) { routeLocal = null; routeConnection = null; routeTargetKey = ''; localLookupAt = 0; }
+  if (coreOn && !localLookupPending && Date.now() - localLookupAt > 900000) {
+    localLookupPending = true;
+    localLookupAt = Date.now();
+    const generation = probeId;
+    request(BASE + '/api/check?mode=direct').then(text => {
+      if (!coreOn || generation !== probeId) { localLookupAt = 0; return; }
+      routeLocal = JSON.parse(text);
+      drawRouteMap();
+    }).catch(() => { localLookupAt = 0; }).finally(() => { localLookupPending = false; });
+  }
+  drawRouteMap();
 }
 
 function updateExit(started) {
@@ -1071,15 +1178,44 @@ $('policyExample').addEventListener('click', () => {
   return config;
 }`;
   $('policyEnabled').checked = true;
+  $('extendMode').value = 'script';
+});
+
+let scriptLibrary = [];
+function renderScriptLibrary(selected) {
+  $('policySelect').innerHTML = scriptLibrary.map(item => `<option value="${esc(item.name)}">${esc(item.name)}</option>`).join('');
+  $('policySelect').value = selected;
+}
+$('policySelect').addEventListener('change', () => {
+  const script = scriptLibrary.find(item => item.name === $('policySelect').value);
+  if (script) { $('policyName').value = script.name; $('policySource').value = script.source; }
+});
+$('policyNew').addEventListener('click', () => {
+  $('policyName').value = '';
+  $('policySource').value = 'function main(config) {\n  return config;\n}';
+  $('policyName').focus();
+});
+$('extendMode').addEventListener('change', () => { $('policyEnabled').checked = $('extendMode').value === 'script'; });
+$('policyEnabled').addEventListener('change', () => { $('extendMode').value = $('policyEnabled').checked ? 'script' : 'standard'; });
+$('configureScript').addEventListener('click', () => $('policySource').focus());
+$('advancedScripts').addEventListener('click', () => {
+  $('settings').close();
+  location.hash = 'profile';
+  $('policyEditor').open = true;
+  $('policySource').focus();
 });
 
 $('policySave').addEventListener('click', () => {
-  const script = { enabled: $('policyEnabled').checked, source: $('policySource').value };
+  const script = { enabled: $('policyEnabled').checked, name: $('policyName').value.trim() || 'skyward', source: $('policySource').value };
+  const scripts = scriptLibrary.filter(item => item.name !== script.name);
+  script.scripts = [...scripts, {name: script.name, source: script.source}];
   runAction($('policySave'), '保存中…', async () => {
     await request(BASE + '/api/subscription/script', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ url: subscription, script })
     });
+    scriptLibrary = script.scripts;
+    renderScriptLibrary(script.name);
     if (!coreOn) return '分流设置已保存，开启代理后生效';
     return script.enabled ? '分流脚本已应用' : '已停用脚本并恢复订阅规则';
   }, true);
@@ -1213,6 +1349,7 @@ async function loadNetworkSettings() {
   try {
     networkData = JSON.parse(await request(BASE + '/api/network'));
     $('netTun').checked = networkData.tunEnabled;
+    $('netBypassDomains').value = (networkData.bypassDomain || []).join('\n');
     $('netStack').value = networkData.stack;
     $('netInterfaceMode').value = networkData.interfaceNameMode;
     $('netInterface').value = networkData.interfaceName;
@@ -1243,6 +1380,7 @@ $('addTunOverride').addEventListener('click', () => {
 $('networkSave').addEventListener('click', () => {
   if (!networkData) return;
   const payload = {
+    bypassDomain: $('netBypassDomains').value.split(/\r?\n/).map(value => value.trim()).filter(Boolean),
     tunEnabled: $('netTun').checked,
     stack: $('netStack').value,
     interfaceNameMode: $('netInterfaceMode').value,
@@ -1308,6 +1446,21 @@ function applyTheme() {
 }
 systemTheme.addEventListener('change', applyTheme);
 let refreshTimer;
+let routePolling = false, routePrevious = [];
+setInterval(async () => {
+  if (routePolling || refreshing || document.hidden || !coreOn || mutating || !Number($('interval').value) ||
+      document.querySelector('[data-page="home"]').hidden) return;
+  routePolling = true;
+  const generation = revision;
+  const rendered = routeRenderRevision;
+  try {
+    const data = await api('connections');
+    if (!coreOn || mutating || revision !== generation || rendered !== routeRenderRevision) return;
+    const rows = data.connections || [];
+    renderRoute(rows, routePrevious);
+    routePrevious = rows;
+  } catch {} finally { routePolling = false; }
+}, 3000);
 function scheduleRefresh() {
   clearInterval(refreshTimer);
   const seconds = Number($('interval').value);

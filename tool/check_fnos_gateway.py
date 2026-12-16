@@ -260,6 +260,9 @@ class GatewayChecks(unittest.TestCase):
           return config;
         }'''}
         payload = {'url': url, 'script': script}
+        script['name'] = 'skyward'
+        script['scripts'] = [{'name': 'skyward', 'source': script['source']},
+                             {'name': '备用脚本', 'source': 'function main(config){return config}'}]
         def post(suffix, body):
             return self.request('POST', endpoint + suffix, body, admin=True)[0]
         config = Path(self.directory.name) / 'config.yaml'
@@ -302,6 +305,7 @@ class GatewayChecks(unittest.TestCase):
         self.assertTrue(defaults['tunEnabled'])
         defaults.pop('tunEnabled')
         settings = {
+            'bypassDomain': ['*.example.org', 'example.net'],
             'tunEnabled': True,
             'bypassPrivateRoute': False,
             'stack': 'system',
@@ -319,10 +323,12 @@ class GatewayChecks(unittest.TestCase):
         self.assertEqual(self.request('POST', '/api/network', settings)[0], 403)
         status, body = self.request('POST', '/api/network', settings, admin=True)
         self.assertEqual((status, body), (204, b''))
-        self.assertEqual(json.loads((Path(self.directory.name) / 'network.json').read_text()),
-                         {**defaults, **{key: value for key, value in settings.items() if key != 'tunEnabled'}})
+        persisted = {**defaults, **{key: value for key, value in settings.items() if key != 'tunEnabled'}}
+        persisted['bypassDomain'] = ['example.org', 'example.net']
+        self.assertEqual(json.loads((Path(self.directory.name) / 'network.json').read_text()), persisted)
         config = yaml.safe_load((Path(self.directory.name) / 'config.yaml').read_text())
         self.assertEqual(config['interface-name'], 'eth0')
+        self.assertEqual(config['rules'][:2], ['DOMAIN-SUFFIX,example.org,DIRECT', 'DOMAIN-SUFFIX,example.net,DIRECT'])
         self.assertNotIn('interfaceNameMode', config)
         self.assertEqual(config['tun']['route-address'], ['10.20.0.0/16'])
         self.assertEqual(config['tun']['include-uid'], [0, 1234])
@@ -333,6 +339,7 @@ class GatewayChecks(unittest.TestCase):
         refreshed = yaml.safe_load((Path(self.directory.name) / 'config.yaml').read_text())
         self.assertEqual(refreshed['tun']['route-address'], ['10.20.0.0/16'])
         self.assertEqual(refreshed['tun']['exclude-src-port'], [3478, 5349])
+        self.assertEqual(refreshed['rules'][:2], config['rules'][:2])
         config_before = (Path(self.directory.name) / 'config.yaml').read_bytes()
         network_before = (Path(self.directory.name) / 'network.json').read_bytes()
         REJECT_RELOAD = True
@@ -347,6 +354,11 @@ class GatewayChecks(unittest.TestCase):
                           {'exclude-src-port': [0]}, {'route-address': ['not-cidr']}):
             invalid = {**settings, 'tunOverride': overrides}
             self.assertEqual(self.request('POST', '/api/network', invalid, admin=True)[0], 400)
+        self.assertEqual(self.request('POST', '/api/network', {'bypassDomain': ['bad,REJECT']}, admin=True)[0], 400)
+        self.assertEqual(self.request('GET', '/api/location?ip=127.0.0.1')[0], 400)
+        self.assertEqual(self.request('POST', '/api/network', {'bypassDomain': []}, admin=True)[0], 204)
+        cleared = yaml.safe_load((Path(self.directory.name) / 'config.yaml').read_text())
+        self.assertFalse(any('example.org' in rule for rule in cleared['rules']))
 
     def test_patch_is_limited_to_configs(self):
         count = len(REQUESTS)

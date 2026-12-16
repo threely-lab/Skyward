@@ -25,7 +25,7 @@ ROUTE_EXCLUSIONS = (
     "ff00::/8",
 )
 DEFAULT_NETWORK = {
-    "bypassDomain": ["*zhihu.com", "*zhimg.com", "*jd.com", "100ime-iat-api.xfyun.cn", "*360buyimg.com", "localhost", "*.local", "127.*", "10.*", "172.16.*", "172.17.*", "172.18.*", "172.19.*", "172.2*", "172.30.*", "172.31.*", "192.168.*"],
+    "bypassDomain": [],
     "bypassPrivateRoute": True,
     "stack": "gvisor",
     "interfaceNameMode": "clear",
@@ -182,6 +182,13 @@ def prepare_config(config, secret, enable_tun=True, settings=None):
     elif 'route-exclude-address' not in overrides:
         tun['route-exclude-address'] = []
     _apply_webrtc(config, settings['webrtcGuard'])
+    rules = config.get('rules', [])
+    previous = config.pop('x-skyward-bypass-rules', [])
+    if isinstance(rules, list):
+        bypass = [('DOMAIN-WILDCARD,' if '*' in domain.removeprefix('*.') else 'DOMAIN-SUFFIX,') + domain.removeprefix('*.').lower() + ',DIRECT'
+                  for domain in settings['bypassDomain']]
+        config['rules'] = bypass + [rule for rule in rules if rule not in previous]
+        config['x-skyward-bypass-rules'] = bypass
 
     dns = config.get("dns")
     if not isinstance(dns, dict):

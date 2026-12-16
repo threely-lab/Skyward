@@ -19,6 +19,7 @@ async function main() {
       const page = await browser.newPage({ viewport: { width, height: 900 } });
       const errors = [], modeRequests = [];
       let core = false, tun = true;
+      let routeDestination = '192.0.2.1';
       let networkSaved;
       const networkSettings = {
         tunEnabled: true, stack: 'gvisor', interfaceNameMode: 'clear', interfaceName: '',
@@ -37,6 +38,10 @@ async function main() {
         const endpoint = decodeURIComponent(url.pathname.replace('/app/skyward', ''));
         const respond = (body, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
         if (url.pathname === '/favicon.ico') return route.fulfill({ status: 204 });
+        if (endpoint === '/api/check' && url.searchParams.get('mode') === 'direct') return respond({ip: '198.51.100.2', country: '中国', lat: 31.23, lon: 121.47});
+        if (endpoint === '/api/location') return respond(url.searchParams.get('ip') === '192.0.2.1' ?
+          {ip: routeDestination, country: '美国', lat: 34.05, lon: -118.24} :
+          {ip: routeDestination, country: '日本', lat: 35.68, lon: 139.69});
         if (endpoint === '/icon.png' || endpoint === '/coast.svg') return route.fulfill({ path: path.join(root, 'fnos/app/www', endpoint) });
         if (endpoint === '/api/check' && url.searchParams.get('mode') === 'proxy') {
           if (probeRequested) probeRequested();
@@ -108,7 +113,7 @@ async function main() {
         if (endpoint === '/mihomo/connections') return respond({ uploadTotal: 117802, downloadTotal: 18764212,
           connections: [
             { id: 'local', metadata: { host: 'local.example.com', sourceIP: 'fdfe:dcba:9876::1', network: 'tcp' }, chains: ['DIRECT'], rule: 'GeoIP' },
-            { id: 'sample', metadata: { host: 'very-long-destination.example.com', sourceIP: '127.0.0.1', destinationIP: '192.0.2.1', network: 'tcp' }, chains: [names[0], 'PROXY'], rule: 'MATCH', download: 18764212, upload: 117802 }] });
+            { id: 'sample', metadata: { host: 'very-long-destination.example.com', sourceIP: '127.0.0.1', destinationIP: routeDestination, network: 'tcp' }, chains: [names[0], 'PROXY'], rule: 'MATCH', download: 18764212, upload: 117802 }] });
         if (endpoint === '/mihomo/rules') return respond({ rules: [{ type: 'MATCH', payload: '', proxy: 'PROXY' }] });
         if (endpoint === '/api/config') return respond({ error: 'admin only' }, 403);
         if (endpoint === '/api/logs') return route.fulfill({ contentType: 'text/plain', body: 'preview core ready' });
@@ -141,6 +146,14 @@ async function main() {
       await page.waitForFunction(() => document.getElementById('exitIp').textContent === '203.0.113.8');
       assert.equal(await page.locator('#localIp').textContent(), '192.168.1.10');
       assert.equal(await page.locator('#proxyExitIp').textContent(), '203.0.113.8');
+      await page.waitForFunction(() => document.querySelectorAll('#points circle[data-role]').length === 3);
+      assert.equal(await page.locator('#points path').count(), 2);
+      assert.match(await page.locator('#mapLabel').textContent(), /本机.*中国.*代理.*香港.*目标.*美国/);
+      const targetBefore = await page.locator('#points [data-role="目标"]').getAttribute('cx');
+      routeDestination = '192.0.2.2';
+      await page.locator('#refresh').click();
+      await page.waitForFunction(() => document.getElementById('mapLabel').textContent.includes('目标 · 日本'));
+      assert.notEqual(await page.locator('#points [data-role="目标"]').getAttribute('cx'), targetBefore);
       assert.equal(await page.locator('#via').textContent(), names[0]);
       assert.equal(await page.locator('#routeSummary').textContent(), '代理 1 · 直连 1');
       assert.equal(await page.locator('[data-mode="rule"]').getAttribute('aria-pressed'), 'true');
@@ -148,13 +161,13 @@ async function main() {
       if (await page.locator('#noticeClose').isVisible()) await page.locator('#noticeClose').click();
       await page.screenshot({ path: path.join(root, 'test-results', `fnos-${width}.png`), fullPage: true });
       await page.locator('.map').screenshot({ path: path.join(root, 'test-results', `fnos-route-${width}.png`) });
-      assert.equal(await page.locator('#points circle').count(), 1);
+      assert.equal(await page.locator('#points circle[data-role]').count(), 3);
       failProbe = true;
       await page.locator('#probe').click();
       await page.waitForFunction(() => document.getElementById('proxyExitIp').textContent === '检测失败');
       assert.equal(await page.locator('#exitIp').textContent(), '检测失败');
       assert.equal(await page.locator('#localIp').textContent(), localIp);
-      assert.equal(await page.locator('#points circle').count(), 0);
+      assert.equal(await page.locator('#points circle[data-role]').count(), 3);
       failProbe = false;
       localIp = 'fd12:3456:789a:bcde:1234:5678:9abc:def0';
       exitIp = '2001:db8:1234:5678:9abc:def0:1234:5678';
@@ -180,12 +193,15 @@ async function main() {
       assert.equal(await page.locator('#subInput').inputValue(), '');
       await page.locator('#policyEditor summary').click();
       await page.locator('#policyExample').click();
+      assert.equal(await page.locator('#extendMode').inputValue(), 'script');
+      await page.locator('#policyName').fill('skyward');
       await page.locator('#policySave').click();
       await page.waitForFunction(() => document.getElementById('noticeText').textContent.includes('分流脚本已应用'));
       await page.waitForFunction(() => !document.getElementById('refresh').disabled);
       assert.match(await page.locator('#policySource').inputValue(), /DOMAIN-SUFFIX/);
+      assert.equal(await page.locator('#policySelect').inputValue(), 'skyward');
       await visit('connections');
-      await page.locator('#connSearch').fill('192.0.2.1');
+      await page.locator('#connSearch').fill(routeDestination);
       await page.locator('#conns summary').click();
       await page.locator('#refresh').click();
       await page.waitForFunction(() => !document.getElementById('refresh').disabled);
@@ -276,6 +292,9 @@ async function main() {
       await visit('mine');
       await page.locator('[data-panel="network"]').click();
       await page.locator('#network').waitFor();
+      assert.equal(await page.locator('#settings').evaluate(node => node.scrollWidth <= node.clientWidth), true, 'Network dialog overflows at ' + width);
+      await page.locator('#netBypassDomains').fill('*.example.org\nexample.net');
+      await page.locator('#settings').screenshot({ path: path.join(root, 'test-results', `fnos-network-${width}.png`) });
       assert.match(await page.locator('#network').innerText(), /没有可供应用控制的系统代理接口/);
       assert.equal(await page.locator('#netStack').inputValue(), 'gvisor');
       assert.equal(await page.locator('[data-tun-key="route-address"]').inputValue(), '10.0.0.0/8');
@@ -285,6 +304,7 @@ async function main() {
       await page.locator('#networkSave').click();
       await page.waitForFunction(() => /网络设置已(保存|应用)/.test(document.getElementById('noticeText').textContent));
       assert.equal(networkSaved.stack, 'system');
+      assert.deepEqual(networkSaved.bypassDomain, ['*.example.org', 'example.net']);
       assert.deepEqual(networkSaved.tunOverride['route-address'], ['10.0.0.0/8', '192.168.0.0/16']);
       await page.locator('#settings form button').click();
       await page.locator('[data-panel="appearance"]').click();

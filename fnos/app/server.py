@@ -98,6 +98,14 @@ def apply_script(config, script):
     if not isinstance(script, dict) or type(script.get('enabled')) is not bool:
         raise ValueError('脚本设置无效')
     source = script.get('source')
+    if 'name' in script and (not isinstance(script['name'], str) or not 1 <= len(script['name']) <= 80):
+        raise ValueError('脚本名称无效')
+    if 'scripts' in script:
+        scripts = script['scripts']
+        if not isinstance(scripts, list) or len(scripts) > 32 or not all(
+            isinstance(item, dict) and isinstance(item.get('name'), str) and 1 <= len(item['name']) <= 80 and
+            isinstance(item.get('source'), str) and len(item['source'].encode()) <= 256 * 1024 for item in scripts):
+            raise ValueError('脚本列表无效')
     if not isinstance(source, str) or len(source.encode()) > 256 * 1024:
         raise ValueError('脚本须为 256 KiB 以内的文本')
     if not script['enabled']:
@@ -295,6 +303,16 @@ def validate_network_settings(payload):
     domains = settings.get('bypassDomain')
     if not isinstance(domains, list) or len(domains) > 256 or not all(isinstance(item, str) and 0 < len(item) <= 253 for item in domains):
         raise ValueError('绕过域名列表无效')
+    for domain in domains:
+        name = domain.removeprefix('*.').rstrip('.')
+        try:
+            labels = name.encode('idna').decode().split('.')
+        except UnicodeError:
+            raise ValueError('排除域名格式无效') from None
+        if any(not label or len(label) > 63 or label.startswith('-') or label.endswith('-') or
+               not all(c.isascii() and (c.isalnum() or c in '-*') for c in label) for label in labels):
+            raise ValueError('排除域名格式无效')
+    settings['bypassDomain'] = list(dict.fromkeys(domain.removeprefix('*.').rstrip('.').encode('idna').decode().lower() for domain in domains))
     overrides = settings.get('tunOverride')
     allowed = {'mtu', 'congestion-controller', 'route-address', 'route-exclude-address', 'dns-hijack', 'udp-timeout', 'disable-icmp-forwarding', 'gso', 'strict-route', 'include-interface', 'exclude-interface', 'include-uid', 'exclude-uid', 'exclude-src-port', 'exclude-dst-port'}
     if not isinstance(overrides, dict) or not set(overrides).issubset(allowed):
@@ -330,7 +348,7 @@ def validate_network_settings(payload):
     return settings
 
 
-def check_ip(use_proxy):
+def check_ip(use_proxy, address=''):
     if use_proxy:
         proxy = urllib.request.ProxyHandler({
             "http": "http://127.0.0.1:7892",
@@ -340,7 +358,7 @@ def check_ip(use_proxy):
         proxy = urllib.request.ProxyHandler({})
     opener = urllib.request.build_opener(proxy)
     try:
-        with opener.open('https://ipwho.is/?lang=zh-CN', timeout=5) as response:
+        with opener.open('https://ipwho.is/' + address + '?lang=zh-CN', timeout=5) as response:
             info = json.load(response)
         if info.get('success') and info.get('ip'):
             return {'ip': str(ipaddress.ip_address(info['ip'])),
@@ -349,6 +367,8 @@ def check_ip(use_proxy):
                     'lat': info.get('latitude'), 'lon': info.get('longitude')}
     except (OSError, ValueError, AttributeError):
         pass
+    if address:
+        raise ValueError('暂时无法定位目标 IP')
     with opener.open('https://api.ipify.org?format=json', timeout=6) as response:
         return {'ip': str(ipaddress.ip_address(json.load(response).get('ip')))}
 
@@ -480,6 +500,17 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.send_json(200, json.dumps(check_ip(mode != 'direct')).encode())
             except (OSError, ValueError) as error:
                 return self.send_json(502, json.dumps({"error": str(error)}).encode())
+        if path == PREFIX + '/api/location':
+            try:
+                address = ipaddress.ip_address(urllib.parse.parse_qs(split.query).get('ip', [''])[0])
+                if not address.is_global:
+                    raise ValueError('仅支持公网 IP 定位')
+            except ValueError as error:
+                return self.send_json(400, json.dumps({'error': str(error)}).encode())
+            try:
+                return self.send_json(200, json.dumps(check_ip(False, str(address))).encode())
+            except (OSError, ValueError) as error:
+                return self.send_json(502, json.dumps({'error': str(error)}).encode())
         if path.startswith(PREFIX + "/mihomo/"):
             return self.proxy("GET")
         super().do_GET()
