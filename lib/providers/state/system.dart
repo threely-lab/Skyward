@@ -11,9 +11,7 @@ UpdateParams updateParams(Ref ref) {
   return ref.watch(
     patchClashConfigProvider.select(
       (state) => state.toUpdateParams(
-        authentication: supportsInboundAuthentication()
-            ? authentication.credentials
-            : const [],
+        authentication: authentication.credentials,
         skipCertVerify: !checkCertificate,
       ),
     ),

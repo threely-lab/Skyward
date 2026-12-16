@@ -45,6 +45,7 @@ jobs:
           dart format --output=none --set-exit-if-changed \
             lib/common/core_capabilities.dart lib/common/task.dart \
             lib/common/http.dart \
+            lib/models/clash_config.dart \
             lib/providers/state/custom.dart lib/providers/state/system.dart \
             lib/views/config/dns.dart lib/views/config/general.dart \
             lib/views/config/network.dart lib/views/config/ntp.dart \
@@ -65,6 +66,7 @@ jobs:
           flutter analyze --no-fatal-infos \
             lib/common/core_capabilities.dart lib/common/task.dart \
             lib/common/http.dart \
+            lib/models/clash_config.dart \
             lib/providers/state/custom.dart lib/providers/state/system.dart \
             lib/views/config/dns.dart lib/views/config/general.dart \
             lib/views/config/network.dart lib/views/config/ntp.dart \

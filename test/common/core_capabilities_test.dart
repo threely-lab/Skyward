@@ -45,6 +45,13 @@ void main() {
     test('reports inbound authentication only for the default core', () {
       expect(supportsInboundAuthentication(rustCore: true), isFalse);
       expect(supportsInboundAuthentication(rustCore: false), isTrue);
+      expect(
+        const PatchClashConfig().toUpdateParams(
+          authentication: ['user:pass'],
+          skipCertVerify: false,
+        ).authentication,
+        isRustCore() ? isEmpty : equals(['user:pass']),
+      );
     });
 
     test('limits DNS, TUN, NTP and sniffer overrides to consumed settings', () {

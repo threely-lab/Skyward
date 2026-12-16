@@ -74,6 +74,15 @@ void main() {
       final container = ProviderContainer();
       addTearDown(container.dispose);
       globalState.container = container;
+      container.read(networkSettingProvider.notifier).update(
+        (state) => state.copyWith(
+          authentication: const AuthenticationProps(
+            enable: true,
+            username: 'user',
+            password: 'pass',
+          ),
+        ),
+      );
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: container,

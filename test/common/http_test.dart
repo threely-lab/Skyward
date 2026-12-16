@@ -92,9 +92,7 @@ void main() {
 
     expect(
       SkywardHttpOverrides.findProxyFor(container, remote),
-      isRustCore()
-          ? 'PROXY localhost:7890'
-          : 'PROXY user:pass@localhost:7890',
+      isRustCore() ? 'PROXY localhost:7890' : 'PROXY user:pass@localhost:7890',
     );
 
     container.read(networkSettingProvider.notifier).value = const NetworkProps()
