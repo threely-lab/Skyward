@@ -74,6 +74,7 @@ stable="$(node -e '
     const list = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
     const isStable = (r) => !r.prerelease &&
       !/-rust$/.test(r.tag_name) &&
+      !(r.assets || []).some((a) => /\.fpk$/i.test(a.name)) &&
       !/^(preview-|dev-|rust-test-)/.test(r.tag_name) &&
       !/-test[.\d]*$/.test(r.tag_name);
     const r = (Array.isArray(list) ? list : []).filter(isStable)
@@ -179,6 +180,23 @@ else
   echo "warning: releases unreachable; page omits the Rust-core card" >&2
   printf '{}\n' >"$out/platform-releases.json"
 fi
+
+# fnOS packages have their own version line and must not replace desktop releases.
+fnos_release="$(node -e '
+  const fs = require("fs");
+  const list = fs.existsSync(process.argv[1]) && fs.statSync(process.argv[1]).size
+    ? JSON.parse(fs.readFileSync(process.argv[1], "utf8")) : [];
+  const r = list.filter((r) => !r.draft && !r.prerelease &&
+    (r.assets || []).some((a) => /\.fpk$/i.test(a.name)))
+    .sort((a, b) => new Date(b.published_at) - new Date(a.published_at))[0];
+  console.log(JSON.stringify(r ? {
+    tag: r.tag_name, publishedAt: r.published_at, url: r.html_url,
+    assets: r.assets.filter((a) => /\.fpk$/i.test(a.name)).map((a) => ({
+      name: a.name, size: a.size, url: a.browser_download_url,
+    })),
+  } : null));
+' "$releases_list")"
+printf '%s\n' "$fnos_release" >"$out/fnos-release.json"
 
 # The changelog is built from this repository's own releases, so the timeline
 # carries our version numbers and our notes rather than the pre-fork history in

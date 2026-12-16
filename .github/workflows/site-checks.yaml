@@ -1,0 +1,78 @@
+name: Website checks
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'site/**'
+      - 'tool/build_site.sh'
+      - 'tool/render_site.mjs'
+      - '.github/workflows/site-checks.yaml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Assemble site
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SITE_URL: https://skyward-web.pages.dev
+        run: |
+          bash -n tool/build_site.sh
+          node --check site/assets/site.js
+          bash tool/build_site.sh _site
+      - name: Check downloads in both languages
+        run: |
+          npm install --prefix "$RUNNER_TEMP/site-checks" --no-save playwright@1.58.2
+          "$RUNNER_TEMP/site-checks/node_modules/.bin/playwright" install --with-deps chromium
+          python3 -m http.server 8765 --directory _site &
+          NODE_PATH="$RUNNER_TEMP/site-checks/node_modules" node <<'JS'
+          const assert = require('node:assert/strict');
+          const fs = require('node:fs');
+          const { chromium } = require('playwright');
+          (async () => {
+            const stable = JSON.parse(fs.readFileSync('_site/release.json'));
+            const fnos = JSON.parse(fs.readFileSync('_site/fnos-release.json'));
+            assert(!/rust|fnos/i.test(stable.tag), 'NAS/Rust release replaced stable');
+            assert(fnos.assets.some(a => /amd64.*\.fpk$/i.test(a.name)));
+            assert(fnos.assets.some(a => /arm64.*\.fpk$/i.test(a.name)));
+            assert(fnos.assets.every(a => a.url.startsWith('https://github.com/threely-lab/Skyward/releases/download/') && a.name.endsWith('.fpk')));
+            const browser = await chromium.launch();
+            try {
+              for (const width of [1280, 390]) {
+                for (const lang of ['en', 'zh']) {
+                  const page = await browser.newPage({ viewport: { width, height: 900 }, locale: lang });
+                  const errors = [];
+                  page.on('pageerror', e => errors.push(e.message));
+                  await page.goto(`http://localhost:8765/${lang === 'zh' ? 'zh/' : '?lang=en'}`);
+                  await page.locator('#fnos-card').waitFor({ state: 'visible' });
+                  assert.equal(await page.locator('#fnos-assets a').count(), fnos.assets.length);
+                  assert((await page.locator('#fnos-version').textContent()).includes(fnos.tag));
+                  assert.equal(await page.locator('#fnos-all').getAttribute('href'), fnos.url);
+                  assert((await page.locator('#fnos-card').textContent()).includes('1.1.3100'));
+                  for (const theme of ['dark', 'light', 'paper']) {
+                    await page.evaluate(value => document.documentElement.dataset.theme = value, theme);
+                    assert(await page.locator('#fnos-assets').evaluate(e => e.scrollWidth <= e.clientWidth + 1), 'fnOS downloads overflow');
+                  }
+                  assert.deepEqual(errors, []);
+                  console.log(`${lang} ${width}px: fnOS downloads passed`);
+                  await page.close();
+                }
+              }
+            } finally { await browser.close(); }
+          })().catch(error => { console.error(error); process.exit(1); });
+          JS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: skyward-site
+          path: _site
+          if-no-files-found: error
