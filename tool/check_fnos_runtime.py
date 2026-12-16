@@ -65,6 +65,12 @@ def check_off():
 def check_runtime():
     status, config = api("/configs")
     assert status == 200 and config["tun"]["enable"], config
+    assert config['interface-name'] == 'eth0'
+    assert 'interfaceNameMode' not in config
+    assert config['tun']['mtu'] == 1400
+    assert config['tun']['udp-timeout'] == 45
+    assert config['tun']['exclude-src-port'] == [3478, 5349]
+    assert config['tun']['exclude-dst-port'] == [19302]
     device = config["tun"]["device"]
     addresses = json.loads(run("ip", "-j", "address", "show", "dev", device))[0]["addr_info"]
     assert any(address["family"] == "inet" for address in addresses), addresses
@@ -123,6 +129,17 @@ with tempfile.TemporaryDirectory(prefix="skyward-fnos-runtime-") as directory:
     data = temporary / "data"
     data.mkdir(mode=0o700)
     os.chown(data, account.pw_uid, account.pw_gid)
+    (data / 'network.json').write_text(json.dumps({
+        'interfaceNameMode': 'custom',
+        'interfaceName': 'eth0',
+        'tunOverride': {
+            'mtu': 1400,
+            'udp-timeout': 45,
+            'exclude-src-port': [3478, 5349],
+            'exclude-dst-port': [19302],
+        },
+    }))
+    os.chown(data / 'network.json', account.pw_uid, account.pw_gid)
     upgrade = temporary / "upgrade"
     upgrade.mkdir(mode=0o700)
     environment = dict(os.environ, TRIM_APPDEST=str(app), TRIM_PKGVAR=str(data),

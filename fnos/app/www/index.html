@@ -165,9 +165,22 @@
   .settings-group svg.icon { padding: 6px; background: var(--bg); }
   .settings-caption { font-size: 14px; color: var(--muted); font-weight: 500; margin: 22px 17px 8px; }
   .settings-note { margin: -10px 17px 22px; font-size: 13px; color: var(--muted); }
+  .network-section { margin: 18px 0 24px; }
+  .network-section h3 { margin: 0 0 7px; font-size: 15px; }
+  .network-section > p { margin: 0 0 10px; color: var(--muted); font-size: 13px; }
+  .network-row { display: grid; grid-template-columns: minmax(0,1fr) minmax(180px,280px); align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+  .network-row label { min-width: 0; }
+  .network-row small { display: block; color: var(--muted); }
+  .network-row input, .network-row select, .network-row textarea { width: 100%; }
+  .network-row textarea { min-height: 76px; resize: vertical; }
+  .network-check { display: flex; justify-content: flex-end; }
+  .network-check input { width: 22px; min-height: 22px; accent-color: var(--accent); }
+  .network-actions { position: sticky; bottom: -20px; padding: 12px 0 4px; background: var(--card); }
+  #tunOverrides { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(290px,100%),1fr)); gap: 0 20px; }
   #settings { width: min(540px,94vw); max-height: 88dvh; border: 0; padding: 20px; border-radius: 24px;
     background: var(--card); color: var(--ink); box-shadow: 0 16px 60px #10102025; }
   #settings:has(#advanced:not([hidden])) { width: min(860px,94vw); }
+  #settings:has(#network:not([hidden])) { width: min(860px,94vw); }
   #settings::backdrop { background: #14142955; }
   #settings h2 { margin: 0; font-size: 20px; flex: 1; }
   #settings form { margin-bottom: 18px; }
@@ -261,7 +274,7 @@
 <main class="wrap">
   <header>
     <h1 id="title">仪表盘</h1>
-    <small id="appVersion" class="muted">v1.1.10</small>
+    <small id="appVersion" class="muted">v1.1.11</small>
     <span class="spacer"></span>
     <span id="status" class="badge">检查中…</span>
     <span id="updatedAt" class="muted numeric" aria-live="polite">每 8 秒自动刷新</span>
@@ -379,6 +392,7 @@
   <h2 class="settings-caption">设置</h2>
   <div class="card settings-group">
     <button data-panel="appearance"><svg class="icon" viewBox="0 0 24 24"><path d="M3 7h5m4 0h9M3 17h9m4 0h5"/><circle cx="10" cy="7" r="2"/><circle cx="14" cy="17" r="2"/></svg>偏好设置</button>
+    <button data-panel="network"><svg class="icon" viewBox="0 0 24 24"><use href="#globe"/></svg>网络</button>
     <button data-panel="backup"><svg class="icon" viewBox="0 0 24 24"><path d="M7 18H6a4 4 0 0 1-1-8 7 7 0 0 1 14-1 5 5 0 0 1-1 9h-1M12 21V11m-4 4 4-4 4 4"/></svg>备份与恢复</button>
     <button data-panel="advanced"><svg class="icon" viewBox="0 0 24 24"><path d="M21 7a6 6 0 0 1-8 7L6 21a2 2 0 0 1-3-3l7-7a6 6 0 0 1 7-8l-4 4 4 4z"/></svg>进阶配置</button>
     <button data-panel="diagnostics"><svg class="icon" viewBox="0 0 24 24"><use href="#activity"/></svg>诊断</button>
@@ -397,6 +411,38 @@
       <label class="well">外观<select id="theme"><option value="system">跟随系统</option><option value="light">浅色</option><option value="dark">深色</option></select></label>
       <label class="well">自动刷新<select id="interval"><option value="8">8 秒</option><option value="15">15 秒</option><option value="25">25 秒</option><option value="0">关闭</option></select></label>
       <p class="hint">仅在页面可见时刷新。关闭后可点击顶部刷新按钮获取最新数据。</p>
+    </div>
+    <div id="network" hidden>
+      <div class="network-section">
+        <h3>系统</h3>
+        <p>fnOS 没有可供应用控制的系统代理接口，因此系统代理和按域名绕过列表不可用。NAS 本机代理地址为 127.0.0.1:7892；需要代理的服务请在其网络设置中填写。</p>
+      </div>
+      <div class="network-section">
+        <h3>选项</h3>
+        <div class="network-row"><label for="netTun">TUN 虚拟网卡<small>接管 NAS 发起的网络流量；关闭时仍可使用本机代理端口。</small></label><span class="network-check"><input id="netTun" type="checkbox"></span></div>
+        <div class="network-row"><label for="netStack">协议栈</label><select id="netStack"><option>gvisor</option><option>system</option><option>mixed</option></select></div>
+        <div class="network-row"><label for="netInterfaceMode">出站网卡模式</label><select id="netInterfaceMode"><option value="clear">清空</option><option value="follow">跟随配置</option><option value="custom">自定义</option></select></div>
+        <div class="network-row" id="netInterfaceRow"><label for="netInterface">网卡名称</label><input id="netInterface" maxlength="128" placeholder="例如 eth0"></div>
+        <div class="network-row"><label for="netBypassPrivate">绕过私有路由地址<small>局域网、回环和组播地址不经过 TUN。</small></label><span class="network-check"><input id="netBypassPrivate" type="checkbox"></span></div>
+      </div>
+      <div class="network-section">
+        <h3>TUN</h3>
+        <p>覆写值直接作用于 Linux TUN 配置；列表项每行填写一个值。</p>
+        <div id="tunOverrides"></div>
+        <div class="network-row"><label for="tunOverrideKey">添加 Linux TUN 覆写</label><span class="row"><select id="tunOverrideKey"><option value="">选择设置项</option></select><button id="addTunOverride" class="small" type="button">添加</button></span></div>
+      </div>
+      <div class="network-section">
+        <h3>WebRTC 防护</h3>
+        <div class="network-row"><label for="netWebrtc">防护方式<small>规则会放在订阅规则之前。</small></label><select id="netWebrtc"><option value="block">阻止地址探测</option><option value="proxy">通过代理</option><option value="off">关闭</option></select></div>
+      </div>
+      <div class="network-section">
+        <h3>出站</h3>
+        <div class="network-row"><label for="netDisableKeepAlive">禁用 TCP keep-alive</label><span class="network-check"><input id="netDisableKeepAlive" type="checkbox"></span></div>
+        <div class="network-row"><label for="netKeepAliveIdle">TCP keep-alive 空闲时间（秒）</label><input id="netKeepAliveIdle" type="number" min="0" max="3600"></div>
+        <div class="network-row"><label for="netKeepAliveInterval">TCP keep-alive 探测间隔（秒）</label><input id="netKeepAliveInterval" type="number" min="0" max="3600"></div>
+        <div class="network-row"><label for="netRoutingMark">Linux 路由标记</label><input id="netRoutingMark" type="number" min="0" max="4294967295"></div>
+      </div>
+      <div class="row network-actions"><span class="hint">保存时立即应用；代理关闭时保存并在下次启动生效。</span><button id="networkSave" class="primary" type="button" data-mutation>保存并应用</button></div>
     </div>
     <div id="diagnostics" hidden>
       <button id="ipCheck">出口 IP 检测</button>
@@ -1103,8 +1149,118 @@ document.querySelectorAll('[data-panel]').forEach(button => {
     });
     $('settings').showModal();
     if (button.dataset.panel === 'logPanel') $('logRefresh').click();
+    if (button.dataset.panel === 'network') loadNetworkSettings();
   });
 });
+
+const tunOverrideFields = [
+  ['mtu', 'MTU', 'number'],
+  ['congestion-controller', '拥塞控制器', 'congestion'],
+  ['strict-route', '严格路由', 'boolean'],
+  ['route-address', '路由地址', 'list'],
+  ['route-exclude-address', '排除路由地址', 'list'],
+  ['dns-hijack', 'DNS 劫持', 'list'],
+  ['udp-timeout', 'UDP 超时时间', 'number'],
+  ['disable-icmp-forwarding', '禁用 ICMP 转发', 'boolean'],
+  ['gso', 'GSO', 'boolean'],
+  ['include-interface', '包含网卡', 'list'],
+  ['exclude-interface', '排除网卡', 'list'],
+  ['include-uid', '包含 UID', 'list'],
+  ['exclude-uid', '排除 UID', 'list'],
+  ['exclude-src-port', '排除源端口', 'list'],
+  ['exclude-dst-port', '排除目标端口', 'list'],
+];
+let networkData = null;
+
+function setInterfaceEditor() {
+  const custom = $('netInterfaceMode').value === 'custom';
+  $('netInterfaceRow').hidden = !custom;
+  $('netInterface').disabled = !custom;
+}
+
+function renderTunOverrides() {
+  const overrides = networkData?.tunOverride || {};
+  const selected = new Set(Object.keys(overrides));
+  const keySelect = $('tunOverrideKey');
+  keySelect.innerHTML = '<option value="">选择设置项</option>' + tunOverrideFields
+    .filter(([key]) => !selected.has(key))
+    .map(([key, label]) => `<option value="${esc(key)}">${esc(label)}</option>`).join('');
+  $('addTunOverride').disabled = !keySelect.value && keySelect.options.length === 1;
+  $('tunOverrides').innerHTML = tunOverrideFields.filter(([key]) => selected.has(key)).map(([key, label, type]) => {
+    const value = overrides[key];
+    let editor;
+    if (type === 'list') editor = `<textarea data-tun-key="${esc(key)}" aria-label="${esc(label)}">${esc(Array.isArray(value) ? value.join('\n') : '')}</textarea>`;
+    else if (type === 'boolean') editor = `<input data-tun-key="${esc(key)}" type="checkbox" ${value ? 'checked' : ''}>`;
+    else if (type === 'congestion') editor = `<select data-tun-key="${esc(key)}"><option value="reno" ${value === 'reno' ? 'selected' : ''}>reno</option><option value="cubic" ${value === 'cubic' ? 'selected' : ''}>cubic</option><option value="bbr" ${value === 'bbr' ? 'selected' : ''}>bbr</option></select>`;
+    else editor = `<input data-tun-key="${esc(key)}" type="number" min="${key === 'mtu' ? 1280 : 1}" max="${key === 'udp-timeout' ? 4294967295 : 65535}" value="${esc(value)}">`;
+    return `<div class="network-row"><label>${esc(label)}</label><span class="row">${editor}<button class="small" type="button" data-remove-tun="${esc(key)}" aria-label="移除${esc(label)}">移除</button></span></div>`;
+  }).join('');
+  $('tunOverrides').querySelectorAll('[data-tun-key]').forEach(input => input.addEventListener('change', () => {
+    const [, , type] = tunOverrideFields.find(([key]) => key === input.dataset.tunKey);
+    const raw = type === 'boolean' ? input.checked : input.value;
+    const key = input.dataset.tunKey;
+    const numericList = ['include-uid', 'exclude-uid', 'exclude-src-port', 'exclude-dst-port'].includes(key);
+    networkData.tunOverride[key] = type === 'number' ? Number(raw) :
+      type === 'list' ? raw.split(/\r?\n/).map(item => item.trim()).filter(Boolean).map(item => numericList ? Number(item) : item) : raw;
+  }));
+  $('tunOverrides').querySelectorAll('[data-remove-tun]').forEach(button => button.addEventListener('click', () => {
+    delete networkData.tunOverride[button.dataset.removeTun];
+    renderTunOverrides();
+  }));
+}
+
+async function loadNetworkSettings() {
+  try {
+    networkData = JSON.parse(await request(BASE + '/api/network'));
+    $('netTun').checked = networkData.tunEnabled;
+    $('netStack').value = networkData.stack;
+    $('netInterfaceMode').value = networkData.interfaceNameMode;
+    $('netInterface').value = networkData.interfaceName;
+    $('netBypassPrivate').checked = networkData.bypassPrivateRoute;
+    $('netWebrtc').value = networkData.webrtcGuard;
+    $('netDisableKeepAlive').checked = networkData.disableKeepAlive;
+    $('netKeepAliveIdle').value = networkData.keepAliveIdle;
+    $('netKeepAliveInterval').value = networkData.keepAliveInterval;
+    $('netRoutingMark').value = networkData.routingMark;
+    setInterfaceEditor();
+    renderTunOverrides();
+  } catch (error) { notify('读取网络设置失败：' + error.message, 'error'); }
+}
+
+$('netInterfaceMode').addEventListener('change', setInterfaceEditor);
+$('tunOverrideKey').addEventListener('change', () => {
+  $('addTunOverride').disabled = !$('tunOverrideKey').value;
+});
+$('addTunOverride').addEventListener('click', () => {
+  const key = $('tunOverrideKey').value;
+  const field = tunOverrideFields.find(([name]) => name === key);
+  if (!field || !networkData) return;
+  networkData.tunOverride[key] = field[2] === 'list' ? [] : field[2] === 'boolean' ? false :
+    field[2] === 'number' ? (key === 'mtu' ? 1500 : 30) : 'cubic';
+  renderTunOverrides();
+});
+
+$('networkSave').addEventListener('click', () => {
+  if (!networkData) return;
+  const payload = {
+    tunEnabled: $('netTun').checked,
+    stack: $('netStack').value,
+    interfaceNameMode: $('netInterfaceMode').value,
+    interfaceName: $('netInterface').value.trim(),
+    bypassPrivateRoute: $('netBypassPrivate').checked,
+    webrtcGuard: $('netWebrtc').value,
+    disableKeepAlive: $('netDisableKeepAlive').checked,
+    keepAliveIdle: Number($('netKeepAliveIdle').value),
+    keepAliveInterval: Number($('netKeepAliveInterval').value),
+    routingMark: Number($('netRoutingMark').value),
+    tunOverride: networkData.tunOverride,
+  };
+  runAction($('networkSave'), '应用中…', async () => {
+    await request(BASE + '/api/network', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload) });
+    return coreOn ? '网络设置已应用' : '网络设置已保存，开启代理后生效';
+  }, true);
+});
+
 $('configEdit').addEventListener('click', () => {
   $('editor').open = true;
   runAction($('configEdit'), '读取中…', async () => {

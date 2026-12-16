@@ -22,7 +22,7 @@ APP_DIR = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(APP_DIR, "lib"))
 
 import yaml
-from config_utils import controller_secret, prepare_config, saved_mode, tun_enabled
+from config_utils import controller_secret, network_settings, prepare_config, saved_mode, tun_enabled
 from http.server import SimpleHTTPRequestHandler
 from socketserver import ThreadingMixIn, UnixStreamServer
 
@@ -138,8 +138,9 @@ def replace_text(path, text):
             Path(f.name).unlink(missing_ok=True)
 
 
-def save_and_reload(config, subscription="", script=None, *, tun=None, info=None):
-    config = prepare_config(config, controller_secret(), tun_enabled(PKGVAR) if tun is None else tun)
+def save_and_reload(config, subscription="", script=None, *, tun=None, info=None, network=None):
+    settings = network_settings(PKGVAR) if network is None else network
+    config = prepare_config(config, controller_secret(), tun_enabled(PKGVAR) if tun is None else tun, settings)
     config['mode'] = saved_mode(PKGVAR) or config['mode']
     text = yaml.safe_dump(
         config, allow_unicode=True, sort_keys=False, default_flow_style=False
@@ -149,6 +150,8 @@ def save_and_reload(config, subscription="", script=None, *, tun=None, info=None
         changes[SUB_INFO] = json.dumps(info)
     if tun is not None:
         changes[Path(PKGVAR) / 'tun.enabled'] = '1' if tun else '0'
+    if network is not None:
+        changes[Path(PKGVAR) / 'network.json'] = json.dumps(network, ensure_ascii=False)
     if script is not None:
         changes[script_path(subscription)] = json.dumps(script)
     with PROFILE_LOCK:
@@ -261,6 +264,70 @@ def save_config_text(text):
     if not isinstance(config, dict):
         raise ValueError("配置不是有效的 Clash YAML")
     return save_and_reload(config, current_subscription())
+
+
+def validate_network_settings(payload):
+    if not isinstance(payload, dict):
+        raise ValueError('网络设置格式无效')
+    allowed_settings = set(network_settings(PKGVAR)) | {'tunEnabled'}
+    if not set(payload).issubset(allowed_settings):
+        raise ValueError('包含不支持的网络设置')
+    settings = {**network_settings(PKGVAR), **payload}
+    if 'tunEnabled' in settings and type(settings['tunEnabled']) is not bool:
+        raise ValueError('TUN 开关值无效')
+    for key in ('bypassPrivateRoute', 'disableKeepAlive'):
+        if type(settings.get(key)) is not bool:
+            raise ValueError(f'{key} 设置无效')
+    for key, minimum, maximum in (('keepAliveIdle', 0, 3600), ('keepAliveInterval', 0, 3600), ('routingMark', 0, 0xFFFFFFFF)):
+        value = settings.get(key)
+        if type(value) is not int or not minimum <= value <= maximum:
+            raise ValueError(f'{key} 必须在 {minimum} 到 {maximum} 之间')
+    if settings.get('stack') not in ('gvisor', 'system', 'mixed'):
+        raise ValueError('协议栈无效')
+    if settings.get('interfaceNameMode') not in ('clear', 'follow', 'custom'):
+        raise ValueError('出站网卡模式无效')
+    if not isinstance(settings.get('interfaceName'), str) or len(settings['interfaceName']) > 128:
+        raise ValueError('网卡名称无效')
+    if settings['interfaceNameMode'] == 'custom' and not settings['interfaceName'].strip():
+        raise ValueError('自定义网卡名称不能为空')
+    if settings.get('webrtcGuard') not in ('block', 'proxy', 'off'):
+        raise ValueError('WebRTC 防护模式无效')
+    domains = settings.get('bypassDomain')
+    if not isinstance(domains, list) or len(domains) > 256 or not all(isinstance(item, str) and 0 < len(item) <= 253 for item in domains):
+        raise ValueError('绕过域名列表无效')
+    overrides = settings.get('tunOverride')
+    allowed = {'mtu', 'congestion-controller', 'route-address', 'route-exclude-address', 'dns-hijack', 'udp-timeout', 'disable-icmp-forwarding', 'gso', 'strict-route', 'include-interface', 'exclude-interface', 'include-uid', 'exclude-uid', 'exclude-src-port', 'exclude-dst-port'}
+    if not isinstance(overrides, dict) or not set(overrides).issubset(allowed):
+        raise ValueError('TUN 覆写设置无效')
+    list_limits = {'route-address': 253, 'route-exclude-address': 253, 'dns-hijack': 253,
+                   'include-interface': 128, 'exclude-interface': 128}
+    for key, item_limit in list_limits.items():
+        if key in overrides and (not isinstance(overrides[key], list) or len(overrides[key]) > 256 or not all(isinstance(item, str) and 0 < len(item) <= item_limit for item in overrides[key])):
+            raise ValueError(f'{key} 列表无效')
+    for key in ('route-address', 'route-exclude-address'):
+        try:
+            if key in overrides:
+                for item in overrides[key]:
+                    ipaddress.ip_network(item, strict=False)
+        except ValueError:
+            raise ValueError(f'{key} 必须是有效的 CIDR 地址') from None
+    for key in ('include-uid', 'exclude-uid', 'exclude-src-port', 'exclude-dst-port'):
+        limit = 0xFFFFFFFF if 'uid' in key else 65535
+        if key in overrides and (not isinstance(overrides[key], list) or len(overrides[key]) > 256 or not all(type(item) is int and 0 <= item <= limit for item in overrides[key])):
+            raise ValueError(f'{key} 列表无效')
+    if 'mtu' in overrides and (type(overrides['mtu']) is not int or not 1280 <= overrides['mtu'] <= 65535):
+        raise ValueError('mtu 必须在 1280 到 65535 之间')
+    if 'udp-timeout' in overrides and (type(overrides['udp-timeout']) is not int or not 1 <= overrides['udp-timeout'] <= 0xFFFFFFFF):
+        raise ValueError('udp-timeout 数值无效')
+    for key in ('exclude-src-port', 'exclude-dst-port'):
+        if key in overrides and any(item == 0 for item in overrides[key]):
+            raise ValueError(f'{key} 端口必须在 1 到 65535 之间')
+    if 'congestion-controller' in overrides and overrides['congestion-controller'] not in ('reno', 'cubic', 'bbr'):
+        raise ValueError('congestion-controller 值无效')
+    for key in ('strict-route', 'disable-icmp-forwarding', 'gso'):
+        if key in overrides and type(overrides[key]) is not bool:
+            raise ValueError(f'{key} 开关无效')
+    return settings
 
 
 def check_ip(use_proxy):
@@ -396,6 +463,10 @@ class Handler(SimpleHTTPRequestHandler):
                 state['script'] = read_script(raw)
                 self.dashboard = True
             return self.send_json(200, json.dumps(state).encode())
+        if path == PREFIX + '/api/network':
+            settings = network_settings(PKGVAR)
+            settings['tunEnabled'] = tun_enabled(PKGVAR)
+            return self.send_json(200, json.dumps(settings, ensure_ascii=False).encode())
         if path == PREFIX + "/api/logs":
             return self.send_json(200, read_logs().encode("utf-8"), "text/plain; charset=utf-8")
         if path == PREFIX + "/api/config":
@@ -415,6 +486,18 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_POST(self):
         path = urllib.parse.urlsplit(self.path).path
+        if path == PREFIX + '/api/network':
+            if not self.is_admin():
+                return self.send_json(403, b'{}')
+            try:
+                settings = validate_network_settings(json.loads(self.body_bytes()))
+                enable_tun = settings.pop('tunEnabled', None)
+                with PROFILE_LOCK:
+                    config = yaml.safe_load(Path(CONFIG_PATH).read_text(encoding='utf-8'))
+                    result = save_and_reload(config, current_subscription(), tun=enable_tun, network=settings)
+                return self.send_json(*result)
+            except (ValueError, OSError, yaml.YAMLError) as error:
+                return self.send_json(400, json.dumps({'error': str(error)}).encode())
         if path == PREFIX + '/api/tun':
             if not self.is_admin():
                 return self.send_json(403, b'{}')

@@ -16,6 +16,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 
 ROOT = Path(__file__).resolve().parent.parent
 REQUESTS = []
+REJECT_RELOAD = False
 
 
 class Upstream(BaseHTTPRequestHandler):
@@ -33,6 +34,9 @@ class Upstream(BaseHTTPRequestHandler):
 
     def do_PUT(self):
         payload = self.rfile.read(int(self.headers.get("Content-Length", "0")))
+        if self.path == '/configs?force=true' and REJECT_RELOAD:
+            self.send_error(400, 'reload rejected')
+            return
         if self.path == '/configs?force=true' and 'INVALID' in Path(json.loads(payload)['path']).read_text():
             self.send_error(400)
             return
@@ -240,6 +244,7 @@ class GatewayChecks(unittest.TestCase):
                 "fc00::/7",
                 "fe80::/10",
                 "ff00::/8",
+                "0.0.0.0/0",
             ],
         )
         status, body = self.request("GET", "/api/config")
@@ -266,7 +271,10 @@ class GatewayChecks(unittest.TestCase):
         self.assertEqual(post('/refresh', {}), 204)
         original = config.read_text()
         self.assertFalse(yaml.safe_load(original)['tun']['enable'])
-        self.assertEqual(yaml.safe_load(original)['rules'], ['DOMAIN-SUFFIX,example.com,视频', 'MATCH,DIRECT'])
+        self.assertEqual(yaml.safe_load(original)['rules'], [
+            'DST-PORT,3478,REJECT', 'DST-PORT,5349,REJECT', 'DST-PORT,19302,REJECT',
+            'DOMAIN-KEYWORD,stun,REJECT', 'DOMAIN-SUFFIX,example.com,视频', 'MATCH,DIRECT',
+        ])
         self.assertEqual(yaml.safe_load(original)['mode'], 'rule')
         for bad in ['function main(', 'while(true){}', 'function main(){return []}',
                     'function main(){return {rules:["INVALID"]}}']:
@@ -274,7 +282,10 @@ class GatewayChecks(unittest.TestCase):
             self.assertEqual(config.read_text(), original)
         self.assertEqual(post('', {'url': url + '2'}), 204)
         self.assertEqual(post('/script', payload), 400)
-        self.assertEqual(yaml.safe_load(config.read_text())['rules'], ['MATCH,DIRECT'])
+        self.assertEqual(yaml.safe_load(config.read_text())['rules'], [
+            'DST-PORT,3478,REJECT', 'DST-PORT,5349,REJECT', 'DST-PORT,19302,REJECT',
+            'DOMAIN-KEYWORD,stun,REJECT', 'MATCH,DIRECT',
+        ])
         self.assertEqual(post('', {'url': url}), 204)
         self.assertEqual(config.read_text(), original)
         script['enabled'] = False
@@ -282,6 +293,60 @@ class GatewayChecks(unittest.TestCase):
         self.assertEqual(yaml.safe_load(config.read_text())['mode'], 'global')
         self.assertEqual(json.loads(self.request('GET', '/api/status', admin=True)[1])['script'], script)
         self.assertNotIn('script', json.loads(self.request('GET', '/api/status')[1]))
+
+    def test_network_settings_persist_apply_and_rollback(self):
+        global REJECT_RELOAD
+        url = f'http://127.0.0.1:{self.upstream.server_port}/feed'
+        self.assertEqual(self.request('POST', '/api/subscription', {'url': url}, admin=True)[0], 204)
+        defaults = json.loads(self.request('GET', '/api/network')[1])
+        self.assertTrue(defaults['tunEnabled'])
+        defaults.pop('tunEnabled')
+        settings = {
+            'tunEnabled': True,
+            'bypassPrivateRoute': False,
+            'stack': 'system',
+            'interfaceNameMode': 'custom',
+            'interfaceName': 'eth0',
+            'tunOverride': {
+                'mtu': 1400,
+                'udp-timeout': 45,
+                'route-address': ['10.20.0.0/16'],
+                'include-uid': [0, 1234],
+                'exclude-src-port': [3478, 5349],
+                'exclude-dst-port': [19302],
+            },
+        }
+        self.assertEqual(self.request('POST', '/api/network', settings)[0], 403)
+        status, body = self.request('POST', '/api/network', settings, admin=True)
+        self.assertEqual((status, body), (204, b''))
+        self.assertEqual(json.loads((Path(self.directory.name) / 'network.json').read_text()),
+                         {**defaults, **{key: value for key, value in settings.items() if key != 'tunEnabled'}})
+        config = yaml.safe_load((Path(self.directory.name) / 'config.yaml').read_text())
+        self.assertEqual(config['interface-name'], 'eth0')
+        self.assertNotIn('interfaceNameMode', config)
+        self.assertEqual(config['tun']['route-address'], ['10.20.0.0/16'])
+        self.assertEqual(config['tun']['include-uid'], [0, 1234])
+        self.assertEqual(config['tun']['exclude-src-port'], [3478, 5349])
+        self.assertEqual(config['tun']['exclude-dst-port'], [19302])
+        self.assertEqual(config['tun']['route-exclude-address'], [])
+        self.assertEqual(self.request('POST', '/api/subscription/refresh', {}, admin=True)[0], 204)
+        refreshed = yaml.safe_load((Path(self.directory.name) / 'config.yaml').read_text())
+        self.assertEqual(refreshed['tun']['route-address'], ['10.20.0.0/16'])
+        self.assertEqual(refreshed['tun']['exclude-src-port'], [3478, 5349])
+        config_before = (Path(self.directory.name) / 'config.yaml').read_bytes()
+        network_before = (Path(self.directory.name) / 'network.json').read_bytes()
+        REJECT_RELOAD = True
+        try:
+            failed = {**settings, 'tunOverride': {**settings['tunOverride'], 'mtu': 1500}}
+            self.assertEqual(self.request('POST', '/api/network', failed, admin=True)[0], 400)
+        finally:
+            REJECT_RELOAD = False
+        self.assertEqual((Path(self.directory.name) / 'config.yaml').read_bytes(), config_before)
+        self.assertEqual((Path(self.directory.name) / 'network.json').read_bytes(), network_before)
+        for overrides in ({'mtu': 1279}, {'include-uid': ['1000']},
+                          {'exclude-src-port': [0]}, {'route-address': ['not-cidr']}):
+            invalid = {**settings, 'tunOverride': overrides}
+            self.assertEqual(self.request('POST', '/api/network', invalid, admin=True)[0], 400)
 
     def test_patch_is_limited_to_configs(self):
         count = len(REQUESTS)

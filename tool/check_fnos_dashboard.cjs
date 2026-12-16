@@ -19,6 +19,13 @@ async function main() {
       const page = await browser.newPage({ viewport: { width, height: 900 } });
       const errors = [], modeRequests = [];
       let core = false, tun = true;
+      let networkSaved;
+      const networkSettings = {
+        tunEnabled: true, stack: 'gvisor', interfaceNameMode: 'clear', interfaceName: '',
+        bypassPrivateRoute: true, webrtcGuard: 'block', disableKeepAlive: false,
+        keepAliveIdle: 15, keepAliveInterval: 30, routingMark: 0,
+        tunOverride: { 'route-address': ['10.0.0.0/8'] }
+      };
       let localIp = '192.168.1.10', exitIp = '203.0.113.8', failProbe = false;
       let selected = names[0], mode = 'rule', failedEndpoint = '', rejectMode = false;
       let active = 0, maximumActive = 0, delayStarted = 0, delayFinished = 0, delayWait = 30;
@@ -48,6 +55,11 @@ async function main() {
           } });
         }
         if (endpoint === '/api/status') return respond({ core, tun, localIp, info:{upload:10,download:20,total:100}, script: {enabled:false, source:''}, subscription: 'https://example.com/subscription?' + 'token=preview'.repeat(30) });
+        if (endpoint === '/api/network' && request.method() === 'GET') return respond(networkSettings);
+        if (endpoint === '/api/network' && request.method() === 'POST') {
+          networkSaved = request.postDataJSON();
+          return route.fulfill({ status: 204 });
+        }
         if (endpoint === '/api/tun') {
           tun = request.postDataJSON().enable;
           return route.fulfill({ status: 204 });
@@ -262,6 +274,19 @@ async function main() {
       assert.match(await page.locator('#noticeText').textContent(), /已停止测速/);
 
       await visit('mine');
+      await page.locator('[data-panel="network"]').click();
+      await page.locator('#network').waitFor();
+      assert.match(await page.locator('#network').innerText(), /没有可供应用控制的系统代理接口/);
+      assert.equal(await page.locator('#netStack').inputValue(), 'gvisor');
+      assert.equal(await page.locator('[data-tun-key="route-address"]').inputValue(), '10.0.0.0/8');
+      await page.locator('[data-tun-key="route-address"]').fill('10.0.0.0/8\n192.168.0.0/16');
+      await page.locator('[data-tun-key="route-address"]').dispatchEvent('change');
+      await page.locator('#netStack').selectOption('system');
+      await page.locator('#networkSave').click();
+      await page.waitForFunction(() => /网络设置已(保存|应用)/.test(document.getElementById('noticeText').textContent));
+      assert.equal(networkSaved.stack, 'system');
+      assert.deepEqual(networkSaved.tunOverride['route-address'], ['10.0.0.0/8', '192.168.0.0/16']);
+      await page.locator('#settings form button').click();
       await page.locator('[data-panel="appearance"]').click();
       await page.selectOption('#theme', 'dark');
       await page.selectOption('#interval', '0');

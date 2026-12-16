@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 
+import json
 import os
 from pathlib import Path
 import secrets
@@ -23,6 +24,19 @@ ROUTE_EXCLUSIONS = (
     "fe80::/10",
     "ff00::/8",
 )
+DEFAULT_NETWORK = {
+    "bypassDomain": ["*zhihu.com", "*zhimg.com", "*jd.com", "100ime-iat-api.xfyun.cn", "*360buyimg.com", "localhost", "*.local", "127.*", "10.*", "172.16.*", "172.17.*", "172.18.*", "172.19.*", "172.2*", "172.30.*", "172.31.*", "192.168.*"],
+    "bypassPrivateRoute": True,
+    "stack": "gvisor",
+    "interfaceNameMode": "clear",
+    "interfaceName": "",
+    "tunOverride": {},
+    "webrtcGuard": "block",
+    "disableKeepAlive": False,
+    "keepAliveIdle": 15,
+    "keepAliveInterval": 30,
+    "routingMark": 0,
+}
 TUN_ROUTE_OVERRIDES = (
     "route-address",
     "route-address-set",
@@ -35,10 +49,19 @@ TUN_ROUTE_OVERRIDES = (
     "exclude-interface",
     "include-uid",
     "exclude-uid",
+    "exclude-src-port",
+    "exclude-dst-port",
     "include-uid-range",
     "exclude-uid-range",
     "include-mac-address",
     "exclude-mac-address",
+    "mtu",
+    "congestion-controller",
+    "dns-hijack",
+    "udp-timeout",
+    "disable-icmp-forwarding",
+    "gso",
+    "strict-route",
 )
 DISABLED_TOP_LEVEL = (
     "external-controller-tls",
@@ -94,7 +117,16 @@ def saved_mode(directory):
         return None
 
 
-def prepare_config(config, secret, enable_tun=True):
+def network_settings(directory):
+    try:
+        data = json.loads((Path(directory) / 'network.json').read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        data = {}
+    return {**DEFAULT_NETWORK, **(data if isinstance(data, dict) else {})}
+
+
+def prepare_config(config, secret, enable_tun=True, settings=None):
+    settings = {**DEFAULT_NETWORK, **(settings or {})}
     config["mixed-port"] = 7892
     config["port"] = 0
     config["socks-port"] = 0
@@ -105,6 +137,14 @@ def prepare_config(config, secret, enable_tun=True):
     config["external-controller"] = "127.0.0.1:19092"
     config["secret"] = secret
     config["ipv6"] = True
+    config["disable-keep-alive"] = bool(settings['disableKeepAlive'])
+    config["keep-alive-idle"] = _bounded_int(settings['keepAliveIdle'], 0, 3600, 15)
+    config["keep-alive-interval"] = _bounded_int(settings['keepAliveInterval'], 0, 3600, 30)
+    config["routing-mark"] = _bounded_int(settings['routingMark'], 0, 0xFFFFFFFF, 0)
+    if settings['interfaceNameMode'] == 'custom':
+        config['interface-name'] = settings['interfaceName']
+    elif settings['interfaceNameMode'] == 'clear':
+        config['interface-name'] = ''
     for key in DISABLED_TOP_LEVEL:
         config.pop(key, None)
 
@@ -117,7 +157,7 @@ def prepare_config(config, secret, enable_tun=True):
         tun = {}
         config["tun"] = tun
     tun["enable"] = enable_tun
-    tun["stack"] = "gvisor"
+    tun["stack"] = settings['stack'] if settings['stack'] in ('gvisor', 'system', 'mixed') else 'gvisor'
     tun["auto-route"] = True
     tun["auto-detect-interface"] = True
     tun["auto-redirect"] = False
@@ -129,7 +169,19 @@ def prepare_config(config, secret, enable_tun=True):
     tun["include-interface"] = ["lo"]
     tun.pop("iproute2-table-index", None)
     tun.pop("iproute2-rule-index", None)
-    tun["route-exclude-address"] = list(ROUTE_EXCLUSIONS)
+    overrides = settings.get('tunOverride', {})
+    allowed = {'mtu', 'congestion-controller', 'route-address', 'route-exclude-address', 'dns-hijack', 'udp-timeout', 'disable-icmp-forwarding', 'gso', 'strict-route', 'include-interface', 'exclude-interface', 'include-uid', 'exclude-uid', 'exclude-src-port', 'exclude-dst-port'}
+    if isinstance(overrides, dict):
+        for key in allowed & overrides.keys():
+            tun[key] = overrides[key]
+    if settings['bypassPrivateRoute']:
+        excluded = tun.get('route-exclude-address')
+        if not isinstance(excluded, list):
+            excluded = []
+        tun['route-exclude-address'] = list(dict.fromkeys([*ROUTE_EXCLUSIONS, *excluded]))
+    elif 'route-exclude-address' not in overrides:
+        tun['route-exclude-address'] = []
+    _apply_webrtc(config, settings['webrtcGuard'])
 
     dns = config.get("dns")
     if not isinstance(dns, dict):
@@ -148,6 +200,28 @@ def prepare_config(config, secret, enable_tun=True):
     return config
 
 
+def _bounded_int(value, minimum, maximum, default):
+    return value if type(value) is int and minimum <= value <= maximum else default
+
+
+def _apply_webrtc(config, guard):
+    rules = config.get('rules')
+    if not isinstance(rules, list):
+        return
+    managed = ('DST-PORT,3478,', 'DST-PORT,5349,', 'DST-PORT,19302,', 'DOMAIN-KEYWORD,stun,')
+    rules = [rule for rule in rules if not (isinstance(rule, str) and rule.startswith(managed))]
+    if guard not in ('block', 'proxy', 'off'):
+        guard = 'block'
+    if guard != 'off':
+        target = 'REJECT'
+        if guard == 'proxy':
+            match = next((rule for rule in reversed(rules) if isinstance(rule, str) and rule.startswith('MATCH,')), None)
+            if match:
+                target = match.rsplit(',', 1)[-1]
+        rules[:0] = [f'DST-PORT,{port},{target}' for port in (3478, 5349, 19302)] + [f'DOMAIN-KEYWORD,stun,{target}']
+    config['rules'] = rules
+
+
 def prepare_config_file(path):
     config_path = Path(path)
     with config_path.open(encoding="utf-8") as handle:
@@ -155,7 +229,7 @@ def prepare_config_file(path):
     if not isinstance(config, dict):
         raise ValueError("配置不是有效的 Clash YAML")
 
-    prepared = prepare_config(config, controller_secret(), tun_enabled(config_path.parent))
+    prepared = prepare_config(config, controller_secret(), tun_enabled(config_path.parent), network_settings(config_path.parent))
     prepared['mode'] = saved_mode(config_path.parent) or prepared['mode']
     temporary_path = config_path.with_suffix(config_path.suffix + ".tmp")
     with temporary_path.open("w", encoding="utf-8") as handle:
