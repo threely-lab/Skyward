@@ -294,6 +294,10 @@ jobs:
             test/common/core_capabilities_test.dart \
             test/common/rust_profile_capabilities_test.dart \
             test/views/rust_config_capabilities_test.dart --reporter expanded
+          flutter test --dart-define=APP_CHANNEL=rust \
+            test/providers/state_derived_test.dart \
+            --plain-name='local authentication withholds the VPN system proxy' \
+            --reporter expanded
 
       - name: Verify changed views
         run: |

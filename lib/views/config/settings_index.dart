@@ -83,21 +83,23 @@ final _generalEntries = <SettingsEntry>[
     page: (l) => l.general,
     view: _generalView,
   ),
-  SettingsEntry(
-    title: (l) => l.authentication,
-    page: (l) => l.general,
-    view: _generalView,
-  ),
-  SettingsEntry(
-    title: (l) => l.account,
-    page: (l) => l.general,
-    view: _generalView,
-  ),
-  SettingsEntry(
-    title: (l) => l.password,
-    page: (l) => l.general,
-    view: _generalView,
-  ),
+  if (supportsInboundAuthentication()) ...[
+    SettingsEntry(
+      title: (l) => l.authentication,
+      page: (l) => l.general,
+      view: _generalView,
+    ),
+    SettingsEntry(
+      title: (l) => l.account,
+      page: (l) => l.general,
+      view: _generalView,
+    ),
+    SettingsEntry(
+      title: (l) => l.password,
+      page: (l) => l.general,
+      view: _generalView,
+    ),
+  ],
   SettingsEntry(
     title: (l) => l.port,
     page: (l) => l.general,

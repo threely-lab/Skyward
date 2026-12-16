@@ -42,6 +42,11 @@ void main() {
       expect(supportsRuleType('AND', rustCore: false), isTrue);
     });
 
+    test('reports inbound authentication only for the default core', () {
+      expect(supportsInboundAuthentication(rustCore: true), isFalse);
+      expect(supportsInboundAuthentication(rustCore: false), isTrue);
+    });
+
     test('limits DNS, TUN, NTP and sniffer overrides to consumed settings', () {
       expect(
         DnsOverrideKey.values

@@ -11,7 +11,9 @@ UpdateParams updateParams(Ref ref) {
   return ref.watch(
     patchClashConfigProvider.select(
       (state) => state.toUpdateParams(
-        authentication: authentication.credentials,
+        authentication: supportsInboundAuthentication()
+            ? authentication.credentials
+            : const [],
         skipCertVerify: !checkCertificate,
       ),
     ),
@@ -236,7 +238,9 @@ Future<VpnOptions> vpnOptions(Ref ref) async {
     networkSettingProvider.select(
       (state) => (
         bypassDomain: state.bypassDomain,
-        authenticated: state.authentication.credentials.isNotEmpty,
+        authenticated:
+            supportsInboundAuthentication() &&
+            state.authentication.credentials.isNotEmpty,
       ),
     ),
   );

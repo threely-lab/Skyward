@@ -7,6 +7,7 @@ import 'package:yaml/yaml.dart';
 Future<YamlMap> _config({
   Map<String, dynamic> raw = const {},
   ProfileOverrides overrides = const ProfileOverrides(),
+  List<String> authentication = const [],
 }) async {
   final result = await makeRealProfileTask(
     MakeRealProfileState(
@@ -16,6 +17,7 @@ Future<YamlMap> _config({
       realPatchConfig: const PatchClashConfig(),
       overrides: overrides,
       appendSystemDns: true,
+      authentication: authentication,
       keepEmptyDnsOverrides: true,
       proxyGroups: const [],
       rules: const [],
@@ -37,6 +39,11 @@ void main() {
         expect(config.containsKey('sniffer'), isFalse);
       },
     );
+
+    test('does not add unsupported inbound authentication', () async {
+      final config = await _config(authentication: const ['user:pass']);
+      expect(config['authentication'], isEmpty);
+    });
 
     test(
       'keeps a profile nameserver even when its DNS enable is false',

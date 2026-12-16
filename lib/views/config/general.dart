@@ -350,10 +350,12 @@ class GeneralView extends ConsumerWidget {
             .ensureControllerSecret(),
       ),
       if (externalController) const ExternalControllerSecretItem(),
-      const AuthenticationItem(),
-      if (authentication) ...const [
-        AuthenticationAccountItem(),
-        AuthenticationPasswordItem(),
+      if (supportsInboundAuthentication()) ...[
+        const AuthenticationItem(),
+        if (authentication) ...const [
+          AuthenticationAccountItem(),
+          AuthenticationPasswordItem(),
+        ],
       ],
     ];
   }
@@ -498,7 +500,8 @@ class GeneralView extends ConsumerWidget {
             ),
             footer: [
               appLocalizations.externalControllerDesc,
-              appLocalizations.authenticationDesc,
+              if (supportsInboundAuthentication())
+                appLocalizations.authenticationDesc,
             ].join('\n'),
           ),
           generateSection(

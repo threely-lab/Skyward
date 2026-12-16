@@ -61,6 +61,9 @@ bool supportsNtp({bool? rustCore}) => !isRustCore(rustCore: rustCore);
 
 bool supportsSniffer({bool? rustCore}) => !isRustCore(rustCore: rustCore);
 
+bool supportsInboundAuthentication({bool? rustCore}) =>
+    !isRustCore(rustCore: rustCore);
+
 const defaultRustNameservers = ['223.5.5.5', '8.8.8.8'];
 
 final _dnsSocketAddress = RegExp(r'^(?:\[([^\]]+)\]|([^:]+)):([0-9]+)$');

@@ -5,6 +5,7 @@ import 'package:skyward/models/models.dart';
 import 'package:skyward/providers/config.dart';
 import 'package:skyward/state.dart';
 import 'package:skyward/views/config/dns.dart';
+import 'package:skyward/views/config/general.dart';
 import 'package:skyward/views/config/network.dart';
 import 'package:skyward/views/config/ntp.dart';
 import 'package:skyward/views/config/override.dart';
@@ -68,6 +69,23 @@ void main() {
         );
       },
     );
+
+    testWidgets('inbound authentication controls are hidden', (tester) async {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      globalState.container = container;
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const TestApp(child: GeneralView()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text(currentAppLocalizations.authentication), findsNothing);
+      expect(find.text(currentAppLocalizations.account), findsNothing);
+      expect(find.text(currentAppLocalizations.password), findsNothing);
+    });
 
     test(
       'quick edit rejects encrypted DNS and omits saved unsupported keys',
