@@ -25,6 +25,9 @@
     <uses-permission android:name="com.android.permission.GET_INSTALLED_APPS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- A VPN that the system puts back to sleep drops every connection, so the
+         direct exemption prompt is part of the app's function, not an extra. -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
     <!-- The system download manager writes the update into the Downloads
          folder, which needs this on the versions before scoped storage. -->
