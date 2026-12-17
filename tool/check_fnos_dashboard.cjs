@@ -293,7 +293,7 @@ async function main() {
       await page.locator('[data-panel="network"]').click();
       await page.locator('#network').waitFor();
       assert.equal(await page.locator('#settings').evaluate(node => node.scrollWidth <= node.clientWidth), true, 'Network dialog overflows at ' + width);
-      assert.equal(await page.locator('#networkDomainsCount').textContent(), '24 项');
+      await page.waitForFunction(() => document.getElementById('networkDomainsCount').textContent === '24 项');
       await page.locator('#networkDomainsOpen').click();
       await page.locator('#networkDomainsPage').waitFor();
       assert.equal(await page.locator('.network-domain-item').count(), 24);
