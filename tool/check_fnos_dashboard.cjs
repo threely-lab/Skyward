@@ -320,7 +320,7 @@ async function main() {
       assert.equal(networkSaved.stack, 'system');
       assert.deepEqual(networkSaved.bypassDomain, ['*.zhihu.com', '*.example.org']);
       assert.deepEqual(networkSaved.tunOverride['route-address'], ['10.0.0.0/8', '192.168.0.0/16']);
-      await page.locator('#settings form button').click();
+      await page.locator('#settings > form button').click();
       await page.locator('[data-panel="appearance"]').click();
       await page.selectOption('#theme', 'dark');
       await page.selectOption('#interval', '0');
@@ -330,14 +330,14 @@ async function main() {
       assert.equal(await page.locator('#interval').inputValue(), '0');
       await page.locator('[data-panel="about"]').click();
       assert.equal(await page.locator('#panelVersion').innerText(), await page.locator('#appVersion').textContent());
-      await page.locator('#settings form button').click();
+      await page.locator('#settings > form button').click();
       await page.locator('[data-panel="advanced"]').click();
       await page.locator('#configEdit').click();
       await page.waitForFunction(() => document.getElementById('noticeText').textContent.includes('管理员账号'));
       assert.equal(await page.locator('#configSave').isDisabled(), true);
       assert.equal(await page.locator('#configEdit').isEnabled(), true);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'Expanded maintenance overflows at ' + width);
-      await page.locator('#settings form button').click();
+      await page.locator('#settings > form button').click();
       await visit('home');
       let releaseProbe;
       holdProbe = new Promise(resolve => { releaseProbe = resolve; });
