@@ -8,6 +8,8 @@ import android.os.Binder
 import android.os.Build
 import android.os.IBinder
 import android.os.ParcelFileDescriptor
+import android.os.PowerManager
+import android.provider.Settings
 import androidx.core.content.getSystemService
 import com.follow.clash.common.AccessControlMode
 import com.follow.clash.common.GlobalState
@@ -46,6 +48,21 @@ class VpnService : SystemVpnService(), ManagedService {
     }
     private val uidPackageNameMap = ConcurrentHashMap<Int, String>()
     private val attributionWarnings = AtomicInteger()
+
+    private fun logBatteryPolicy(stage: String) {
+        val noRestriction = runCatching {
+            Settings.System.getString(contentResolver, MILLET_NO_RESTRICT_APP)
+                ?.split(',')
+                ?.any { it.trim() == packageName }
+                ?: false
+        }.getOrDefault(false)
+        val dozeExempt = getSystemService<PowerManager>()
+            ?.isIgnoringBatteryOptimizations(packageName)
+        GlobalState.log(
+            "Battery policy at $stage: powerKeeperNoRestrictions=$noRestriction, " +
+                "systemDozeExempt=$dozeExempt",
+        )
+    }
 
     private fun warnAttribution(message: String) {
         if (attributionWarnings.getAndIncrement() < 3) {
@@ -170,6 +187,7 @@ class VpnService : SystemVpnService(), ManagedService {
             establish()
                 ?: error("VPN establishment was rejected by the system")
         }
+        logBatteryPolicy("VPN established")
         synchronized(tunLock) {
             try {
                 // A Core that fails to take the descriptor leaves the system
@@ -194,6 +212,7 @@ class VpnService : SystemVpnService(), ManagedService {
                 ) { "Core rejected the tun file descriptor" }
                 tunInterface = descriptor
                 tunRunning = true
+                logBatteryPolicy("Rust TUN started")
             } catch (error: Exception) {
                 descriptor.close()
                 stopTunLocked()
@@ -296,9 +315,12 @@ class VpnService : SystemVpnService(), ManagedService {
 
     override fun start() {
         try {
+            logBatteryPolicy("before foreground service")
             modules.start()
+            logBatteryPolicy("after foreground service")
             handleStart(requireNotNull(ServiceConfig.vpnOptions) { "VPN options are missing" })
         } catch (error: Exception) {
+            logBatteryPolicy("VPN start failed")
             stop()
             throw error
         }
@@ -343,6 +365,7 @@ class VpnService : SystemVpnService(), ManagedService {
         private const val NET_ANY = "0.0.0.0"
         private const val NET_ANY6 = "::"
         private const val LOCAL_HOST = "127.0.0.1"
+        private const val MILLET_NO_RESTRICT_APP = "MILLET_NO_RESTRICT_APP"
 
         // Where the kernel's fake-ip pools live; mirrored from src/fake_ip.rs.
         private const val FAKE_IP_RANGE_V4 = "198.18.0.0"
