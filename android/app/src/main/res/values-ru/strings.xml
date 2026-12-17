@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="startup_report_title">Диагностика запуска</string>
+    <string name="startup_report_description">Этот экран открывается без загрузки основного интерфейса и ядра прокси. Поделитесь отчётом для диагностики сбоя при запуске. Профили и настройки сохраняются.</string>
+    <string name="startup_report_share">Поделиться отчётом</string>
+    <string name="startup_report_loading">Чтение системных записей о завершении…</string>
+    <string name="startup_report_failed">Не удалось собрать отчёт: %1$s</string>
+</resources>

@@ -67,6 +67,9 @@
             <meta-data
                 android:name="flutter_deeplinking_enabled"
                 android:value="false" />
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="${startupShortcuts}" />
 
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -97,6 +100,24 @@
                 <data android:mimeType="text/plain" />
             </intent-filter>
         </activity>
+
+        <activity
+            android:name=".StartupReportActivity"
+            android:enabled="${startupReportEnabled}"
+            android:exported="false"
+            android:label="@string/startup_report_title"
+            android:theme="@android:style/Theme.DeviceDefault.Light" />
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.startup-reports"
+            android:enabled="${startupReportEnabled}"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/startup_report_paths" />
+        </provider>
 
         <activity
             android:name=".QuickActionActivity"

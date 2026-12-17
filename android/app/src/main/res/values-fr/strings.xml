@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="startup_report_title">Diagnostic de démarrage</string>
+    <string name="startup_report_description">Cet écran fonctionne sans charger l’interface principale ni le moteur proxy. Partagez le rapport pour analyser le plantage au démarrage. Vos profils et paramètres sont conservés.</string>
+    <string name="startup_report_share">Partager le rapport</string>
+    <string name="startup_report_loading">Lecture des données système sur les arrêts…</string>
+    <string name="startup_report_failed">Impossible de recueillir le rapport : %1$s</string>
+</resources>

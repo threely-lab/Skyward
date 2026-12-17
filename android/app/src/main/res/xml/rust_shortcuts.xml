@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="startup_report"
+        android:icon="@drawable/ic_shortcut_toggle"
+        android:shortcutShortLabel="@string/startup_report_title">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.threely.skyward.rust"
+            android:targetClass="com.follow.clash.StartupReportActivity" />
+    </shortcut>
+</shortcuts>

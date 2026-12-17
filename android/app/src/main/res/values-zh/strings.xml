@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="startup_report_title">启动诊断</string>
+    <string name="startup_report_description">此页面无需加载应用主界面或代理内核。请分享报告以定位启动闪退；配置和设置会保留。</string>
+    <string name="startup_report_share">分享报告</string>
+    <string name="startup_report_loading">正在读取系统退出记录…</string>
+    <string name="startup_report_failed">无法收集报告：%1$s</string>
     <string name="widget_description">无需打开应用即可启动或停止 VPN</string>
     <string name="widget_running">已连接</string>
     <string name="widget_stopped">未连接</string>

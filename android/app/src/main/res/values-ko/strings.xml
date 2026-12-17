@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="startup_report_title">시작 진단</string>
+    <string name="startup_report_description">이 화면은 앱의 기본 화면이나 프록시 코어를 불러오지 않고 열립니다. 시작 중 발생한 충돌을 조사하려면 보고서를 공유하세요. 프로필과 설정은 유지됩니다.</string>
+    <string name="startup_report_share">보고서 공유</string>
+    <string name="startup_report_loading">시스템 종료 기록을 읽는 중…</string>
+    <string name="startup_report_failed">보고서를 수집할 수 없습니다: %1$s</string>
+</resources>

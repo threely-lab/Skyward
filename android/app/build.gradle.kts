@@ -86,6 +86,8 @@ android {
         // above stays upstream's -- the Kotlin packages and the plugins' method
         // channels live there, and only the installed id is ours.
         applicationId = if (useRustCore) "com.threely.skyward.rust" else "com.threely.skyward"
+        manifestPlaceholders["startupShortcuts"] = if (useRustCore) "@xml/rust_shortcuts" else "@xml/no_shortcuts"
+        manifestPlaceholders["startupReportEnabled"] = useRustCore.toString()
         minSdk = flutter.minSdkVersion
         targetSdk = libs.versions.targetSdk.get().toInt()
         versionCode = flutter.versionCode + (singleAbiBlock ?: 0) * 1000

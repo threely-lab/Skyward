@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="startup_report_title">Startup diagnostics</string>
+    <string name="startup_report_description">This screen opens without loading the app interface or proxy core. Share the report to investigate a startup crash. Your profiles and settings are preserved.</string>
+    <string name="startup_report_share">Share report</string>
+    <string name="startup_report_loading">Reading system exit records…</string>
+    <string name="startup_report_failed">Unable to collect report: %1$s</string>
     <string name="widget_description">Start or stop the VPN without opening the app</string>
     <string name="widget_running">Connected</string>
     <string name="widget_stopped">Not connected</string>

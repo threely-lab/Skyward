@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="startup_report_title">Diagnóstico de inicio</string>
+    <string name="startup_report_description">Esta pantalla se abre sin cargar la interfaz principal ni el núcleo del proxy. Comparte el informe para investigar el fallo al iniciar. Tus perfiles y ajustes se conservan.</string>
+    <string name="startup_report_share">Compartir informe</string>
+    <string name="startup_report_loading">Leyendo registros de cierre del sistema…</string>
+    <string name="startup_report_failed">No se pudo recopilar el informe: %1$s</string>
+</resources>
