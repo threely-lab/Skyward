@@ -38,7 +38,13 @@ object GlobalState : CoroutineScope by CoroutineScope(SupervisorJob() + Dispatch
 
     fun log(text: String) {
         Log.d("Skyward", text)
+        logSink?.invoke(text)
     }
+
+    // Native logs otherwise stop at logcat. The service plugin attaches a sink
+    // so they also reach the app's own log page.
+    @Volatile
+    var logSink: ((String) -> Unit)? = null
 
     fun lastExitInfo(): Map<String, Any?>? {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null

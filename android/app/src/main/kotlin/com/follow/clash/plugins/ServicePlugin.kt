@@ -3,6 +3,7 @@ package com.follow.clash.plugins
 import com.follow.clash.ServiceController
 import com.follow.clash.ServiceState
 import com.follow.clash.common.Components
+import com.follow.clash.common.GlobalState
 import com.follow.clash.models.SharedState
 import com.follow.clash.service.NetworkObserver
 import com.google.gson.Gson
@@ -45,6 +46,7 @@ class ServicePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         coreChannel.setMethodCallHandler(null)
         scope.cancel()
         ServiceController.setEventListener(null)
+        GlobalState.logSink = null
     }
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
@@ -67,12 +69,14 @@ class ServicePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
 
     private fun initialize(result: MethodChannel.Result) {
         NetworkObserver.start()
+        GlobalState.logSink = ::forwardNativeLog
         ServiceController.setEventListener(::sendEvent)
             .onSuccess { result.success("") }
             .onFailure { error -> result.success(error.message.orEmpty()) }
     }
 
     private fun shutdown(result: MethodChannel.Result) {
+        GlobalState.logSink = null
         ServiceController.setEventListener(null)
         result.success(true)
     }
@@ -130,6 +134,25 @@ class ServicePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
                 channel.invokeMethod("stopped", commandRevision)
             }
         }
+    }
+
+    // Same envelope the core uses for its own log events, so native lines land
+    // on the app's Logs page next to the core's.
+    private fun forwardNativeLog(text: String) {
+        val event = mapOf(
+            "method" to "message",
+            "arguments" to listOf(
+                mapOf(
+                    "type" to "log",
+                    "data" to mapOf(
+                        "LogLevel" to "info",
+                        "Payload" to text,
+                        "dateTime" to "",
+                    ),
+                ),
+            ),
+        )
+        sendEvent(gson.toJson(event).toByteArray())
     }
 
     private fun sendEvent(value: ByteArray) {
