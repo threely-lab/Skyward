@@ -25,7 +25,7 @@ async function main() {
         tunEnabled: true, stack: 'gvisor', interfaceNameMode: 'clear', interfaceName: '',
         bypassPrivateRoute: true, webrtcGuard: 'block', disableKeepAlive: false,
         keepAliveIdle: 15, keepAliveInterval: 30, routingMark: 0,
-        tunOverride: { 'route-address': ['10.0.0.0/8'] }
+        tunOverride: { 'route-address': ['10.0.0.0/8'] }, bypassDomain: []
       };
       let localIp = '192.168.1.10', exitIp = '203.0.113.8', failProbe = false;
       let selected = names[0], mode = 'rule', failedEndpoint = '', rejectMode = false;
@@ -293,9 +293,23 @@ async function main() {
       await page.locator('[data-panel="network"]').click();
       await page.locator('#network').waitFor();
       assert.equal(await page.locator('#settings').evaluate(node => node.scrollWidth <= node.clientWidth), true, 'Network dialog overflows at ' + width);
-      await page.locator('#netBypassDomains').fill('*.example.org\nexample.net');
+      assert.equal(await page.locator('#networkDomainsCount').textContent(), '24 项');
+      await page.locator('#networkDomainsOpen').click();
+      await page.locator('#networkDomainsPage').waitFor();
+      assert.equal(await page.locator('.network-domain-item').count(), 24);
+      const zhihu = page.locator('.network-domain-item').filter({ hasText: '*.zhihu.com' });
+      assert.equal(await zhihu.getAttribute('aria-pressed'), 'false');
+      await zhihu.click();
+      await page.locator('#networkDomainAdd').click();
+      await page.locator('#networkDomainInput').fill('*.example.org');
+      await page.locator('#networkDomainForm button[type="submit"]').click();
+      assert.equal(await page.locator('.network-domain-item').filter({ hasText: '*.example.org' }).getAttribute('aria-pressed'), 'true');
       await page.locator('#settings').screenshot({ path: path.join(root, 'test-results', `fnos-network-${width}.png`) });
-      assert.match(await page.locator('#network').innerText(), /没有可供应用控制的系统代理接口/);
+      assert.match(await page.locator('#network').innerText(), /排除域名/);
+      await page.locator('#networkDomainSave').click();
+      await page.waitForFunction(() => /排除域名已(保存|应用)/.test(document.getElementById('noticeText').textContent));
+      assert.deepEqual(networkSaved.bypassDomain, ['*.zhihu.com', '*.example.org']);
+      await page.locator('#networkDomainsBack').click();
       assert.equal(await page.locator('#netStack').inputValue(), 'gvisor');
       assert.equal(await page.locator('[data-tun-key="route-address"]').inputValue(), '10.0.0.0/8');
       await page.locator('[data-tun-key="route-address"]').fill('10.0.0.0/8\n192.168.0.0/16');
@@ -304,7 +318,7 @@ async function main() {
       await page.locator('#networkSave').click();
       await page.waitForFunction(() => /网络设置已(保存|应用)/.test(document.getElementById('noticeText').textContent));
       assert.equal(networkSaved.stack, 'system');
-      assert.deepEqual(networkSaved.bypassDomain, ['*.example.org', 'example.net']);
+      assert.deepEqual(networkSaved.bypassDomain, ['*.zhihu.com', '*.example.org']);
       assert.deepEqual(networkSaved.tunOverride['route-address'], ['10.0.0.0/8', '192.168.0.0/16']);
       await page.locator('#settings form button').click();
       await page.locator('[data-panel="appearance"]').click();
