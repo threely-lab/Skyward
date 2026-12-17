@@ -172,7 +172,7 @@ async function main() {
       failProbe = false;
       localIp = 'fd12:3456:789a:bcde:1234:5678:9abc:def0';
       exitIp = '2001:db8:1234:5678:9abc:def0:1234:5678';
-      await page.evaluate(() => refresh());
+      await page.evaluate(() => { refresh(); });
       await page.waitForFunction(ip => document.getElementById('localIp').textContent === ip, localIp);
       await page.locator('#probe').click();
       await page.waitForFunction(ip => document.getElementById('proxyExitIp').textContent === ip, exitIp);
@@ -203,7 +203,7 @@ async function main() {
       await visit('connections');
       await page.locator('#connSearch').fill(routeDestination);
       await page.locator('#conns summary').click();
-       await page.evaluate(() => refresh());
+      await page.evaluate(() => refresh());
       assert.equal(await page.locator('#conns details[open]').count(), 1);
       await page.locator('#connSearch').fill('missing');
       assert.equal(await page.locator('.connection').count(), 0);
@@ -224,7 +224,7 @@ async function main() {
       let releaseRefresh;
       const stale = { mode, selected, started: 0, release: new Promise(resolve => { releaseRefresh = resolve; }) };
       heldRefresh = stale;
-      await page.evaluate(() => refresh());
+      await page.evaluate(() => { refresh(); });
       const staleDeadline = Date.now() + 3000;
       while (stale.started < 5 && Date.now() < staleDeadline) await new Promise(resolve => setTimeout(resolve, 20));
       assert.equal(stale.started, 5);
