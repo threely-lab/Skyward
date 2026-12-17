@@ -136,7 +136,7 @@ async function main() {
       assert.equal(await page.locator('#error').textContent(), '');
       await page.locator('#power').click();
       await page.waitForFunction(() => document.querySelectorAll('.node').length === 8);
-      await page.waitForFunction(() => !document.getElementById('refresh').disabled);
+      await page.waitForFunction(() => !document.getElementById('power').disabled);
       assert.equal(await page.locator('#status').textContent(), '内核运行中');
       assert.equal(await page.locator('#downloadTotal').textContent(), '累计 17.9 MB');
       assert.equal(tun, false);
@@ -151,7 +151,7 @@ async function main() {
       assert.match(await page.locator('#mapLabel').textContent(), /本机.*中国.*代理.*香港.*目标.*美国/);
       const targetBefore = await page.locator('#points [data-role="目标"]').getAttribute('cx');
       routeDestination = '192.0.2.2';
-      await page.locator('#refresh').click();
+      await page.evaluate(() => refresh());
       await page.waitForFunction(() => document.getElementById('mapLabel').textContent.includes('目标 · 日本'));
       assert.notEqual(await page.locator('#points [data-role="目标"]').getAttribute('cx'), targetBefore);
       assert.equal(await page.locator('#via').textContent(), names[0]);
@@ -171,7 +171,7 @@ async function main() {
       failProbe = false;
       localIp = 'fd12:3456:789a:bcde:1234:5678:9abc:def0';
       exitIp = '2001:db8:1234:5678:9abc:def0:1234:5678';
-      await page.locator('#refresh').click();
+      await page.evaluate(() => refresh());
       await page.waitForFunction(ip => document.getElementById('localIp').textContent === ip, localIp);
       await page.locator('#probe').click();
       await page.waitForFunction(ip => document.getElementById('proxyExitIp').textContent === ip, exitIp);
@@ -197,14 +197,12 @@ async function main() {
       await page.locator('#policyName').fill('skyward');
       await page.locator('#policySave').click();
       await page.waitForFunction(() => document.getElementById('noticeText').textContent.includes('分流脚本已应用'));
-      await page.waitForFunction(() => !document.getElementById('refresh').disabled);
       assert.match(await page.locator('#policySource').inputValue(), /DOMAIN-SUFFIX/);
       assert.equal(await page.locator('#policySelect').inputValue(), 'skyward');
       await visit('connections');
       await page.locator('#connSearch').fill(routeDestination);
       await page.locator('#conns summary').click();
-      await page.locator('#refresh').click();
-      await page.waitForFunction(() => !document.getElementById('refresh').disabled);
+       await page.evaluate(() => refresh());
       assert.equal(await page.locator('#conns details[open]').count(), 1);
       await page.locator('#connSearch').fill('missing');
       assert.equal(await page.locator('.connection').count(), 0);
@@ -213,7 +211,7 @@ async function main() {
       await page.locator('#modes [data-mode="global"]').click();
       await page.waitForFunction(() => document.querySelector('[data-mode="global"]').getAttribute('aria-pressed') === 'true');
       assert.deepEqual(modeRequests[0], { method: 'PATCH', body: { mode: 'global' } });
-      await page.waitForFunction(() => !document.getElementById('refresh').disabled);
+      await page.waitForFunction(() => !document.querySelector('[data-mode="global"]').disabled);
       rejectMode = true;
       await page.locator('#modes [data-mode="direct"]').click();
       await page.waitForFunction(() => document.getElementById('noticeText').textContent.includes('模式切换被拒绝'));
@@ -225,7 +223,7 @@ async function main() {
       let releaseRefresh;
       const stale = { mode, selected, started: 0, release: new Promise(resolve => { releaseRefresh = resolve; }) };
       heldRefresh = stale;
-      await page.locator('#refresh').click();
+      await page.evaluate(() => refresh());
       const staleDeadline = Date.now() + 3000;
       while (stale.started < 5 && Date.now() < staleDeadline) await new Promise(resolve => setTimeout(resolve, 20));
       assert.equal(stale.started, 5);
@@ -233,7 +231,7 @@ async function main() {
       await page.waitForFunction(() => document.querySelector('[data-mode="direct"]').getAttribute('aria-pressed') === 'true');
       heldRefresh = null;
       releaseRefresh();
-      await page.waitForFunction(() => !document.getElementById('refresh').disabled);
+      await page.waitForFunction(() => !document.querySelector('[data-mode="direct"]').disabled);
       assert.equal(await page.locator('[data-mode="direct"]').getAttribute('aria-pressed'), 'true', 'A stale refresh must not undo a mode change');
 
       await page.locator('#shortcuts button').first().click();
@@ -283,7 +281,7 @@ async function main() {
       });
 
       failedEndpoint = '/mihomo/rules';
-      await page.locator('#refresh').click();
+      await page.evaluate(() => refresh());
       await page.waitForFunction(() => document.getElementById('error').textContent.includes('部分数据未更新'));
       assert.equal(await page.locator('#status').textContent(), '内核运行中');
       assert.equal(await page.locator('.node').count(), 8);

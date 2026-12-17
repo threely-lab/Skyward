@@ -66,7 +66,7 @@
   #quota { display: block; width: 100%; height: 10px; margin-top: 10px; accent-color: var(--accent); }
   #policyEditor summary { padding: 10px 0; }
   #subscriptionForm, #policyEditor { margin-top: 16px; }
-  #power { margin-left: auto; font-size: 14px; padding: 8px 14px; }
+  #power { font-size: 14px; padding: 8px 14px; }
   #power[aria-checked="true"] { color: #b73325; background: #ffe9e6; }
   .tun-row { align-items: center; flex-wrap: wrap; }
   #tunSwitch { display: flex; align-items: center; gap: 8px; background: transparent; border: 0; padding: 0 4px; }
@@ -279,7 +279,7 @@
     .wrap { padding: 16px 14px 100px; }
     header { gap: 6px; margin-bottom: 16px; }
     h1 { font-size: 20px; }
-    .badge, #refresh { padding: 5px 7px; font-size: 12px; }
+    .badge { padding: 5px 7px; font-size: 12px; }
     .connection { gap: 6px; }
     .connection button.small { padding: 4px; }
     #updatedAt { flex-basis: 100%; order: 1; }
@@ -326,11 +326,11 @@
 <main class="wrap">
   <header>
     <h1 id="title">仪表盘</h1>
-    <small id="appVersion" class="muted">v1.1.12</small>
+    <small id="appVersion" class="muted">v1.1.14</small>
     <span class="spacer"></span>
     <span id="status" class="badge">检查中…</span>
+    <button id="power" class="primary" role="switch" aria-label="代理服务" aria-checked="false" data-mutation disabled>开启代理</button>
     <span id="updatedAt" class="muted numeric" aria-live="polite">每 8 秒自动刷新</span>
-    <button id="refresh">刷新</button>
   </header>
 
   <div id="error" class="error" role="alert"></div>
@@ -349,7 +349,7 @@
     <article class="card"><h2>↓ 下载</h2><div class="value" id="downloadRate">—</div><div class="hint" id="downloadTotal">累计 —</div>
       <svg class="spark" viewBox="0 0 150 30" preserveAspectRatio="none" aria-hidden="true"><polyline id="downloadLine"/></svg></article>
     <article class="card wide">
-      <h2><svg class="icon" viewBox="0 0 24 24"><use href="#links"/></svg>网络控制<button id="power" class="primary" role="switch" aria-label="代理服务" aria-checked="false" data-mutation disabled>开启代理</button></h2>
+      <h2><svg class="icon" viewBox="0 0 24 24"><use href="#links"/></svg>网络控制</h2>
       <div class="hint" id="tunHint">应用启动时代理默认关闭。</div>
       <div class="modes" id="modes">
         <button data-mode="rule" data-mutation aria-pressed="false">规则</button>
@@ -468,7 +468,7 @@
     <div id="appearance" hidden>
       <label class="well">外观<select id="theme"><option value="system">跟随系统</option><option value="light">浅色</option><option value="dark">深色</option></select></label>
       <label class="well">自动刷新<select id="interval"><option value="8">8 秒</option><option value="15">15 秒</option><option value="25">25 秒</option><option value="0">关闭</option></select></label>
-      <p class="hint">仅在页面可见时刷新。关闭后可点击顶部刷新按钮获取最新数据。</p>
+      <p class="hint">仅在页面可见时自动刷新。切换页面后会重新读取最新数据。</p>
     </div>
     <div id="network" hidden>
       <div id="networkHome">
@@ -732,8 +732,6 @@ function renderSubscription(next, info = {}) {
 function refresh() {
   if (refreshing || mutating) return refreshing;
   const started = revision;
-  $('refresh').disabled = true;
-  $('refresh').textContent = '刷新中…';
   refreshing = (async () => {
     const [st] = await Promise.allSettled([request(BASE + '/api/status').then(JSON.parse)]);
     if (started !== revision) return;
@@ -813,8 +811,6 @@ function refresh() {
     $('error').textContent = '刷新失败：' + error.message;
   }).finally(() => {
     refreshing = null;
-    $('refresh').disabled = false;
-    $('refresh').textContent = '刷新';
   });
   return refreshing;
 }
@@ -1069,7 +1065,6 @@ $('modes').addEventListener('click', async e => {
   }, true);
 });
 
-$('refresh').addEventListener('click', refresh);
 let exitKey = '', probeId = 0, startedAt = 0;
 function showUptime() {
   const seconds = Math.max(0, Math.floor(Date.now()/1000) - startedAt);
