@@ -121,7 +121,8 @@ async function main() {
       });
 
       await page.goto(entry.href);
-      assert.equal(await page.locator('header small').textContent(), 'v' + entry.searchParams.get('v'));
+      const manifest = await fs.readFile(path.join(root, 'fnos/manifest'), 'utf8');
+      assert.equal(await page.locator('header small').textContent(), 'v' + manifest.match(/^version=(.+)$/m)[1]);
       assert.equal(await page.locator('nav [aria-current]').textContent(), '仪表盘');
       await page.waitForFunction(() => !document.getElementById('power').disabled);
       assert.equal(core, false);
