@@ -179,14 +179,55 @@
   .network-row textarea { min-height: 76px; resize: vertical; }
   .network-check { display: flex; justify-content: flex-end; }
   .network-check input { width: 22px; min-height: 22px; accent-color: var(--accent); }
+  .network-switch-row { padding-block: 14px; }
+  .ios-switch input { appearance: none; position: relative; width: 46px; height: 28px; min-height: 28px;
+    margin: 0; border: 0; border-radius: 999px; background: #c8c8ce; cursor: pointer;
+    transition: background .18s ease; }
+  .ios-switch input::after { content: ''; position: absolute; width: 24px; height: 24px; left: 2px; top: 2px;
+    border-radius: 50%; background: #fff; box-shadow: 0 1px 3px #1112; transition: transform .18s ease; }
+  .ios-switch input:checked { background: var(--accent); }
+  .ios-switch input:checked::after { transform: translateX(18px); }
+  .network-link-row { display: flex; align-items: center; justify-content: space-between; width: 100%;
+    padding: 14px 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent;
+    text-align: left; }
+  .network-link-row:hover { color: var(--accent); }
+  .network-link-row span:first-child { min-width: 0; }
+  .network-link-row strong, .network-link-row small { display: block; }
+  .network-link-row strong { font-weight: 500; }
+  .network-link-row small { color: var(--muted); margin-top: 2px; }
+  .network-chevron { color: var(--muted); font-size: 28px; line-height: 1; padding-left: 16px; }
+  .network-domains-page { margin: -4px -2px 0; }
+  .network-subpage-head { display: flex; align-items: center; gap: 12px; min-height: 46px; margin-bottom: 12px; }
+  .network-subpage-head h3 { flex: 1; margin: 0; font-size: 20px; }
+  .network-icon-button { width: 40px; height: 40px; min-height: 40px; padding: 0; border-radius: 50%;
+    font-size: 29px; line-height: 1; display: grid; place-items: center; }
+  .network-domain-hint { margin: 0 0 12px; color: var(--muted); font-size: 13px; }
+  .network-domain-list { overflow: auto; max-height: min(56dvh, 520px); border-radius: 14px; background: var(--bg); }
+  .network-domain-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%;
+    min-height: 52px; padding: 11px 14px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0;
+    background: transparent; text-align: left; }
+  .network-domain-item:last-child { border-bottom: 0; }
+  .network-domain-item:hover { background: var(--card); }
+  .network-domain-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .network-domain-tag { flex-shrink: 0; color: var(--muted); font-size: 11px; }
+  .network-domain-check { width: 20px; height: 20px; flex-shrink: 0; border: 2px solid var(--muted);
+    border-radius: 50%; position: relative; }
+  .network-domain-item[aria-pressed="true"] .network-domain-check { border-color: var(--accent); background: var(--accent); }
+  .network-domain-item[aria-pressed="true"] .network-domain-check::after { content: ''; position: absolute; left: 5px; top: 2px;
+    width: 5px; height: 9px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+  .network-domain-form { display: grid; grid-template-columns: minmax(0,1fr) auto auto; gap: 8px; padding-top: 12px; }
+  .network-domain-form input { width: 100%; }
   .network-actions { position: sticky; bottom: -20px; padding: 12px 0 4px; background: var(--card); }
   #tunOverrides { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(290px,100%),1fr)); gap: 0 20px; }
   @media (max-width: 600px) {
     .network-row { grid-template-columns: minmax(0,1fr); gap: 8px; }
     .network-row:has(.network-check) { grid-template-columns: minmax(0,1fr) 32px; }
+    .network-switch-row { grid-template-columns: minmax(0,1fr) 52px !important; }
     #tunOverrides { grid-template-columns: minmax(0,1fr); }
     .network-actions { position: static; flex-direction: column; align-items: stretch; }
     .network-actions button { width: 100%; }
+    .network-domain-form { grid-template-columns: minmax(0,1fr) auto; }
+    .network-domain-form button:last-child { grid-column: 2; }
   }
   #settings { width: min(540px,94vw); max-height: 88dvh; border: 0; padding: 20px; border-radius: 24px;
     background: var(--card); color: var(--ink); box-shadow: 0 16px 60px #10102025; }
@@ -430,14 +471,16 @@
       <p class="hint">仅在页面可见时刷新。关闭后可点击顶部刷新按钮获取最新数据。</p>
     </div>
     <div id="network" hidden>
-      <div class="network-section">
+      <div id="networkHome">
+      <div class="network-section network-system-section">
         <h3>系统</h3>
-        <p>fnOS 没有可供应用控制的系统代理接口。NAS 本机代理地址为 127.0.0.1:7892；需要代理的服务请在其网络设置中填写。</p>
-        <div class="network-row"><label for="netBypassDomains">排除域名<small>每行一个域名，规则模式下匹配的域名及其子域名优先直连；支持 *.example.com。</small></label><textarea id="netBypassDomains" spellcheck="false" placeholder="example.com"></textarea></div>
+        <div class="network-row network-switch-row"><label for="netTun">系统代理<small>接管 NAS 发起的网络流量；关闭时仍可使用本机代理端口 127.0.0.1:7892。</small></label><span class="network-check ios-switch"><input id="netTun" type="checkbox"></span></div>
+        <button id="networkDomainsOpen" class="network-link-row" type="button">
+          <span><strong>排除域名</strong><small id="networkDomainsCount">0 项</small></span><span class="network-chevron" aria-hidden="true">›</span>
+        </button>
       </div>
       <div class="network-section">
         <h3>选项</h3>
-        <div class="network-row"><label for="netTun">TUN 虚拟网卡<small>接管 NAS 发起的网络流量；关闭时仍可使用本机代理端口。</small></label><span class="network-check"><input id="netTun" type="checkbox"></span></div>
         <div class="network-row"><label for="netStack">协议栈</label><select id="netStack"><option>gvisor</option><option>system</option><option>mixed</option></select></div>
         <div class="network-row"><label for="netInterfaceMode">出站网卡模式</label><select id="netInterfaceMode"><option value="clear">清空</option><option value="follow">跟随配置</option><option value="custom">自定义</option></select></div>
         <div class="network-row" id="netInterfaceRow"><label for="netInterface">网卡名称</label><input id="netInterface" maxlength="128" placeholder="例如 eth0"></div>
@@ -461,6 +504,23 @@
         <div class="network-row"><label for="netRoutingMark">Linux 路由标记</label><input id="netRoutingMark" type="number" min="0" max="4294967295"></div>
       </div>
       <div class="row network-actions"><span class="hint">保存时立即应用；代理关闭时保存并在下次启动生效。</span><button id="networkSave" class="primary" type="button" data-mutation>保存并应用</button></div>
+      </div>
+      <div id="networkDomainsPage" class="network-domains-page" hidden>
+        <div class="network-subpage-head">
+          <button id="networkDomainsBack" class="network-icon-button" type="button" aria-label="返回网络设置">‹</button>
+          <h3>排除域名</h3>
+          <button id="networkDomainAdd" class="network-icon-button" type="button" aria-label="添加排除域名">+</button>
+        </div>
+        <p class="network-domain-hint">匹配的域名及其子域名优先直连。预置项可以点击启用或停用。</p>
+        <div id="networkDomainList" class="network-domain-list" role="list"></div>
+        <form id="networkDomainForm" class="network-domain-form" hidden>
+          <label for="networkDomainInput" class="sr-only">域名</label>
+          <input id="networkDomainInput" type="text" maxlength="253" spellcheck="false" placeholder="例如 *.example.com">
+          <button class="primary" type="submit">添加</button>
+          <button id="networkDomainCancel" type="button">取消</button>
+        </form>
+        <div class="row network-actions"><span class="hint">保存时立即应用；代理关闭时保存并在下次启动生效。</span><button id="networkDomainSave" class="primary" type="button" data-mutation>保存并应用</button></div>
+      </div>
     </div>
     <div id="diagnostics" hidden>
       <button id="ipCheck">出口 IP 检测</button>
@@ -1285,9 +1345,20 @@ document.querySelectorAll('[data-panel]').forEach(button => {
     });
     $('settings').showModal();
     if (button.dataset.panel === 'logPanel') $('logRefresh').click();
-    if (button.dataset.panel === 'network') loadNetworkSettings();
+    if (button.dataset.panel === 'network') {
+      showNetworkDomains(false);
+      loadNetworkSettings();
+    }
   });
 });
+
+const PRESET_BYPASS_DOMAINS = [
+  '*.zhihu.com', '*.zhimg.com', '*.jd.com', '1001me-lat-api.xfyun.cn', '*.360buyimg.com',
+  'localhost', '*.local', '127.*', '10.*',
+  '172.16.*', '172.17.*', '172.18.*', '172.19.*', '172.20.*', '172.21.*',
+  '172.22.*', '172.23.*', '172.24.*', '172.25.*', '172.26.*', '172.27.*', '172.28.*', '172.29.*',
+  '192.168.*'
+];
 
 const tunOverrideFields = [
   ['mtu', 'MTU', 'number'],
@@ -1307,6 +1378,77 @@ const tunOverrideFields = [
   ['exclude-dst-port', '排除目标端口', 'list'],
 ];
 let networkData = null;
+
+function domainKey(value) {
+  return String(value || '').trim().replace(/^\*\./, '').replace(/\.$/, '').toLowerCase();
+}
+
+function networkDomainItems() {
+  const current = Array.isArray(networkData?.bypassDomain) ? networkData.bypassDomain : [];
+  const seen = new Set();
+  const items = [];
+  for (const value of [...PRESET_BYPASS_DOMAINS, ...current]) {
+    const display = String(value || '').trim();
+    const key = domainKey(display);
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    items.push({ value: display, preset: PRESET_BYPASS_DOMAINS.some(item => domainKey(item) === key) });
+  }
+  return items;
+}
+
+function renderNetworkDomains() {
+  if (!networkData) return;
+  const selected = new Set((networkData.bypassDomain || []).map(domainKey));
+  const items = networkDomainItems();
+  $('networkDomainsCount').textContent = `${items.length} 项`;
+  $('networkDomainList').innerHTML = items.map(item => {
+    const active = selected.has(domainKey(item.value));
+    return `<button class="network-domain-item" type="button" role="listitem" aria-pressed="${active}" data-domain-value="${esc(item.value)}">
+      <span class="network-domain-name">${esc(item.value)}</span>${item.preset ? '<span class="network-domain-tag">预置</span>' : ''}<span class="network-domain-check" aria-hidden="true"></span>
+    </button>`;
+  }).join('');
+  $('networkDomainList').querySelectorAll('[data-domain-value]').forEach(button => {
+    button.addEventListener('click', () => {
+      const value = button.dataset.domainValue;
+      const key = domainKey(value);
+      const index = networkData.bypassDomain.findIndex(item => domainKey(item) === key);
+      if (index >= 0) networkData.bypassDomain.splice(index, 1);
+      else networkData.bypassDomain.push(value);
+      renderNetworkDomains();
+    });
+  });
+}
+
+function showNetworkDomains(show) {
+  $('networkHome').hidden = show;
+  $('networkDomainsPage').hidden = !show;
+  $('settingsTitle').textContent = show ? '排除域名' : '网络';
+  if (show) renderNetworkDomains();
+}
+
+function networkPayload() {
+  return {
+    bypassDomain: networkData.bypassDomain || [],
+    tunEnabled: $('netTun').checked,
+    stack: $('netStack').value,
+    interfaceNameMode: $('netInterfaceMode').value,
+    interfaceName: $('netInterface').value.trim(),
+    bypassPrivateRoute: $('netBypassPrivate').checked,
+    webrtcGuard: $('netWebrtc').value,
+    disableKeepAlive: $('netDisableKeepAlive').checked,
+    keepAliveIdle: Number($('netKeepAliveIdle').value),
+    keepAliveInterval: Number($('netKeepAliveInterval').value),
+    routingMark: Number($('netRoutingMark').value),
+    tunOverride: networkData.tunOverride,
+  };
+}
+
+async function saveNetworkSettings() {
+  await request(BASE + '/api/network', {
+    method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(networkPayload())
+  });
+}
 
 function setInterfaceEditor() {
   const custom = $('netInterfaceMode').value === 'custom';
@@ -1348,8 +1490,8 @@ function renderTunOverrides() {
 async function loadNetworkSettings() {
   try {
     networkData = JSON.parse(await request(BASE + '/api/network'));
+    networkData.bypassDomain = Array.isArray(networkData.bypassDomain) ? networkData.bypassDomain : [];
     $('netTun').checked = networkData.tunEnabled;
-    $('netBypassDomains').value = (networkData.bypassDomain || []).join('\n');
     $('netStack').value = networkData.stack;
     $('netInterfaceMode').value = networkData.interfaceNameMode;
     $('netInterface').value = networkData.interfaceName;
@@ -1361,12 +1503,37 @@ async function loadNetworkSettings() {
     $('netRoutingMark').value = networkData.routingMark;
     setInterfaceEditor();
     renderTunOverrides();
+    renderNetworkDomains();
   } catch (error) { notify('读取网络设置失败：' + error.message, 'error'); }
 }
 
 $('netInterfaceMode').addEventListener('change', setInterfaceEditor);
 $('tunOverrideKey').addEventListener('change', () => {
   $('addTunOverride').disabled = !$('tunOverrideKey').value;
+});
+$('networkDomainsOpen').addEventListener('click', () => showNetworkDomains(true));
+$('networkDomainsBack').addEventListener('click', () => showNetworkDomains(false));
+$('networkDomainAdd').addEventListener('click', () => {
+  $('networkDomainForm').hidden = false;
+  $('networkDomainInput').focus();
+});
+$('networkDomainCancel').addEventListener('click', () => {
+  $('networkDomainForm').hidden = true;
+  $('networkDomainInput').value = '';
+});
+$('networkDomainForm').addEventListener('submit', event => {
+  event.preventDefault();
+  const value = $('networkDomainInput').value.trim();
+  if (!value) return;
+  if (/\s|\//.test(value)) { notify('域名格式无效', 'error'); return; }
+  if (networkData.bypassDomain.some(item => domainKey(item) === domainKey(value))) {
+    notify('这个域名已经在列表中', 'error');
+    return;
+  }
+  networkData.bypassDomain.push(value);
+  $('networkDomainInput').value = '';
+  $('networkDomainForm').hidden = true;
+  renderNetworkDomains();
 });
 $('addTunOverride').addEventListener('click', () => {
   const key = $('tunOverrideKey').value;
@@ -1379,23 +1546,17 @@ $('addTunOverride').addEventListener('click', () => {
 
 $('networkSave').addEventListener('click', () => {
   if (!networkData) return;
-  const payload = {
-    bypassDomain: $('netBypassDomains').value.split(/\r?\n/).map(value => value.trim()).filter(Boolean),
-    tunEnabled: $('netTun').checked,
-    stack: $('netStack').value,
-    interfaceNameMode: $('netInterfaceMode').value,
-    interfaceName: $('netInterface').value.trim(),
-    bypassPrivateRoute: $('netBypassPrivate').checked,
-    webrtcGuard: $('netWebrtc').value,
-    disableKeepAlive: $('netDisableKeepAlive').checked,
-    keepAliveIdle: Number($('netKeepAliveIdle').value),
-    keepAliveInterval: Number($('netKeepAliveInterval').value),
-    routingMark: Number($('netRoutingMark').value),
-    tunOverride: networkData.tunOverride,
-  };
   runAction($('networkSave'), '应用中…', async () => {
-    await request(BASE + '/api/network', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload) });
+    await saveNetworkSettings();
     return coreOn ? '网络设置已应用' : '网络设置已保存，开启代理后生效';
+  }, true);
+});
+
+$('networkDomainSave').addEventListener('click', () => {
+  if (!networkData) return;
+  runAction($('networkDomainSave'), '应用中…', async () => {
+    await saveNetworkSettings();
+    return coreOn ? '排除域名已应用' : '排除域名已保存，开启代理后生效';
   }, true);
 });
 
