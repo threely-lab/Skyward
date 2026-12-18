@@ -56,6 +56,14 @@
         android:hardwareAccelerated="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name">
+        <!-- Impeller's Vulkan backend aborts on Adreno/Mali GPUs during
+             background engine churn: vkDestroyFramebuffer locks a mutex the
+             driver already destroyed (FORTIFY SIGABRT, flutter/flutter#191168).
+             Fall back to the mature Skia/OpenGL renderer, which does not touch
+             the Vulkan driver. -->
+        <meta-data
+            android:name="io.flutter.embedding.android.EnableImpeller"
+            android:value="false" />
         <activity
             android:name=".MainActivity"
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
