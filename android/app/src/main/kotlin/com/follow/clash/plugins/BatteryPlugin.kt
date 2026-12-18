@@ -163,7 +163,7 @@ class BatteryPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAw
         while (pendingPages.isNotEmpty()) {
             val page = pendingPages.removeFirst()
             if (launch(activity, page)) {
-                awaitingPrompt = page.action == Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS
+                awaitingPrompt = page.component?.className == REQUEST_IGNORE_ACTIVITY
                 return true
             }
         }
@@ -173,15 +173,28 @@ class BatteryPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAw
     @SuppressLint("BatteryLife")
     private fun ignorePrompt(): Intent {
         // VPN continuity is the user-requested core function, so the direct exemption is intentional.
+        // Xiaomi publishes a higher-priority handler for the implicit action that opens the
+        // MIUI battery detail page instead of the exemption dialog, so target the AOSP dialog
+        // explicitly; it only adds the app to the doze allowlist, which is what keeps
+        // PowerKeeper from reverting "No restrictions".
         return Intent(
             Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
             "package:${context.packageName}".toUri(),
-        )
+        ).setComponent(ComponentName(SETTINGS_PACKAGE, REQUEST_IGNORE_ACTIVITY))
     }
+
+    private fun implicitPrompt(): Intent = Intent(
+        Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+        "package:${context.packageName}".toUri(),
+    )
 
     private fun optimizationPages(): List<Intent> {
         // Some ROMs drop the direct prompt; the allowlist page still lets the user exempt the app.
-        return listOf(ignorePrompt(), Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+        return listOf(
+            ignorePrompt(),
+            implicitPrompt(),
+            Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS),
+        )
     }
 
     private fun saverPages(): List<Intent> {
@@ -204,6 +217,7 @@ class BatteryPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAw
             "package:${context.packageName}".toUri(),
         )
         pages.add(policy)
+        pages.add(implicitPrompt())
         pages.add(details)
         return pages
     }
@@ -277,6 +291,11 @@ class BatteryPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAw
             "android.os.action.POWER_SAVE_WHITELIST_CHANGED"
 
         const val MILLET_NO_RESTRICT_APP = "MILLET_NO_RESTRICT_APP"
+
+        const val SETTINGS_PACKAGE = "com.android.settings"
+
+        const val REQUEST_IGNORE_ACTIVITY =
+            "com.android.settings.fuelgauge.RequestIgnoreBatteryOptimizations"
 
         const val POWERKEEPER_PACKAGE = "com.miui.powerkeeper"
 
