@@ -43,11 +43,28 @@ class BatteryPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAw
 
     private var lastPublished: Boolean? = null
 
+    private val pendingPages = ArrayDeque<Intent>()
+
+    private var awaitingPrompt = false
+
     private val activityResultListener =
         PluginRegistry.ActivityResultListener { requestCode, _, _ ->
             if (requestCode != REQUEST_CODE) {
                 return@ActivityResultListener false
             }
+            val activity = activityBinding?.activity
+            if (awaitingPrompt) {
+                awaitingPrompt = false
+                // On Xiaomi the prompt only adds the app to the doze allowlist; the
+                // PowerKeeper page still has to record "No restrictions". Continue
+                // there once the exemption was granted.
+                if (activity != null && !isIgnoringOptimizations() && isExemptFromDoze() &&
+                    launchNext(activity)
+                ) {
+                    return@ActivityResultListener true
+                }
+            }
+            pendingPages.clear()
             resolve()
             true
         }
@@ -134,25 +151,47 @@ class BatteryPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAw
             return
         }
         pendingRequest.replace(callback, supersededValue = Unit)
-        val pages = if (isXiaomi) saverPages() else optimizationPages()
-        if (pages.none { launch(activity, it) }) {
+        awaitingPrompt = false
+        pendingPages.clear()
+        pendingPages.addAll(if (isXiaomi) saverPages() else optimizationPages())
+        if (!launchNext(activity)) {
             resolve()
         }
     }
 
+    private fun launchNext(activity: Activity): Boolean {
+        while (pendingPages.isNotEmpty()) {
+            val page = pendingPages.removeFirst()
+            if (launch(activity, page)) {
+                awaitingPrompt = page.action == Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS
+                return true
+            }
+        }
+        return false
+    }
+
     @SuppressLint("BatteryLife")
-    private fun optimizationPages(): List<Intent> {
+    private fun ignorePrompt(): Intent {
         // VPN continuity is the user-requested core function, so the direct exemption is intentional.
-        val prompt = Intent(
+        return Intent(
             Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
             "package:${context.packageName}".toUri(),
         )
+    }
+
+    private fun optimizationPages(): List<Intent> {
         // Some ROMs drop the direct prompt; the allowlist page still lets the user exempt the app.
-        val allowlist = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
-        return listOf(prompt, allowlist)
+        return listOf(ignorePrompt(), Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
     }
 
     private fun saverPages(): List<Intent> {
+        // PowerKeeper reverts "No restrictions" back to smart control whenever the app is
+        // missing from the doze allowlist. Ask for the system exemption first so the
+        // PowerKeeper choice sticks.
+        val pages = mutableListOf<Intent>()
+        if (!isExemptFromDoze()) {
+            pages.add(ignorePrompt())
+        }
         val policy = Intent()
             .setComponent(ComponentName(POWERKEEPER_PACKAGE, POWERKEEPER_POLICY_ACTIVITY))
             .putExtra("package_name", context.packageName)
@@ -164,7 +203,9 @@ class BatteryPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAw
             Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
             "package:${context.packageName}".toUri(),
         )
-        return listOf(policy, details)
+        pages.add(policy)
+        pages.add(details)
+        return pages
     }
 
     private fun launch(activity: Activity, page: Intent): Boolean = try {
@@ -177,6 +218,10 @@ class BatteryPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAw
         false
     }
 
+    private fun isExemptFromDoze(): Boolean =
+        context.getSystemService(PowerManager::class.java)
+            ?.isIgnoringBatteryOptimizations(context.packageName) ?: false
+
     // On Xiaomi the battery saver is what counts: "No restrictions" also allowlists the
     // app, the allowlist alone does not stop PowerKeeper freezing it, and PowerKeeper
     // drops a running VPN from the allowlist while the list follows the user's policy.
@@ -184,8 +229,7 @@ class BatteryPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAw
         if (isXiaomi) {
             return context.packageName in noRestrictionApps()
         }
-        return context.getSystemService(PowerManager::class.java)
-            ?.isIgnoringBatteryOptimizations(context.packageName) ?: false
+        return isExemptFromDoze()
     }
 
     // PowerKeeper's comma-separated "No restrictions" packages, kept for user 0 only.
