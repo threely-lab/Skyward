@@ -24,10 +24,19 @@ class OutboundIpProbe extends _$OutboundIpProbe
     final proxyName = target == routedOutbound && !route.proxied
         ? directOutbound
         : target;
-    final result = await lookupOutboundIp(
+    var result = await lookupOutboundIp(
       ref.read(coreHandlerProvider),
       proxyName,
     );
+    // Before the tunnel starts (or when its Core process has just died) the
+    // method channel has nothing to route through and hands back null. The
+    // upstream client still shows the device's own exit address in that state,
+    // so fall back to a direct probe over the host's network stack. Only the
+    // DIRECT case is eligible: a routed answer must come from the Core, and
+    // showing a local address under a proxy target would be a lie.
+    if (result == null && proxyName == directOutbound) {
+      result = await lookupOutboundIpDirect();
+    }
     final value = parseOutboundIp(result);
     final chains = result?.chains ?? const <String>[];
     final exit = chains.firstOrNull;
