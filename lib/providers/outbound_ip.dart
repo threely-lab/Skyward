@@ -37,25 +37,31 @@ class OutboundIpProbe extends _$OutboundIpProbe
     OutboundIpResult? result;
     var hostOnly = false;
     var hostProbeAttempted = false;
+    final canUseHostFallback =
+        target == routedOutbound || proxyName == directOutbound;
     if (proxyName == directOutbound && !route.live) {
       hostProbeAttempted = true;
       result = await lookupOutboundIpDirect();
-      hostOnly = result != null;
+      hostOnly = true;
     } else {
       try {
         result = await lookupOutboundIp(
           ref.read(coreHandlerProvider),
           proxyName,
         );
-      } catch (_) {
-        if (proxyName != directOutbound) rethrow;
+      } catch (error) {
+        if (!canUseHostFallback) rethrow;
+        commonPrint.log(
+          'outbound IP Core probe exception: ${compactError(error)}',
+          logLevel: LogLevel.warning,
+        );
       }
-      // When the Core has no answer, the upstream client still shows the
-      // device's own exit address for DIRECT. Probe that address directly.
-      if (result == null && proxyName == directOutbound) {
+      if (canUseHostFallback &&
+          (result == null ||
+              (target == routedOutbound && result?.error != null))) {
         hostProbeAttempted = true;
         result = await lookupOutboundIpDirect();
-        hostOnly = result != null;
+        hostOnly = !route.live;
       }
     }
     if (hostProbeAttempted) {
