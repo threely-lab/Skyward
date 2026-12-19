@@ -5,6 +5,7 @@ import 'package:skyward/enum/enum.dart';
 import 'package:skyward/models/models.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import 'app.dart';
 import 'core.dart';
 import 'route_state.dart';
 import 'routed_probe.dart';
@@ -21,7 +22,10 @@ class OutboundIpProbe extends _$OutboundIpProbe
 
   @override
   bool canProbeWithoutLiveRoute(String target, RouteState route) =>
-      !route.proxied && (target == routedOutbound || target == directOutbound);
+      System().isAndroid &&
+      ref.read(initProvider) &&
+      !route.proxied &&
+      (target == routedOutbound || target == directOutbound);
 
   @override
   Future<Map<String, ProbeAnswer<IpInfo>>> probe(
