@@ -38,7 +38,8 @@ class OutboundIpProbe extends _$OutboundIpProbe
     var hostOnly = false;
     var hostProbeAttempted = false;
     final canUseHostFallback =
-        target == routedOutbound || proxyName == directOutbound;
+        System().isAndroid &&
+        (target == routedOutbound || proxyName == directOutbound);
     if (proxyName == directOutbound && !route.live) {
       hostProbeAttempted = true;
       result = await lookupOutboundIpDirect();
