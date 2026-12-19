@@ -40,7 +40,7 @@ class OutboundIpProbe extends _$OutboundIpProbe
     // so fall back to a direct probe over the host's network stack. Only the
     // DIRECT case is eligible: a routed answer must come from the Core, and
     // showing a local address under a proxy target would be a lie.
-    if (proxyName == directOutbound && parseOutboundIp(result) == null) {
+    if (result == null && proxyName == directOutbound) {
       result = await lookupOutboundIpDirect();
     }
     final value = parseOutboundIp(result);
