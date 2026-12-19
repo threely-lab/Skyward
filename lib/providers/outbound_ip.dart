@@ -1,3 +1,4 @@
+import 'package:skyward/common/common.dart';
 import 'package:skyward/common/outbound_direct.dart';
 import 'package:skyward/common/service_probe.dart';
 import 'package:skyward/models/models.dart';
@@ -18,6 +19,10 @@ class OutboundIpProbe extends _$OutboundIpProbe
   RoutedProbeState<String, IpInfo> build() => buildProbe();
 
   @override
+  bool canProbeWithoutLiveRoute(String target, RouteState route) =>
+      !route.proxied && (target == routedOutbound || target == directOutbound);
+
+  @override
   Future<Map<String, ProbeAnswer<IpInfo>>> probe(
     String target,
     RouteState route,
@@ -26,22 +31,34 @@ class OutboundIpProbe extends _$OutboundIpProbe
         ? directOutbound
         : target;
     OutboundIpResult? result;
-    try {
-      result = await lookupOutboundIp(
-        ref.read(coreHandlerProvider),
-        proxyName,
-      );
-    } catch (_) {
-      if (proxyName != directOutbound) rethrow;
-    }
-    // Before the tunnel starts (or when its Core process has just died) the
-    // method channel has nothing to route through and hands back null. The
-    // upstream client still shows the device's own exit address in that state,
-    // so fall back to a direct probe over the host's network stack. Only the
-    // DIRECT case is eligible: a routed answer must come from the Core, and
-    // showing a local address under a proxy target would be a lie.
-    if (result == null && proxyName == directOutbound) {
+    var hostOnly = false;
+    var hostProbeAttempted = false;
+    if (proxyName == directOutbound && !route.live) {
+      hostProbeAttempted = true;
       result = await lookupOutboundIpDirect();
+      hostOnly = result != null;
+    } else {
+      try {
+        result = await lookupOutboundIp(
+          ref.read(coreHandlerProvider),
+          proxyName,
+        );
+      } catch (_) {
+        if (proxyName != directOutbound) rethrow;
+      }
+      // When the Core has no answer, the upstream client still shows the
+      // device's own exit address for DIRECT. Probe that address directly.
+      if (result == null && proxyName == directOutbound) {
+        hostProbeAttempted = true;
+        result = await lookupOutboundIpDirect();
+        hostOnly = result != null;
+      }
+    }
+    if (hostProbeAttempted) {
+      commonPrint.log(
+        'outbound IP host probe ${hostOnly ? 'succeeded' : 'failed'}',
+        logLevel: hostOnly ? LogLevel.info : LogLevel.warning,
+      );
     }
     final value = parseOutboundIp(result);
     final chains = result?.chains ?? const <String>[];
@@ -52,6 +69,7 @@ class OutboundIpProbe extends _$OutboundIpProbe
         coreEpoch: result?.coreEpoch,
         picksVersion: result?.picksVersion,
         chains: chains,
+        hostOnly: hostOnly,
       ),
       // A node leaves through the same address whatever it is asked for.
       if (value != null && exit != null && exit != target)

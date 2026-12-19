@@ -65,6 +65,9 @@ class RouteState {
   /// contradict it. An answer with no chain is tied to the selection version
   /// it was made under instead.
   bool isFresh(RouteStamp stamp) {
+    if (stamp.hostOnly) {
+      return !proxied && stamp.hostEpoch == hostEpoch;
+    }
     if (!synced || hasMovedSince(stamp)) {
       return false;
     }
@@ -127,6 +130,7 @@ class RouteStamp {
     required this.hostEpoch,
     required this.proxied,
     this.chains = const [],
+    this.hostOnly = false,
   });
 
   final int coreEpoch;
@@ -134,6 +138,7 @@ class RouteStamp {
   final int hostEpoch;
   final bool proxied;
   final List<String> chains;
+  final bool hostOnly;
 
   @override
   bool operator ==(Object other) =>
@@ -142,7 +147,8 @@ class RouteStamp {
       other.picksVersion == picksVersion &&
       other.hostEpoch == hostEpoch &&
       other.proxied == proxied &&
-      listEquals(other.chains, chains);
+      listEquals(other.chains, chains) &&
+      other.hostOnly == hostOnly;
 
   @override
   int get hashCode => Object.hash(
@@ -151,6 +157,7 @@ class RouteStamp {
     hostEpoch,
     proxied,
     Object.hashAll(chains),
+    hostOnly,
   );
 }
 

@@ -62,12 +62,17 @@ class ProbeAnswer<V> {
     this.coreEpoch,
     this.picksVersion,
     this.chains = const [],
+    this.hostOnly = false,
   });
 
   final V? value;
   final int? coreEpoch;
   final int? picksVersion;
   final List<String> chains;
+
+  /// The answer came from the device network and does not need a live Core
+  /// route to be considered current.
+  final bool hostOnly;
 }
 
 /// Keeps one answer per target and only ever shows one that still describes
@@ -90,6 +95,9 @@ mixin RoutedProbe<K, V>
   /// taken in place of its own lookup.
   @protected
   Future<Map<K, ProbeAnswer<V>>> probe(K target, RouteState route);
+
+  @protected
+  bool canProbeWithoutLiveRoute(K target, RouteState route) => false;
 
   @protected
   bool isFailure(V value) => false;
@@ -201,7 +209,7 @@ mixin RoutedProbe<K, V>
 
   void _launch() {
     _scheduled = false;
-    if (!ref.mounted || !_route.live || !ref.read(appVisibleProvider)) {
+    if (!ref.mounted || !ref.read(appVisibleProvider)) {
       return;
     }
     final route = _route;
@@ -214,7 +222,14 @@ mixin RoutedProbe<K, V>
         continue;
       }
       final wanted = due.forced || _watchers.containsKey(target);
-      if (!wanted || (_inFlight.containsKey(target) && !due.supersede)) {
+      if (!wanted) {
+        continue;
+      }
+      if (!route.live && !canProbeWithoutLiveRoute(target, route)) {
+        settling[target] = due;
+        continue;
+      }
+      if (_inFlight.containsKey(target) && !due.supersede) {
         continue;
       }
       targets.add(target);
@@ -312,6 +327,7 @@ mixin RoutedProbe<K, V>
     hostEpoch: route.hostEpoch,
     proxied: route.proxied,
     chains: answer.chains,
+    hostOnly: answer.hostOnly,
   );
 
   void _onRoute(RouteState? previous, RouteState next) {
