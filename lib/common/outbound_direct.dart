@@ -23,7 +23,10 @@ Future<OutboundIpResult?> lookupOutboundIpDirect({
   List<String>? urls,
   Duration timeout = outboundIpTimeoutDuration,
 }) async {
-  final sources = urls ?? ipInfoSources.keys.toList();
+  final sources = urls ?? [
+    'https://myip.ipip.net/json',
+    ...ipInfoSources.keys,
+  ];
   final watch = Stopwatch()..start();
   final client = createSecureDirectClient();
   try {
