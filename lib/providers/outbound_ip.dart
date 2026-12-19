@@ -24,7 +24,6 @@ class OutboundIpProbe extends _$OutboundIpProbe
   bool canProbeWithoutLiveRoute(String target, RouteState route) =>
       System().isAndroid &&
       ref.read(initProvider) &&
-      !route.proxied &&
       (target == routedOutbound || target == directOutbound);
 
   @override
@@ -32,7 +31,7 @@ class OutboundIpProbe extends _$OutboundIpProbe
     String target,
     RouteState route,
   ) async {
-    final proxyName = target == routedOutbound && !route.proxied
+    final proxyName = target == routedOutbound && (!route.live || !route.proxied)
         ? directOutbound
         : target;
     OutboundIpResult? result;
@@ -61,7 +60,7 @@ class OutboundIpProbe extends _$OutboundIpProbe
     }
     if (hostProbeAttempted) {
       commonPrint.log(
-        'outbound IP host probe ${hostOnly ? 'succeeded' : 'failed'}',
+        'outbound IP host probe ${hostOnly ? 'succeeded via ${result!.url}' : 'failed'}',
         logLevel: hostOnly ? LogLevel.info : LogLevel.warning,
       );
     }
