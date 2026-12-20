@@ -174,7 +174,7 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
   Widget _header(BuildContext context) {
     final l = context.appLocalizations;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
       child: Row(
         children: [
           _UpdateHeaderButton(
@@ -197,13 +197,10 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
               ),
             ),
           ),
-          Transform.translate(
-            offset: const Offset(0, 20),
-            child: _UpdateHeaderButton(
-              glyph: AppGlyphs.settings,
-              tooltip: l.settings,
-              onPressed: () => unawaited(_preferences()),
-            ),
+          _UpdateHeaderButton(
+            glyph: AppGlyphs.settings,
+            tooltip: l.settings,
+            onPressed: () => unawaited(_preferences()),
           ),
         ],
       ),
@@ -551,7 +548,7 @@ class _UpdateGlassSurface extends StatelessWidget {
   final Widget child;
 
   static const _backdrop = 'assets/images/update_backdrop.jpg';
-  static const _backdropLift = 72.0;
+  static const _backdropLift = 40.0;
 
   @override
   Widget build(BuildContext context) {

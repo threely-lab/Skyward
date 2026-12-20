@@ -239,6 +239,12 @@ void main() {
                 .dx,
             closeTo(card.right, 0.01),
           );
+          expect(
+            tester
+                .getBottomRight(find.byKey(const ValueKey('update-backdrop')))
+                .dy,
+            closeTo(card.bottom - 40, 1),
+          );
         }
       },
     );
@@ -274,8 +280,9 @@ void main() {
     );
     expect(close.left, closeTo(card.left + 20, 1));
     expect(settings.right, closeTo(card.right - 20, 1));
-    expect(close.top, closeTo(card.top + 12, 1));
-    expect(settings.top, closeTo(card.top + 32, 1));
+    expect(close.top, closeTo(card.top + 8, 1));
+    expect(settings.top, closeTo(card.top + 8, 1));
+    expect(settings.top, closeTo(close.top, 1));
     for (final button in [close, settings]) {
       expect(button.left, greaterThanOrEqualTo(card.left + 20));
       expect(button.right, lessThanOrEqualTo(card.right - 20));
