@@ -768,6 +768,8 @@
   "prerequisites": "Prerequisites",
   "ignoreBatteryOptimization": "Ignore battery optimization",
   "batteryOptimizationDesc": "Ignore battery optimization keeps the app running in the background.",
+  "hyperosDualAppTitle": "HyperOS 4 needs Dual Apps",
+  "hyperosDualAppDesc": "HyperOS 4 resets “No restrictions” to smart control while Skyward's VPN is connected. Enable Dual Apps for Skyward first (the clone does not need to be opened or configured), then choose “No restrictions” for Skyward.",
   "locationPermission": "Location permission",
   "locationPermissionDesc": "The system requires location permission to read the Wi-Fi name. On Android choose \"Allow all the time\", otherwise the Wi-Fi name cannot be read while the app is in the background.",
   "excludeSsids": "Exclude SSIDs",

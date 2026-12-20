@@ -1024,6 +1024,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "hoursAgo": m41,
     "hoursAgoShort": m42,
     "hue": MessageLookupByLibrary.simpleMessage("色相"),
+    "hyperosDualAppDesc": MessageLookupByLibrary.simpleMessage(
+      "澎湃 OS 4 会在 VPN 连接时把“无限制”省电策略改回“智能限制后台运行”。请先在系统“应用双开”中为 Skyward 开启分身（分身无需打开或配置），返回后请在省电策略页面选择“无限制”。",
+    ),
+    "hyperosDualAppTitle": MessageLookupByLibrary.simpleMessage(
+      "澎湃 OS 4 需要开启应用双开",
+    ),
     "icon": MessageLookupByLibrary.simpleMessage("图标"),
     "iconRecords": MessageLookupByLibrary.simpleMessage("图标记录"),
     "iconSets": MessageLookupByLibrary.simpleMessage("图标集"),

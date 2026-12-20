@@ -43,9 +43,20 @@ class BatteryPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAw
 
     private var lastPublished: Boolean? = null
 
-    private val pendingPages = ArrayDeque<Intent>()
+    private val pendingPages = ArrayDeque<Page>()
 
     private var awaitingPrompt = false
+
+    private var awaitingDualApp = false
+
+    private data class Page(
+        val intents: List<Intent>,
+        val awaitingPrompt: Boolean = false,
+        val continueOnReturn: Boolean = false,
+    )
+
+    private fun page(intent: Intent, awaitingPrompt: Boolean = false): Page =
+        Page(listOf(intent), awaitingPrompt = awaitingPrompt)
 
     private val activityResultListener =
         PluginRegistry.ActivityResultListener { requestCode, _, _ ->
@@ -53,6 +64,12 @@ class BatteryPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAw
                 return@ActivityResultListener false
             }
             val activity = activityBinding?.activity
+            if (awaitingDualApp) {
+                awaitingDualApp = false
+                if (activity != null && !isIgnoringOptimizations() && launchNext(activity)) {
+                    return@ActivityResultListener true
+                }
+            }
             if (awaitingPrompt) {
                 awaitingPrompt = false
                 // On Xiaomi the prompt only adds the app to the doze allowlist; the
@@ -102,6 +119,7 @@ class BatteryPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAw
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
             "requestIgnoreOptimizations" -> requestIgnoreOptimizations { result.success(null) }
+            "requiresDualAppSetup" -> result.success(requiresDualAppSetup())
             else -> result.notImplemented()
         }
     }
@@ -152,6 +170,7 @@ class BatteryPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAw
         }
         pendingRequest.replace(callback, supersededValue = Unit)
         awaitingPrompt = false
+        awaitingDualApp = false
         pendingPages.clear()
         pendingPages.addAll(if (isXiaomi) saverPages() else optimizationPages())
         if (!launchNext(activity)) {
@@ -162,8 +181,9 @@ class BatteryPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAw
     private fun launchNext(activity: Activity): Boolean {
         while (pendingPages.isNotEmpty()) {
             val page = pendingPages.removeFirst()
-            if (launch(activity, page)) {
-                awaitingPrompt = page.component?.className == REQUEST_IGNORE_ACTIVITY
+            if (page.intents.any { launch(activity, it) }) {
+                awaitingPrompt = page.awaitingPrompt
+                awaitingDualApp = page.continueOnReturn
                 return true
             }
         }
@@ -188,22 +208,24 @@ class BatteryPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAw
         "package:${context.packageName}".toUri(),
     )
 
-    private fun optimizationPages(): List<Intent> {
+    private fun optimizationPages(): List<Page> {
         // Some ROMs drop the direct prompt; the allowlist page still lets the user exempt the app.
         return listOf(
-            ignorePrompt(),
-            implicitPrompt(),
-            Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS),
+            page(ignorePrompt(), awaitingPrompt = true),
+            page(implicitPrompt()),
+            page(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)),
         )
     }
 
-    private fun saverPages(): List<Intent> {
-        // PowerKeeper reverts "No restrictions" back to smart control whenever the app is
-        // missing from the doze allowlist. Ask for the system exemption first so the
-        // PowerKeeper choice sticks.
-        val pages = mutableListOf<Intent>()
-        if (!isExemptFromDoze()) {
-            pages.add(ignorePrompt())
+    private fun saverPages(): List<Page> {
+        val pages = mutableListOf<Page>()
+        if (requiresDualAppSetup()) {
+            // HyperOS 4's VpnTracker drops a connected VPN to scenario 0 and
+            // overrides "No restrictions"; a dual-app clone (user 999) stays at
+            // scenario 8 so DeviceIdleController keeps the shared appId exempt.
+            pages.add(Page(dualAppPages(), continueOnReturn = true))
+        } else if (!isExemptFromDoze()) {
+            pages.add(page(ignorePrompt(), awaitingPrompt = true))
         }
         val policy = Intent()
             .setComponent(ComponentName(POWERKEEPER_PACKAGE, POWERKEEPER_POLICY_ACTIVITY))
@@ -216,11 +238,25 @@ class BatteryPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAw
             Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
             "package:${context.packageName}".toUri(),
         )
-        pages.add(policy)
-        pages.add(implicitPrompt())
-        pages.add(details)
+        pages.add(page(policy))
+        pages.add(page(implicitPrompt()))
+        pages.add(page(details))
         return pages
     }
+
+    private fun requiresDualAppSetup(): Boolean =
+        isXiaomi && Build.VERSION.SDK_INT >= HYPEROS_4_SDK
+
+    private fun dualAppPages(): List<Intent> = listOf(
+        Intent().setComponent(
+            ComponentName(XSPACE_PACKAGE, XSPACE_SETTINGS_ACTIVITY),
+        ),
+        Intent().setComponent(
+            ComponentName(MIUI_SECURITYADD_PACKAGE, DUAL_APP_SETTINGS_ACTIVITY),
+        ),
+        Intent(ACTION_DUAL_APP),
+        Intent(ACTION_DUAL_APP_SETTINGS),
+    )
 
     private fun launch(activity: Activity, page: Intent): Boolean = try {
         @Suppress("DEPRECATION")
@@ -300,5 +336,21 @@ class BatteryPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAw
         const val POWERKEEPER_PACKAGE = "com.miui.powerkeeper"
 
         const val POWERKEEPER_POLICY_ACTIVITY = "com.miui.powerkeeper.ui.HiddenAppsConfigActivity"
+
+        const val HYPEROS_4_SDK = 37
+
+        const val XSPACE_PACKAGE = "com.miui.securitycore"
+
+        const val XSPACE_SETTINGS_ACTIVITY =
+            "com.miui.xspace.ui.activity.XSpaceSettingActivity"
+
+        const val MIUI_SECURITYADD_PACKAGE = "com.miui.securityadd"
+
+        const val DUAL_APP_SETTINGS_ACTIVITY =
+            "com.miui.securityadd.dualapp.DualAppSettingsActivity"
+
+        const val ACTION_DUAL_APP = "com.miui.securityadd.action.DUAL_APP"
+
+        const val ACTION_DUAL_APP_SETTINGS = "com.miui.securitycenter.action.DUAL_APP_SETTINGS"
     }
 }

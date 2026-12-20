@@ -1371,6 +1371,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "hoursAgo": m41,
     "hoursAgoShort": m42,
     "hue": MessageLookupByLibrary.simpleMessage("Tono"),
+    "hyperosDualAppDesc": MessageLookupByLibrary.simpleMessage(
+      "HyperOS 4 vuelve a «Sin restricciones» a restricción inteligente mientras la VPN de Skyward está conectada. Activa primero la app duplicada de Skyward en las apps duplicadas del sistema (el clon no necesita abrirse ni configurarse) y luego elige «Sin restricciones» para Skyward.",
+    ),
+    "hyperosDualAppTitle": MessageLookupByLibrary.simpleMessage(
+      "HyperOS 4 requiere apps duplicadas",
+    ),
     "icon": MessageLookupByLibrary.simpleMessage("Icono"),
     "iconRecords": MessageLookupByLibrary.simpleMessage("Registros de iconos"),
     "iconSets": MessageLookupByLibrary.simpleMessage("Conjuntos de iconos"),

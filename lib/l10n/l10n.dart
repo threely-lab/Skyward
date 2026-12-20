@@ -6451,6 +6451,26 @@ class AppLocalizations {
     );
   }
 
+  /// `HyperOS 4 needs Dual Apps`
+  String get hyperosDualAppTitle {
+    return Intl.message(
+      'HyperOS 4 needs Dual Apps',
+      name: 'hyperosDualAppTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `HyperOS 4 resets “No restrictions” to smart control while Skyward's VPN is connected. Enable Dual Apps for Skyward first (the clone does not need to be opened or configured), then choose “No restrictions” for Skyward.`
+  String get hyperosDualAppDesc {
+    return Intl.message(
+      'HyperOS 4 resets “No restrictions” to smart control while Skyward\'s VPN is connected. Enable Dual Apps for Skyward first (the clone does not need to be opened or configured), then choose “No restrictions” for Skyward.',
+      name: 'hyperosDualAppDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Location permission`
   String get locationPermission {
     return Intl.message(

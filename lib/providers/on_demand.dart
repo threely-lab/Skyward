@@ -85,6 +85,22 @@ class BatteryOptimizationIgnored extends _$BatteryOptimizationIgnored {
   @override
   Stream<bool> build() => plugin?.onChanged ?? Stream.value(true);
 
+  Future<bool> requiresDualAppSetup() async {
+    final plugin = this.plugin;
+    if (plugin == null) {
+      return false;
+    }
+    try {
+      return await plugin.requiresDualAppSetup();
+    } on PlatformException catch (error) {
+      commonPrint.log(
+        'requiresDualAppSetup error $error',
+        logLevel: LogLevel.warning,
+      );
+      return false;
+    }
+  }
+
   Future<void> request() async {
     final plugin = this.plugin;
     if (plugin == null || _requesting) {

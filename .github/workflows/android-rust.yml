@@ -316,9 +316,12 @@ jobs:
             test/widgets/memory_info_test.dart \
             lib/models/state.dart \
             lib/l10n/l10n.dart \
+            lib/plugins/battery.dart \
             lib/plugins/download.dart \
             lib/providers/actions/common.dart \
+            lib/providers/on_demand.dart \
             lib/providers/update.dart \
+            lib/views/config/on_demand.dart \
             lib/views/update_sheet.dart \
             lib/views/dashboard/large_title.dart \
             test/ui/scaffold_title_test.dart \
@@ -326,11 +329,13 @@ jobs:
             test/views/dashboard/layout_test.dart \
             test/views/dashboard/edit_test.dart \
             test/views/update_sheet_test.dart \
+            test/providers/on_demand_test.dart \
             test/providers/update_test.dart \
             test/common/ua_test.dart \
             test/l10n \
             test/lint/dynamic_message_key_test.dart \
             test/widgets/form_sheet_test.dart \
+            test/widgets/on_demand_test.dart \
             test/widgets/sheet_theme_test.dart \
             test/widgets/appbar_actions_test.dart \
             test/views/dashboard/large_title_test.dart
@@ -355,10 +360,12 @@ jobs:
             test/views/dashboard/layout_test.dart \
             test/views/dashboard/edit_test.dart \
             test/views/update_sheet_test.dart \
+            test/providers/on_demand_test.dart \
             test/providers/update_test.dart \
             test/l10n \
             test/lint/dynamic_message_key_test.dart \
             test/widgets/form_sheet_test.dart \
+            test/widgets/on_demand_test.dart \
             test/widgets/sheet_theme_test.dart \
             --reporter expanded
           flutter test --dart-define="APP_VERSION=${VERSION}" \

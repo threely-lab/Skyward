@@ -1334,6 +1334,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "hoursAgo": m41,
     "hoursAgoShort": m42,
     "hue": MessageLookupByLibrary.simpleMessage("Оттенок"),
+    "hyperosDualAppDesc": MessageLookupByLibrary.simpleMessage(
+      "HyperOS 4 сбрасывает «Без ограничений» на умное ограничение, пока подключён VPN Skyward. Сначала включите двойник Skyward в системных «Двойных приложениях» (клон не нужно открывать или настраивать), затем выберите «Без ограничений» для Skyward.",
+    ),
+    "hyperosDualAppTitle": MessageLookupByLibrary.simpleMessage(
+      "HyperOS 4 требует двойные приложения",
+    ),
     "icon": MessageLookupByLibrary.simpleMessage("Значок"),
     "iconRecords": MessageLookupByLibrary.simpleMessage("История значков"),
     "iconSets": MessageLookupByLibrary.simpleMessage("Наборы значков"),

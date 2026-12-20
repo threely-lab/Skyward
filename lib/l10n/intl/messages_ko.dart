@@ -1095,6 +1095,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "hoursAgo": m41,
     "hoursAgoShort": m42,
     "hue": MessageLookupByLibrary.simpleMessage("색조"),
+    "hyperosDualAppDesc": MessageLookupByLibrary.simpleMessage(
+      "HyperOS 4는 Skyward VPN이 연결된 동안 “제한 없음” 배터리 설정을 스마트 제한으로 되돌립니다. 먼저 시스템의 앱 복제에서 Skyward 복제본을 사용 설정한 뒤(복제본은 열거나 설정할 필요가 없습니다) Skyward의 배터리 정책을 “제한 없음”으로 선택하세요.",
+    ),
+    "hyperosDualAppTitle": MessageLookupByLibrary.simpleMessage(
+      "HyperOS 4에서는 앱 복제가 필요합니다",
+    ),
     "icon": MessageLookupByLibrary.simpleMessage("아이콘"),
     "iconRecords": MessageLookupByLibrary.simpleMessage("아이콘 기록"),
     "iconSets": MessageLookupByLibrary.simpleMessage("아이콘 세트"),

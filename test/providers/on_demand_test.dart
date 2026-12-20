@@ -243,6 +243,18 @@ void main() {
       container = ProviderContainer();
     });
 
+    test('asks whether HyperOS needs a Dual Apps clone', () async {
+      answer((call) async => call.method == 'requiresDualAppSetup');
+      await watch();
+
+      final required = await container
+          .read(batteryOptimizationIgnoredProvider.notifier)
+          .requiresDualAppSetup();
+
+      expect(required, isTrue);
+      expect(calls, contains('requiresDualAppSetup'));
+    });
+
     test(
       'a request waits for the user and the answer comes from the stream',
       () async {
