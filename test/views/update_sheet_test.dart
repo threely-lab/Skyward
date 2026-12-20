@@ -243,7 +243,7 @@ void main() {
             tester
                 .getBottomRight(find.byKey(const ValueKey('update-backdrop')))
                 .dy,
-            closeTo(card.bottom - 40, 1),
+            closeTo(card.bottom - 60, 1),
           );
         }
       },

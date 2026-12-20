@@ -548,7 +548,7 @@ class _UpdateGlassSurface extends StatelessWidget {
   final Widget child;
 
   static const _backdrop = 'assets/images/update_backdrop.jpg';
-  static const _backdropLift = 40.0;
+  static const _backdropLift = 60.0;
 
   @override
   Widget build(BuildContext context) {
