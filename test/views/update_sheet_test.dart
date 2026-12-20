@@ -186,10 +186,8 @@ void main() {
             expect(primary.right, lessThanOrEqualTo(card.right));
             expect(primary.bottom, closeTo(card.bottom - 12, 1));
             expect(
-              tester
-                  .getRect(find.byKey(const ValueKey('update-backdrop')))
-                  .bottom,
-              lessThanOrEqualTo(primary.top),
+              find.byKey(const ValueKey('update-backdrop')),
+              findsNothing,
             );
             if (!found) {
               expect(
@@ -219,37 +217,7 @@ void main() {
         expect(card.bottom, lessThanOrEqualTo(size.height - 24));
         expect(card.height, lessThanOrEqualTo(280));
         expect(find.byType(SheetDragHandle), findsNothing);
-        if (!baseline) {
-          final backdrop = tester.widget<Image>(
-            find.byKey(const ValueKey('update-backdrop')),
-          );
-          expect(backdrop.alignment, Alignment.center);
-          expect(
-            (backdrop.image as AssetImage).assetName,
-            'assets/images/update_backdrop.jpg',
-          );
-          final backdropSize = tester.getSize(
-            find.byKey(const ValueKey('update-backdrop')),
-          );
-          expect(backdropSize.width, closeTo(card.width * 0.72, 0.01));
-          expect(backdropSize.aspectRatio, closeTo(1.5, 0.01));
-          expect(
-            tester
-                .getBottomRight(find.byKey(const ValueKey('update-backdrop')))
-                .dx,
-            closeTo(card.right - 72, 0.01),
-          );
-          expect(
-            tester.getRect(find.byKey(const ValueKey('update-backdrop'))).right,
-            lessThan(tester.getRect(find.byTooltip('Settings')).left),
-          );
-          expect(
-            tester
-                .getBottomRight(find.byKey(const ValueKey('update-backdrop')))
-                .dy,
-            closeTo(card.bottom - 60, 1),
-          );
-        }
+        expect(find.byKey(const ValueKey('update-backdrop')), findsNothing);
       },
     );
   }
@@ -653,15 +621,14 @@ void main() {
       find.byKey(const ValueKey('update-surface')),
     );
     final decoration = surface.decoration as ShapeDecoration;
-    final backdrop = tester.widget<Image>(
-      find.byKey(const ValueKey('update-backdrop')),
-    );
     final heading = tester.widget<Text>(
       find.byKey(const ValueKey('update-title')),
     );
     final channel = tester.widget<Text>(find.text('Stable release'));
     expect(decoration.color, const Color(0xfff4f5f8));
-    expect(backdrop.opacity, isNull);
+    expect(decoration.shape, AppShape.all(AppCorner.alert));
+    expect(decoration.shadows, hasLength(1));
+    expect(find.byKey(const ValueKey('update-backdrop')), findsNothing);
     expect(heading.style?.color, const Color(0xff1c1b1f));
     expect(channel.style?.color, const Color(0xff5f636b));
   });
