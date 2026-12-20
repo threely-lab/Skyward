@@ -12,7 +12,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:flutter_svg/svg.dart';
 
-const _maxCachedIconBytes = 16 << 20;
+const _maxCachedIconBytes = 8 << 20;
 
 // The precache and the widget must resolve equal providers to share one
 // ImageCache entry; 192 physical pixels cover a 48 dp icon box at 4x.
