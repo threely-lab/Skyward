@@ -66,7 +66,7 @@ class RouteState {
   /// it was made under instead.
   bool isFresh(RouteStamp stamp) {
     if (stamp.hostOnly) {
-      return !live && stamp.hostEpoch == hostEpoch;
+      return (!live || !proxied) && stamp.hostEpoch == hostEpoch;
     }
     if (!synced || hasMovedSince(stamp)) {
       return false;

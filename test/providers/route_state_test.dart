@@ -55,6 +55,7 @@ RouteStamp _stamp({
   int picksVersion = 5,
   int hostEpoch = 2,
   bool proxied = true,
+  bool hostOnly = false,
   List<String> chains = const ['HK-01', 'Nested', 'Proxy'],
 }) => RouteStamp(
   coreEpoch: coreEpoch,
@@ -62,6 +63,7 @@ RouteStamp _stamp({
   hostEpoch: hostEpoch,
   proxied: proxied,
   chains: chains,
+  hostOnly: hostOnly,
 );
 
 void main() {
@@ -100,6 +102,11 @@ void main() {
 
     test('fails across the proxy switch', () {
       expect(_state.isFresh(_stamp(proxied: false)), isFalse);
+    });
+
+    test('keeps a host answer fresh when Core routing is live but bypassed', () {
+      final direct = _state.copyWith(proxied: false, live: true);
+      expect(direct.isFresh(_stamp(proxied: false, hostOnly: true)), isTrue);
     });
 
     test('holds nothing fresh before the Core has been read', () {
