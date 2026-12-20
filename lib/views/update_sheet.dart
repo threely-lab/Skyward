@@ -573,58 +573,61 @@ class _UpdateGlassSurface extends StatelessWidget {
           if (!plain)
             Positioned(
               top: -_backdropLift,
-              right: _backdropRightInset,
+              right: 0,
               bottom: _backdropLift,
               left: 0,
               child: IgnorePointer(
-                child: Align(
-                  alignment: Alignment.bottomRight,
-                  child: FractionallySizedBox(
-                    widthFactor: 0.72,
-                    child: AspectRatio(
-                      aspectRatio: 1.5,
-                      child: ShaderMask(
-                        blendMode: BlendMode.dstIn,
-                        shaderCallback: (bounds) => const LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            Colors.transparent,
-                            Colors.black,
-                            Colors.black,
-                            Colors.transparent,
-                          ],
-                          stops: [0, 0.16, 0.84, 1],
-                        ).createShader(bounds),
-                        child: ColorFiltered(
-                          colorFilter: const ColorFilter.matrix([
-                            0.74816,
-                            0.2288,
-                            0.02304,
-                            0,
-                            0,
-                            0.06816,
-                            0.9088,
-                            0.02304,
-                            0,
-                            0,
-                            0.06816,
-                            0.2288,
-                            0.70304,
-                            0,
-                            0,
-                            0,
-                            0,
-                            0,
-                            1,
-                            0,
-                          ]),
-                          child: Image.asset(
-                            _backdrop,
-                            key: const ValueKey('update-backdrop'),
-                            fit: BoxFit.cover,
-                            filterQuality: FilterQuality.medium,
-                            excludeFromSemantics: true,
+                child: Transform.translate(
+                  offset: const Offset(-_backdropRightInset, 0),
+                  child: Align(
+                    alignment: Alignment.bottomRight,
+                    child: FractionallySizedBox(
+                      widthFactor: 0.72,
+                      child: AspectRatio(
+                        aspectRatio: 1.5,
+                        child: ShaderMask(
+                          blendMode: BlendMode.dstIn,
+                          shaderCallback: (bounds) => const LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              Colors.transparent,
+                              Colors.black,
+                              Colors.black,
+                              Colors.transparent,
+                            ],
+                            stops: [0, 0.16, 0.84, 1],
+                          ).createShader(bounds),
+                          child: ColorFiltered(
+                            colorFilter: const ColorFilter.matrix([
+                              0.74816,
+                              0.2288,
+                              0.02304,
+                              0,
+                              0,
+                              0.06816,
+                              0.9088,
+                              0.02304,
+                              0,
+                              0,
+                              0.06816,
+                              0.2288,
+                              0.70304,
+                              0,
+                              0,
+                              0,
+                              0,
+                              0,
+                              1,
+                              0,
+                            ]),
+                            child: Image.asset(
+                              _backdrop,
+                              key: const ValueKey('update-backdrop'),
+                              fit: BoxFit.cover,
+                              filterQuality: FilterQuality.medium,
+                              excludeFromSemantics: true,
+                            ),
                           ),
                         ),
                       ),
