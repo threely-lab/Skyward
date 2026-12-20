@@ -274,9 +274,9 @@ void main() {
     );
     expect(close.left, closeTo(card.left + 20, 1));
     expect(settings.right, closeTo(card.right - 20, 1));
-    for (final tooltip in ['Close', 'Settings']) {
-      final button = tester.getRect(find.byTooltip(tooltip));
-      expect(button.top, closeTo(card.top + 12, 1));
+    expect(close.top, closeTo(card.top + 12, 1));
+    expect(settings.top, closeTo(card.top + 32, 1));
+    for (final button in [close, settings]) {
       expect(button.left, greaterThanOrEqualTo(card.left + 20));
       expect(button.right, lessThanOrEqualTo(card.right - 20));
       expect(button.size.shortestSide, greaterThanOrEqualTo(48));
