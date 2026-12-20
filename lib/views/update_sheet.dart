@@ -197,10 +197,13 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
               ),
             ),
           ),
-          _UpdateHeaderButton(
-            glyph: AppGlyphs.settings,
-            tooltip: l.settings,
-            onPressed: () => unawaited(_preferences()),
+          Transform.translate(
+            offset: const Offset(0, 20),
+            child: _UpdateHeaderButton(
+              glyph: AppGlyphs.settings,
+              tooltip: l.settings,
+              onPressed: () => unawaited(_preferences()),
+            ),
           ),
         ],
       ),
