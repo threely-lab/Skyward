@@ -237,7 +237,11 @@ void main() {
             tester
                 .getBottomRight(find.byKey(const ValueKey('update-backdrop')))
                 .dx,
-            closeTo(card.right, 0.01),
+            closeTo(card.right - 72, 0.01),
+          );
+          expect(
+            tester.getRect(find.byKey(const ValueKey('update-backdrop'))).right,
+            lessThan(tester.getRect(find.byTooltip('Settings')).left),
           );
           expect(
             tester

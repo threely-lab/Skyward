@@ -549,6 +549,7 @@ class _UpdateGlassSurface extends StatelessWidget {
 
   static const _backdrop = 'assets/images/update_backdrop.jpg';
   static const _backdropLift = 60.0;
+  static const _backdropRightInset = 72.0;
 
   @override
   Widget build(BuildContext context) {
@@ -572,7 +573,7 @@ class _UpdateGlassSurface extends StatelessWidget {
           if (!plain)
             Positioned(
               top: -_backdropLift,
-              right: 0,
+              right: _backdropRightInset,
               bottom: _backdropLift,
               left: 0,
               child: IgnorePointer(
