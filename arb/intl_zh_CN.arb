@@ -768,8 +768,6 @@
   "prerequisites": "前置条件",
   "ignoreBatteryOptimization": "忽略电池优化",
   "batteryOptimizationDesc": "忽略电池优化可保证应用在后台运行。",
-  "hyperosDualAppTitle": "澎湃 OS 4 需要开启应用双开",
-  "hyperosDualAppDesc": "澎湃 OS 4 会在 VPN 连接时把“无限制”省电策略改回“智能限制后台运行”。请先在系统“应用双开”中为 Skyward 开启分身（分身无需打开或配置），返回后请在省电策略页面选择“无限制”。",
   "locationPermission": "位置权限",
   "locationPermissionDesc": "根据系统要求，获取Wi-Fi名称需要您授予位置权限。Android 上请选择“始终允许”，否则应用在后台时无法获取 Wi-Fi 名称。",
   "excludeSsids": "排除SSIDs",

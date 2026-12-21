@@ -768,8 +768,6 @@
   "prerequisites": "前提条件",
   "ignoreBatteryOptimization": "電池の最適化を無視",
   "batteryOptimizationDesc": "電池の最適化を無視すると、アプリがバックグラウンドで動作し続けます。",
-  "hyperosDualAppTitle": "HyperOS 4 ではデュアルアプリが必要です",
-  "hyperosDualAppDesc": "HyperOS 4 は VPN 接続中に「制限なし」の省電力設定をスマート制限へ戻します。先にシステムの「デュアルアプリ」で Skyward のクローンを有効にしてください（クローンは開く必要も設定する必要もありません）。戻ると省電力設定画面が開くので「制限なし」を選択してください。",
   "locationPermission": "位置情報の権限",
   "locationPermissionDesc": "システムの要件により、Wi-Fi 名の取得には位置情報の権限が必要です。Android では「常に許可」を選択してください。そうしないと、アプリがバックグラウンドにあるときに Wi-Fi 名を取得できません。",
   "excludeSsids": "除外SSID",

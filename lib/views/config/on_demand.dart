@@ -100,26 +100,11 @@ class _OnDemandViewState extends ConsumerState<OnDemandView>
     }
   }
 
-  Future<void> _handleRequestIgnoreBatteryOptimization() async {
+  void _handleRequestIgnoreBatteryOptimization() {
     if (ref.read(batteryOptimizationIgnoredProvider).value == true) {
       return;
     }
-    final notifier = ref.read(batteryOptimizationIgnoredProvider.notifier);
-    if (await notifier.requiresDualAppSetup()) {
-      if (!mounted) {
-        return;
-      }
-      final appLocalizations = context.appLocalizations;
-      final proceed = await dialogs.showMessage(
-        title: appLocalizations.hyperosDualAppTitle,
-        message: TextSpan(text: appLocalizations.hyperosDualAppDesc),
-        confirmText: appLocalizations.go,
-      );
-      if (proceed != true || !mounted) {
-        return;
-      }
-    }
-    await notifier.request();
+    unawaited(ref.read(batteryOptimizationIgnoredProvider.notifier).request());
   }
 
   Future<void> _handleAddOrUpdate([String? ssid]) async {

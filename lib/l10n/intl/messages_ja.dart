@@ -1103,12 +1103,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "hoursAgo": m41,
     "hoursAgoShort": m42,
     "hue": MessageLookupByLibrary.simpleMessage("色相"),
-    "hyperosDualAppDesc": MessageLookupByLibrary.simpleMessage(
-      "HyperOS 4 は VPN 接続中に「制限なし」の省電力設定をスマート制限へ戻します。先にシステムの「デュアルアプリ」で Skyward のクローンを有効にしてください（クローンは開く必要も設定する必要もありません）。戻ると省電力設定画面が開くので「制限なし」を選択してください。",
-    ),
-    "hyperosDualAppTitle": MessageLookupByLibrary.simpleMessage(
-      "HyperOS 4 ではデュアルアプリが必要です",
-    ),
     "icon": MessageLookupByLibrary.simpleMessage("アイコン"),
     "iconRecords": MessageLookupByLibrary.simpleMessage("アイコン履歴"),
     "iconSets": MessageLookupByLibrary.simpleMessage("アイコンセット"),

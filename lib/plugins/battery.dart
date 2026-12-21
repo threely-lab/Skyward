@@ -17,13 +17,6 @@ class BatteryOptimization {
       .receiveBroadcastStream()
       .map((event) => event as bool);
 
-  /// HyperOS 4 needs a dual-app clone so its battery saver keeps the chosen
-  /// "No restrictions" policy while the VPN is connected.
-  Future<bool> requiresDualAppSetup() async {
-    return await _methodChannel.invokeMethod<bool>('requiresDualAppSetup') ??
-        false;
-  }
-
   /// Completes once the user leaves the settings page; the answer itself
   /// arrives through [onChanged].
   Future<void> requestIgnore() {

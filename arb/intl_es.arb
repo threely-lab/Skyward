@@ -768,8 +768,6 @@
   "prerequisites": "Requisitos previos",
   "ignoreBatteryOptimization": "Ignorar optimización de batería",
   "batteryOptimizationDesc": "Ignorar la optimización de batería mantiene la app en ejecución en segundo plano.",
-  "hyperosDualAppTitle": "HyperOS 4 requiere apps duplicadas",
-  "hyperosDualAppDesc": "HyperOS 4 vuelve a «Sin restricciones» a restricción inteligente mientras la VPN de Skyward está conectada. Activa primero la app duplicada de Skyward en las apps duplicadas del sistema (el clon no necesita abrirse ni configurarse) y luego elige «Sin restricciones» para Skyward.",
   "locationPermission": "Permiso de ubicación",
   "locationPermissionDesc": "El sistema requiere el permiso de ubicación para leer el nombre de la red Wi-Fi. En Android elige “Permitir todo el tiempo”; de lo contrario, no se podrá leer el nombre de la red Wi-Fi mientras la app esté en segundo plano.",
   "excludeSsids": "Excluir SSID",

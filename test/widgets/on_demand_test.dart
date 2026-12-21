@@ -37,20 +37,13 @@ class _TestLocationPermissions extends LocationPermissions {
 }
 
 class _TestBatteryOptimizationIgnored extends BatteryOptimizationIgnored {
-  _TestBatteryOptimizationIgnored(
-    this._initial, {
-    this.dualAppRequired = false,
-  });
+  _TestBatteryOptimizationIgnored(this._initial);
 
   final bool _initial;
-  final bool dualAppRequired;
   int requests = 0;
 
   @override
   Stream<bool> build() => Stream.value(_initial);
-
-  @override
-  Future<bool> requiresDualAppSetup() async => dualAppRequired;
 
   @override
   Future<void> request() async {
@@ -67,7 +60,6 @@ void main() {
     List<String> ssids = const [],
     WifiSsidPermission permission = WifiSsidPermission.denied,
     bool batteryIgnored = false,
-    bool dualAppRequired = false,
     bool isAndroid = false,
     bool isMacOS = false,
     bool isWindows = false,
@@ -87,10 +79,7 @@ void main() {
           () => _TestLocationPermissions(permission),
         ),
         batteryOptimizationIgnoredProvider.overrideWith(
-          () => _TestBatteryOptimizationIgnored(
-            batteryIgnored,
-            dualAppRequired: dualAppRequired,
-          ),
+          () => _TestBatteryOptimizationIgnored(batteryIgnored),
         ),
         isStartProvider.overrideWithValue(isStart),
       ],
@@ -313,55 +302,6 @@ void main() {
       ),
       findsOneWidget,
     );
-  });
-
-  testWidgets('HyperOS explains Dual Apps before opening the battery page', (
-    tester,
-  ) async {
-    await pumpView(tester, isAndroid: true, dualAppRequired: true);
-    final batteryItem = find.ancestor(
-      of: find.text('Ignore battery optimization'),
-      matching: find.byType(DecorationListItem),
-    );
-
-    await tester.tap(
-      find.descendant(of: batteryItem, matching: find.text('Tap to authorize')),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.text('HyperOS 4 needs Dual Apps'), findsOneWidget);
-    final notifier =
-        container.read(batteryOptimizationIgnoredProvider.notifier)
-            as _TestBatteryOptimizationIgnored;
-    expect(notifier.requests, 0);
-
-    await tester.tap(find.text('Go'));
-    await tester.pumpAndSettle();
-
-    expect(notifier.requests, 1);
-  });
-
-  testWidgets('cancelling the Dual Apps explanation does not request', (
-    tester,
-  ) async {
-    await pumpView(tester, isAndroid: true, dualAppRequired: true);
-    final batteryItem = find.ancestor(
-      of: find.text('Ignore battery optimization'),
-      matching: find.byType(DecorationListItem),
-    );
-
-    await tester.tap(
-      find.descendant(of: batteryItem, matching: find.text('Tap to authorize')),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Cancel'));
-    await tester.pumpAndSettle();
-
-    final notifier =
-        container.read(batteryOptimizationIgnoredProvider.notifier)
-            as _TestBatteryOptimizationIgnored;
-    expect(notifier.requests, 0);
-    expect(find.text('HyperOS 4 needs Dual Apps'), findsNothing);
   });
 
   testWidgets('an exempt app does not ask again', (tester) async {
