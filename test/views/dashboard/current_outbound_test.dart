@@ -736,17 +736,52 @@ void main() {
       expect(find.byGlyph(AppGlyphs.wifiOff), findsOneWidget);
     });
 
-    testWidgets('swells under a press and on glass bends within its shape', (
+    testWidgets('keeps a solid primary cookie even with glass on', (
       tester,
     ) async {
+      container = containerWith();
+      await pumpCard(tester, glass: true);
+      await tester.pumpAndSettle();
+
+      Finder bloomPaint() => find.descendant(
+        of: startButton(),
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is CustomPaint &&
+              widget.painter.runtimeType.toString().contains('BloomPainter'),
+        ),
+      );
+      dynamic painter() => tester.widget<CustomPaint>(bloomPaint()).painter;
+      final primary = tester
+          .element(find.byType(CurrentOutboundCard))
+          .colorScheme
+          .primary;
+
+      // The bloom button stays solid under glass instead of letting the
+      // glass replace its fill with a backdrop capture that can come out dark.
+      expect(painter().color, primary);
+      expect(
+        find.descendant(
+          of: startButton(),
+          matching: find.byType(LiquidGlass),
+        ),
+        findsNothing,
+      );
+
+      await tester.tap(startButton());
+      await tester.pumpAndSettle();
+      expect(painter().color, primary);
+      expect(painter().disc, closeTo(1, 1e-9));
+      await tester.tap(startButton());
+      await tester.pumpAndSettle();
+      expect(painter().disc, 0);
+    });
+
+    testWidgets('swells under a press', (tester) async {
       container = containerWith();
       container.read(runTimeProvider.notifier).value = 1;
       await pumpCard(tester, glass: true);
       await tester.pumpAndSettle();
-      final glass = tester.widget<LiquidGlass>(
-        find.descendant(of: startButton(), matching: find.byType(LiquidGlass)),
-      );
-      expect(glass.clipper, isNotNull);
 
       final press = find.descendant(
         of: startButton(),
@@ -763,6 +798,15 @@ void main() {
       );
       await gesture.cancel();
       await tester.pumpAndSettle();
+    });
+
+    testWidgets('a phone gives the button a larger size', (tester) async {
+      container = containerWith();
+      await pumpCard(tester, density: DashboardDensity.mobile);
+
+      final rect = tester.getRect(startButton());
+      expect(rect.width, closeTo(96, 0.01));
+      expect(rect.height, closeTo(96, 0.01));
     });
 
     testWidgets('is a circle rather than an ellipse in its slot', (
