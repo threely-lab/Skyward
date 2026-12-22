@@ -18,7 +18,7 @@ import 'package:skyward/views/dashboard/style.dart';
 import 'package:skyward/widgets/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:material_new_shapes/material_new_shapes.dart';
+import 'package:material_new_shapes/material_new_shapes.dart' hide Cubic;
 import 'package:material_ui/material_ui.dart';
 
 import 'card.dart';
@@ -1298,20 +1298,34 @@ class _StartToggleState extends ConsumerState<_StartToggle>
         : widget.running
         ? appLocalizations.stop
         : appLocalizations.start;
-    final glyph = widget.suspended ? AppGlyphs.wifiOff : AppGlyphs.power;
     return _StartPress(
       enabled: enabled,
       tooltip: tooltip,
       onTap: _toggle,
       builder: (overlay, ring, pressed) => AnimatedBuilder(
         animation: _controller,
-        builder: (_, child) {
+        builder: (_, _) {
           final time = _controller.value;
           final cookie = _layerAt(time);
           final disc = _layerAt(time, _discDelay);
           final color = Color.alphaBlend(
             onFill.withValues(alpha: overlay),
             fill,
+          );
+          final glyph = SizedBox.square(
+            dimension: size,
+            child: Center(
+              child: GlyphIcon(
+                widget.suspended ? AppGlyphs.wifiOff : AppGlyphs.power,
+                size: size * _glyphShare,
+                color: Color.lerp(
+                  onFill,
+                  enabled ? primary : onFill,
+                  enabled ? clampDouble(disc / _glyphOnDisc, 0, 1) : 0,
+                ),
+                fill: 1,
+              ),
+            ),
           );
           return CustomPaint(
             painter: _BloomPainter(
@@ -1329,26 +1343,11 @@ class _StartToggleState extends ConsumerState<_StartToggle>
                     style: LiquidGlassStyle.tinted(colorScheme, color),
                     clipper: _BloomClipper(cookie),
                     pressed: pressed,
-                    child: child,
+                    child: glyph,
                   )
-                : child,
+                : glyph,
           );
         },
-        child: SizedBox.square(
-          dimension: size,
-          child: Center(
-            child: GlyphIcon(
-              glyph,
-              size: size * _glyphShare,
-              color: Color.lerp(
-                onFill,
-                enabled ? primary : onFill,
-                enabled ? clampDouble(disc / _glyphOnDisc, 0, 1) : 0,
-              ),
-              fill: 1,
-            ),
-          ),
-        ),
       ),
     );
   }
