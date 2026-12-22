@@ -783,21 +783,29 @@ void main() {
       await pumpCard(tester, glass: true);
       await tester.pumpAndSettle();
 
-      final press = find.descendant(
+      final bloom = find.descendant(
         of: startButton(),
-        matching: find.byType(ElasticPress),
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is CustomPaint &&
+              widget.painter.runtimeType.toString().contains('BloomPainter'),
+        ),
       );
+      final box = tester.renderObject<RenderBox>(bloom);
+      final rest = ElasticPress.paintBoundsOf(box).width;
+      expect(ElasticPress.liftOf(box), 0);
+      expect(rest, closeTo(96, 0.01));
+
       final gesture = await tester.startGesture(
         tester.getCenter(startButton()),
       );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
-      expect(
-        tester.renderObject<RenderProxyBox>(press).child!.debugLayer,
-        isA<TransformLayer>(),
-      );
+      expect(ElasticPress.liftOf(box), greaterThan(0));
+      expect(ElasticPress.paintBoundsOf(box).width, greaterThan(rest));
       await gesture.cancel();
       await tester.pumpAndSettle();
+      expect(ElasticPress.liftOf(box), closeTo(0, 0.01));
     });
 
     testWidgets('a phone gives the button a larger size', (tester) async {
