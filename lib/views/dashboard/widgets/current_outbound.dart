@@ -144,11 +144,14 @@ class _CurrentOutboundCardState extends ConsumerState<CurrentOutboundCard>
       // across it, which is an ellipse: the painter scales the unit circle by
       // each axis on its own.
       child: Center(
-        child: _StartToggle(
-          size: metrics.buttonSize,
-          enabled: hasProfile,
-          running: isStart,
-          suspended: suspended,
+        child: Transform.translate(
+          offset: Offset(0, -metrics.buttonLift),
+          child: _StartToggle(
+            size: metrics.buttonSize,
+            enabled: hasProfile,
+            running: isStart,
+            suspended: suspended,
+          ),
         ),
       ),
     );
@@ -405,6 +408,7 @@ class _OutboundMetrics {
     required this.ip,
     required this.buttonSize,
     required this.buttonSlot,
+    required this.buttonLift,
   });
 
   factory _OutboundMetrics.of(DashboardDensity density) => switch (density) {
@@ -417,6 +421,7 @@ class _OutboundMetrics {
       ip: AppTextStyle.largeTitle,
       buttonSize: 88,
       buttonSlot: 104,
+      buttonLift: 0,
     ),
     DashboardDensity.compact => _OutboundMetrics(
       padding: dashboardCardPadding(density),
@@ -425,8 +430,9 @@ class _OutboundMetrics {
       cellGap: 22,
       badgeSize: 40,
       ip: AppTextStyle.title1,
-      buttonSize: 72,
-      buttonSlot: 84,
+      buttonSize: 80,
+      buttonSlot: 92,
+      buttonLift: 4,
     ),
     DashboardDensity.mobile => const _OutboundMetrics(
       padding: EdgeInsetsDirectional.fromSTEB(20, 18, 16, 18),
@@ -435,8 +441,9 @@ class _OutboundMetrics {
       cellGap: 24,
       badgeSize: 48,
       ip: AppTextStyle.title2,
-      buttonSize: 64,
-      buttonSlot: 64,
+      buttonSize: 96,
+      buttonSlot: 96,
+      buttonLift: 10,
     ),
   };
 
@@ -448,6 +455,9 @@ class _OutboundMetrics {
   final AppTextStyle ip;
   final double buttonSize;
   final double buttonSlot;
+
+  /// How far above the row's centre the start button sits.
+  final double buttonLift;
 }
 
 class _ExitRow extends StatelessWidget {
@@ -1224,7 +1234,9 @@ const _closedShare = 0.92;
 const _cookieSize = 1.1;
 
 /// The start button: a circle with a power glyph while stopped that blooms
-/// into a cookie-9 and opens a disc inside it while the tunnel runs.
+/// into a cookie-9 and opens a disc inside it while the tunnel runs. Its
+/// cookie is always a solid fill, as FlClash's is, so it stays legible on
+/// glass and in dark mode alike.
 class _StartToggle extends ConsumerStatefulWidget {
   const _StartToggle({
     required this.size,
@@ -1286,13 +1298,17 @@ class _StartToggleState extends ConsumerState<_StartToggle>
     final colorScheme = context.colorScheme;
     final colors = DashboardColors.of(context);
     final appLocalizations = context.appLocalizations;
-    final glass = LiquidGlassScope.of(context);
     final size = widget.size;
     final enabled = widget.enabled;
     final primary = colorScheme.primary;
     final ink = colorScheme.onPrimary;
     final fill = enabled ? primary : colors.tone2;
     final onFill = enabled ? ink : colorScheme.onSurfaceVariant;
+    // In dark mode the card is nearly black, and a disc in its colour would
+    // read as a hole in the cookie; the inset tone keeps the bloom visible.
+    final discColor = colorScheme.brightness == Brightness.light
+        ? colors.card
+        : colors.tone2;
     final tooltip = widget.suspended
         ? appLocalizations.suspended
         : widget.running
@@ -1302,7 +1318,7 @@ class _StartToggleState extends ConsumerState<_StartToggle>
       enabled: enabled,
       tooltip: tooltip,
       onTap: _toggle,
-      builder: (overlay, ring, pressed) => AnimatedBuilder(
+      builder: (overlay, ring) => AnimatedBuilder(
         animation: _controller,
         builder: (_, _) {
           final time = _controller.value;
@@ -1331,21 +1347,14 @@ class _StartToggleState extends ConsumerState<_StartToggle>
             painter: _BloomPainter(
               cookie: cookie,
               disc: disc,
-              color: glass ? null : color,
-              discColor: colors.card,
+              color: color,
+              discColor: discColor,
               shadow: enabled
                   ? primary.withValues(alpha: widget.running ? 0.3 : 0.16)
                   : Colors.transparent,
               ring: ring,
             ),
-            child: glass
-                ? LiquidGlass(
-                    style: LiquidGlassStyle.tinted(colorScheme, color),
-                    clipper: _BloomClipper(cookie),
-                    pressed: pressed,
-                    child: glyph,
-                  )
-                : glyph,
+            child: glyph,
           );
         },
       ),
@@ -1367,7 +1376,7 @@ class _StartPress extends StatefulWidget {
   final bool enabled;
   final String tooltip;
   final VoidCallback onTap;
-  final Widget Function(double overlay, BorderSide? ring, bool pressed) builder;
+  final Widget Function(double overlay, BorderSide? ring) builder;
 
   @override
   State<_StartPress> createState() => _StartPressState();
@@ -1376,7 +1385,6 @@ class _StartPress extends StatefulWidget {
 class _StartPressState extends State<_StartPress> {
   var _hovered = false;
   var _focused = false;
-  var _pressed = false;
 
   double get _overlay => !widget.enabled
       ? 0
@@ -1400,7 +1408,6 @@ class _StartPressState extends State<_StartPress> {
         child: InkResponse(
           onTap: widget.enabled ? widget.onTap : null,
           onHover: (value) => setState(() => _hovered = value),
-          onHighlightChanged: (value) => setState(() => _pressed = value),
           onFocusChange: (value) => setState(() => _focused = value),
           overlayColor: const WidgetStatePropertyAll(Colors.transparent),
           splashFactory: NoSplash.splashFactory,
@@ -1409,8 +1416,7 @@ class _StartPressState extends State<_StartPress> {
             child: TweenAnimationBuilder<double>(
               tween: Tween(end: _overlay),
               duration: stateDuration,
-              builder: (_, overlay, _) =>
-                  widget.builder(overlay, ring, _pressed),
+              builder: (_, overlay, _) => widget.builder(overlay, ring),
             ),
           ),
         ),
@@ -1438,7 +1444,7 @@ class _BloomPainter extends CustomPainter {
 
   final double cookie;
   final double disc;
-  final Color? color;
+  final Color color;
   final Color discColor;
   final Color shadow;
   final BorderSide? ring;
@@ -1449,22 +1455,12 @@ class _BloomPainter extends CustomPainter {
     final center = size.center(Offset.zero);
     final path = _morphPath(cookie);
     final extent = side * lerpDouble(_closedShare, _cookieSize, cookie)!;
-    final fillColor = color;
     if (shadow.a > 0) {
       canvas
         ..save()
         ..translate(center.dx, center.dy)
         ..scale(extent, extent)
-        ..translate(-0.5, -0.5);
-      if (fillColor == null) {
-        canvas.clipPath(
-          Path()
-            ..fillType = PathFillType.evenOdd
-            ..addRect(const Rect.fromLTRB(-1, -1, 2, 2))
-            ..addPath(path, Offset.zero),
-        );
-      }
-      canvas
+        ..translate(-0.5, -0.5)
         ..translate(_shadowOffset.dx / extent, _shadowOffset.dy / extent)
         ..drawPath(
           path,
@@ -1481,10 +1477,8 @@ class _BloomPainter extends CustomPainter {
       ..save()
       ..translate(center.dx, center.dy)
       ..scale(extent, extent)
-      ..translate(-0.5, -0.5);
-    if (fillColor != null) {
-      canvas.drawPath(path, Paint()..color = fillColor);
-    }
+      ..translate(-0.5, -0.5)
+      ..drawPath(path, Paint()..color = color);
     if (ring case final ring?) {
       strokeUnitShape(canvas, path, extent, ring);
     }
@@ -1514,23 +1508,4 @@ class _BloomPainter extends CustomPainter {
       oldDelegate.discColor != discColor ||
       oldDelegate.shadow != shadow ||
       oldDelegate.ring != ring;
-}
-
-class _BloomClipper extends CustomClipper<Path> {
-  const _BloomClipper(this.cookie);
-
-  final double cookie;
-
-  @override
-  Path getClip(Size size) {
-    final side = size.shortestSide;
-    final transform =
-        Matrix4.translationValues(size.width / 2, size.height / 2, 0)
-          ..scaleByDouble(side, side, 1, 1)
-          ..translateByDouble(-0.5, -0.5, 0, 1);
-    return _morphPath(cookie).transform(transform.storage);
-  }
-
-  @override
-  bool shouldReclip(_BloomClipper oldClipper) => oldClipper.cookie != cookie;
 }
