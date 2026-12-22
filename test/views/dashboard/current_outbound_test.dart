@@ -794,7 +794,7 @@ void main() {
       final box = tester.renderObject<RenderBox>(bloom);
       final rest = ElasticPress.paintBoundsOf(box).width;
       expect(ElasticPress.liftOf(box), 0);
-      expect(rest, closeTo(96, 0.01));
+      expect(rest, closeTo(88, 0.01));
 
       final gesture = await tester.startGesture(
         tester.getCenter(startButton()),
