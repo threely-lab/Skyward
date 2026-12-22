@@ -25,6 +25,7 @@ import 'dart:async';
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
@@ -156,12 +157,19 @@ Finder _countryBadge() => find.descendant(
   ),
 );
 
+Finder _flag() => find.descendant(
+  of: _countryBadge(),
+  matching: find.byWidgetPredicate(
+    (widget) =>
+        widget is SvgPicture &&
+        widget.bytesLoader is SvgAssetLoader &&
+        (widget.bytesLoader as SvgAssetLoader).assetName.contains('/flags/'),
+  ),
+);
+
 double _badgeFade(WidgetTester tester) => tester
     .widget<FadeTransition>(
-      find.descendant(
-        of: _countryBadge(),
-        matching: find.byType(FadeTransition),
-      ),
+      find.byKey(const ValueKey('countryBadgeFade')),
     )
     .opacity
     .value;
@@ -182,7 +190,7 @@ void main() {
       await tester.pump();
 
       expect(find.text(_ip), findsOneWidget);
-      expect(find.text('\u{1F1EC}\u{1F1E7}'), findsOneWidget);
+      expect(_flag(), findsOneWidget);
       expect(find.text('Residential'), findsOneWidget);
       expect(_chip(tester, 'Quality Good').tone, DashboardChipTone.ok);
       expect(find.text('Example Broadband'), findsOneWidget);
@@ -220,7 +228,7 @@ void main() {
       );
       await tester.pump();
 
-      expect(find.text('\u{1F1EC}\u{1F1E7}'), findsOneWidget);
+      expect(_flag(), findsOneWidget);
       expect(find.text('Not running'), findsOneWidget);
       expect(find.text('Unknown type'), findsOneWidget);
       expect(find.byType(DashboardChip), findsOneWidget);
@@ -666,7 +674,7 @@ void main() {
       expect(find.byTooltip('Stop'), findsOneWidget);
     });
 
-    testWidgets('a running button and chip share the brighter running green', (
+    testWidgets('a running button blooms a card disc while the chip stays green', (
       tester,
     ) async {
       container = containerWith();
@@ -677,22 +685,22 @@ void main() {
       final context = tester.element(find.byType(CurrentOutboundCard));
       final green = DashboardColors.of(context).ok;
       expect(green, DashboardColors.runningGreen);
-      expect(green, isNot(context.colorScheme.success));
-      final stoppedFill = context.colorScheme.primaryContainer;
+      final primary = context.colorScheme.primary;
+      final card = DashboardColors.of(context).card;
 
-      final morphPaint = find.descendant(
+      final bloomPaint = find.descendant(
         of: startButton(),
         matching: find.byWidgetPredicate(
           (widget) =>
               widget is CustomPaint &&
-              widget.painter.runtimeType.toString().contains('MorphPainter'),
+              widget.painter.runtimeType.toString().contains('BloomPainter'),
         ),
       );
-      expect(morphPaint, findsOneWidget);
-      Color? fillOf(Finder finder) =>
-          (tester.widget<CustomPaint>(finder).painter as dynamic).color
-              as Color?;
-      expect(fillOf(morphPaint), green);
+      expect(bloomPaint, findsOneWidget);
+      dynamic painter() => tester.widget<CustomPaint>(bloomPaint).painter;
+      expect(painter().color, primary);
+      expect(painter().disc, closeTo(1, 1e-9));
+      expect(painter().discColor, card);
 
       final chipContainers = find.ancestor(
         of: find.text(context.appLocalizations.running),
@@ -709,7 +717,8 @@ void main() {
 
       container.read(runTimeProvider.notifier).value = null;
       await tester.pumpAndSettle();
-      expect(fillOf(morphPaint), stoppedFill);
+      expect(painter().color, primary);
+      expect(painter().disc, 0);
     });
 
     testWidgets('a suspended tunnel swaps in the Wi-Fi off glyph and says so', (
