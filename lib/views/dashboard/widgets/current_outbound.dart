@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:ui' show clampDouble, lerpDouble;
+
 import 'package:skyward/common/common.dart';
 import 'package:skyward/common/service_probe.dart';
 import 'package:skyward/enum/enum.dart';
@@ -14,10 +17,12 @@ import 'package:skyward/views/dashboard/probe_start_hold.dart';
 import 'package:skyward/views/dashboard/style.dart';
 import 'package:skyward/widgets/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_new_shapes/material_new_shapes.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'card.dart';
+import 'exit_flag_globe.dart';
 import 'traffic.dart';
 
 const _builtinOutbounds = {'DIRECT', 'REJECT', 'REJECT-DROP', 'PASS'};
@@ -509,11 +514,18 @@ class _ExitRow extends StatelessWidget {
             style: style.copyWith(color: colorScheme.error),
           )
         : SkeletonText(width: 140, style: style);
+    final code = info?.countryCode.trim().toLowerCase() ?? '';
+    final validCode = RegExp(r'^[a-z]{2}$').hasMatch(code);
+    final flag = info != null
+        ? (validCode ? _CountryFlag(code) : const _UnknownFlag())
+        : failed
+        ? const _UnknownFlag()
+        : const _AwaitedFlag();
     return Row(
       spacing: 12,
       children: [
         _CountryBadge(
-          countryCode: info?.countryCode,
+          flag: flag,
           size: metrics.badgeSize,
           active: active,
           checking: checking,
@@ -664,18 +676,59 @@ class _IpChips extends StatelessWidget {
 
 const _fadePeriod = Duration(milliseconds: 1500);
 
-/// The exit's country, which checks the exit again when tapped and fades while
-/// it is being checked.
+sealed class _ExitFlag {
+  const _ExitFlag();
+}
+
+class _AwaitedFlag extends _ExitFlag {
+  const _AwaitedFlag();
+}
+
+class _CountryFlag extends _ExitFlag {
+  _CountryFlag(String code) : code = code.toLowerCase();
+
+  final String code;
+}
+
+class _UnknownFlag extends _ExitFlag {
+  const _UnknownFlag();
+}
+
+sealed class _FlagChange {
+  const _FlagChange(this.to);
+
+  final String to;
+}
+
+class _FlagDrawing extends _FlagChange {
+  const _FlagDrawing(super.to);
+}
+
+class _FlagPreparing extends _FlagChange {
+  const _FlagPreparing(super.to, this.globe);
+
+  final Future<FlagGlobe?> globe;
+}
+
+class _FlagTurning extends _FlagChange {
+  const _FlagTurning(super.to, this.globe);
+
+  final FlagGlobe globe;
+}
+
+/// The exit's country flag, which checks the exit again when tapped. It fades
+/// while the exit is being checked, and a change of country turns the old
+/// flag over like a small globe to reveal the new one.
 class _CountryBadge extends StatefulWidget {
   const _CountryBadge({
-    required this.countryCode,
+    required this.flag,
     required this.size,
     required this.active,
     required this.checking,
     required this.onRefresh,
   });
 
-  final String? countryCode;
+  final _ExitFlag flag;
   final double size;
   final bool active;
   final bool checking;
@@ -686,7 +739,9 @@ class _CountryBadge extends StatefulWidget {
 }
 
 class _CountryBadgeState extends State<_CountryBadge>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
+  // Above zero, or the incoming flag is not painted and so not rasterized.
+  static const _primed = AlwaysStoppedAnimation(1 / 255);
   static const _fadeFloor = 0.4;
 
   late final AnimationController _fade = AnimationController(
@@ -695,10 +750,33 @@ class _CountryBadgeState extends State<_CountryBadge>
     value: 1,
   );
 
+  late final AnimationController _swap =
+      AnimationController(vsync: this, duration: GlobeMotion.duration)
+        ..addStatusListener((status) {
+          if (status.isCompleted) {
+            setState(_land);
+          }
+        });
+
+  String? _shown;
+  _FlagChange? _change;
+  var _drawn = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.flag case _CountryFlag(:final code)) {
+      _shown = code;
+    }
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     _pulse();
+    if (context.disableAnimations && _change is _FlagTurning) {
+      _land();
+    }
   }
 
   @override
@@ -707,10 +785,28 @@ class _CountryBadgeState extends State<_CountryBadge>
     if (oldWidget.checking != widget.checking) {
       _pulse();
     }
+    // A turn under way runs out first, or its half turned flag would jump.
+    switch (widget.flag) {
+      case _AwaitedFlag():
+        if (_change is! _FlagTurning) {
+          _change = null;
+        }
+      case _UnknownFlag():
+        _swap.reset();
+        _dropChange();
+        _shown = null;
+        _drawn = false;
+      case _CountryFlag(:final code):
+        if (_change is! _FlagTurning) {
+          _take(code);
+        }
+    }
   }
 
   @override
   void dispose() {
+    _dropChange();
+    _swap.dispose();
     _fade.dispose();
     super.dispose();
   }
@@ -725,6 +821,107 @@ class _CountryBadgeState extends State<_CountryBadge>
     }
   }
 
+  void _take(String code) {
+    if (code == _shown) {
+      _change = null;
+    } else if (_shown == null || !_drawn) {
+      _shown = code;
+      _change = null;
+      _drawn = false;
+    } else if (code != _change?.to) {
+      _change = _FlagDrawing(code);
+    }
+  }
+
+  void _dropChange() {
+    if (_change case _FlagTurning(:final globe)) {
+      globe.dispose();
+    }
+    _change = null;
+  }
+
+  void _land() {
+    _shown = _change?.to;
+    _dropChange();
+    _swap.reset();
+    if (widget.flag case _CountryFlag(:final code)) {
+      _take(code);
+    }
+  }
+
+  void _onReady(String code) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) {
+        return;
+      }
+      if (code == _shown) {
+        _drawn = true;
+      } else if (_change case _FlagDrawing(:final to) when to == code) {
+        if (context.disableAnimations) {
+          setState(_land);
+        } else {
+          unawaited(_turnTo(code));
+        }
+      }
+    });
+  }
+
+  Future<void> _turnTo(String code) async {
+    final preparing = _FlagPreparing(
+      code,
+      FlagGlobe.load(
+        bundle: DefaultAssetBundle.of(context),
+        from: _shown!,
+        to: code,
+        pixels: (widget.size * MediaQuery.devicePixelRatioOf(context) * 2)
+            .ceil(),
+      ),
+    );
+    _change = preparing;
+    final globe = await preparing.globe;
+    if (!mounted || !identical(_change, preparing)) {
+      globe?.dispose();
+      return;
+    }
+    if (globe == null || context.disableAnimations) {
+      globe?.dispose();
+      setState(_land);
+      return;
+    }
+    final turning = _FlagTurning(code, globe);
+    setState(() => _change = turning);
+    // One still frame first: it compiles the pipeline and uploads the flags.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (identical(_change, turning)) {
+        _swap.forward(from: 0);
+      }
+    });
+  }
+
+  Widget _buildFlag(String code, Widget fallback) {
+    final incoming = code == _change?.to;
+    final opacity = _change is _FlagTurning
+        ? kAlwaysDismissedAnimation
+        : incoming
+        ? _primed
+        : kAlwaysCompleteAnimation;
+    return ExcludeSemantics(
+      key: ValueKey(code),
+      excluding: incoming,
+      child: FadeTransition(
+        opacity: opacity,
+        alwaysIncludeSemantics: !incoming,
+        child: _CircleFlag(
+          code: code,
+          size: widget.size,
+          fallback: fallback,
+          placeholder: !incoming,
+          onReady: () => _onReady(code),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
@@ -733,8 +930,10 @@ class _CountryBadgeState extends State<_CountryBadge>
         : colorScheme.onSurfaceVariant;
     final enabled = !widget.checking;
     final size = widget.size;
-    final code = widget.countryCode;
+    final flag = widget.flag;
+    final skeleton = flag is _AwaitedFlag && (_shown == null || !_drawn);
     final tooltip = context.appLocalizations.retry;
+    final unknown = _UnknownCountry(size: size, color: foreground);
     return Tooltip(
       message: tooltip,
       child: Semantics(
@@ -750,38 +949,132 @@ class _CountryBadgeState extends State<_CountryBadge>
             splashFactory: NoSplash.splashFactory,
             child: ElasticPress(
               enabled: enabled,
-              child: SizedBox.square(
-                dimension: size,
-                child: Center(
-                  child: FadeTransition(
-                    opacity: _fade,
-                    child: code == null || code.isEmpty
-                        ? GlyphIcon(
-                            AppGlyphs.proxies,
-                            size: size * 0.5,
-                            color: foreground,
-                          )
-                        : Text(
-                            code.countryFlagEmoji,
-                            maxLines: 1,
-                            // The flag is the whole mark, so it is sized like an
-                            // icon beside the address, not against the type.
-                            style:
-                                AppTextStyle.custom(
-                                  context,
-                                  size: size * 0.58,
-                                  leading: size * 0.58,
-                                  weight: FontWeight.w600,
-                                ).copyWith(
-                                  color: foreground,
-                                  fontFamily: FontFamily.twEmoji.value,
+              child: FadeTransition(
+                key: const ValueKey('countryBadgeFade'),
+                opacity: _fade,
+                child: SizedBox.square(
+                  dimension: size,
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      if (flag is _UnknownFlag)
+                        _MarkShadow(child: unknown)
+                      else if (skeleton)
+                        SkeletonPill(width: size, height: size)
+                      else
+                        SizedBox.square(
+                          dimension: size,
+                          child: Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              if (_change?.to case final code?)
+                                _buildFlag(code, unknown),
+                              if (_shown case final code?)
+                                _buildFlag(code, unknown),
+                              if (_change case _FlagTurning(:final globe))
+                                Positioned.fill(
+                                  key: const ValueKey(FlagGlobe),
+                                  child: RepaintBoundary(
+                                    child: CustomPaint(
+                                      painter: FlagGlobePainter(
+                                        globe: globe,
+                                        progress: _swap,
+                                        shadows: DashboardShadows.mark(context),
+                                        devicePixelRatio:
+                                            MediaQuery.devicePixelRatioOf(
+                                              context,
+                                            ),
+                                      ),
+                                    ),
+                                  ),
                                 ),
+                            ],
                           ),
+                        ),
+                    ],
                   ),
                 ),
               ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CircleFlag extends StatelessWidget {
+  const _CircleFlag({
+    required this.code,
+    required this.size,
+    required this.fallback,
+    required this.placeholder,
+    required this.onReady,
+  });
+
+  final String code;
+  final double size;
+  final Widget fallback;
+  final bool placeholder;
+  final VoidCallback onReady;
+
+  @override
+  Widget build(BuildContext context) {
+    return SvgPicture(
+      SvgAssetLoader('assets/images/flags/$code.svg'),
+      width: size,
+      height: size,
+      fit: BoxFit.cover,
+      semanticsLabel: code.toUpperCase(),
+      placeholderBuilder: (_) => placeholder
+          ? SkeletonPill(width: size, height: size)
+          : SizedBox.square(dimension: size),
+      imageBuilder: (_, flag) {
+        onReady();
+        return _MarkShadow(child: ClipOval(child: flag));
+      },
+      errorBuilder: (_, _, _) {
+        onReady();
+        return _MarkShadow(child: fallback);
+      },
+    );
+  }
+}
+
+class _MarkShadow extends StatelessWidget {
+  const _MarkShadow({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: ShapeDecoration(
+        shape: AppShape.circle,
+        shadows: DashboardShadows.mark(context),
+      ),
+      child: child,
+    );
+  }
+}
+
+class _UnknownCountry extends StatelessWidget {
+  const _UnknownCountry({required this.size, required this.color});
+
+  final double size;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: ShapeDecoration(
+        color: DashboardColors.of(context).tone2,
+        shape: AppShape.circle,
+      ),
+      child: SizedBox.square(
+        dimension: size,
+        child: Center(
+          child: GlyphIcon(AppGlyphs.proxies, size: size * 0.42, color: color),
         ),
       ),
     );
@@ -902,7 +1195,6 @@ class _Placeholder extends StatelessWidget {
   }
 }
 
-const _morphDuration = Duration(milliseconds: 450);
 const _stateDuration = Duration(milliseconds: 150);
 
 final _startMorph = Morph(MaterialShapes.circle, MaterialShapes.cookie9Sided);
@@ -913,6 +1205,26 @@ Path _morphPath(double progress) => _startMorph.toPath(
   rotationPivotY: 0.5,
 );
 
+const _bloomSpan = Duration(milliseconds: 500);
+const _discDelay = Duration(milliseconds: 40);
+const _closeDuration = Duration(milliseconds: 420);
+const _bloomCurve = Cubic(0.3, 1.25, 0.5, 1);
+
+final _bloomDuration = _bloomSpan + _discDelay;
+
+// How far through its own opening a layer that waits [delay] is at [time].
+double _layerAt(double time, [Duration delay = Duration.zero]) {
+  final elapsed = time * _bloomDuration.inMicroseconds - delay.inMicroseconds;
+  return _bloomCurve.transform(
+    clampDouble(elapsed / _bloomSpan.inMicroseconds, 0, 1),
+  );
+}
+
+const _closedShare = 0.92;
+const _cookieSize = 1.1;
+
+/// The start button: a circle with a power glyph while stopped that blooms
+/// into a cookie-9 and opens a disc inside it while the tunnel runs.
 class _StartToggle extends ConsumerStatefulWidget {
   const _StartToggle({
     required this.size,
@@ -932,29 +1244,24 @@ class _StartToggle extends ConsumerStatefulWidget {
 
 class _StartToggleState extends ConsumerState<_StartToggle>
     with SingleTickerProviderStateMixin {
+  static const _glyphShare = 0.26;
+
+  // The disc has grown past the glyph by here, so the glyph takes the color
+  // that reads on it.
+  static const _glyphOnDisc = 0.6;
+
   late final AnimationController _controller = AnimationController(
     vsync: this,
-    duration: _morphDuration,
     value: widget.running ? 1 : 0,
   );
-  late final Animation<double> _progress = CurvedAnimation(
-    parent: _controller,
-    curve: Curves.easeOutBack,
-    reverseCurve: Curves.easeInCubic,
-  );
-  var _hovered = false;
-  var _pressed = false;
-  var _focused = false;
 
-  /// The M3 state layer, painted inside the shape: the card's decoration
-  /// covers the button, so ink on the card's Material would never show.
-  double get _overlay => !widget.enabled
-      ? 0
-      : _focused
-      ? 0.1
-      : _hovered
-      ? 0.08
-      : 0;
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _controller
+      ..duration = context.motionDuration(_bloomDuration)
+      ..reverseDuration = context.motionDuration(_closeDuration);
+  }
 
   @override
   void didUpdateWidget(_StartToggle oldWidget) {
@@ -982,108 +1289,63 @@ class _StartToggleState extends ConsumerState<_StartToggle>
     final glass = LiquidGlassScope.of(context);
     final size = widget.size;
     final enabled = widget.enabled;
-    final up = widget.running || widget.suspended;
-    // Clash reserves green for running, so in light mode a running button
-    // is green with white ink, not the app's blue primary. A stopped button
-    // wears a soft primary, so a filled one only ever means the tunnel is
-    // up. The button and the running chip share the same brighter green.
-    // Dark mode keeps the primary fill, where green on dark would not
-    // carry the same contrast.
-    final isLight = colorScheme.brightness == Brightness.light;
-    final fill = !enabled
-        ? colors.tone2
-        : up
-        ? (isLight ? colors.ok : colorScheme.primary)
-        : colorScheme.primaryContainer;
-    final ink = !enabled
-        ? colorScheme.onSurfaceVariant
-        : up
-        ? (isLight ? Colors.white : colorScheme.onPrimary)
-        : colorScheme.onPrimaryContainer;
+    final primary = colorScheme.primary;
+    final ink = colorScheme.onPrimary;
+    final fill = enabled ? primary : colors.tone2;
+    final onFill = enabled ? ink : colorScheme.onSurfaceVariant;
     final tooltip = widget.suspended
         ? appLocalizations.suspended
         : widget.running
         ? appLocalizations.stop
         : appLocalizations.start;
-    final stateDuration = context.motionDuration(_stateDuration);
-    return Tooltip(
-      message: tooltip,
-      child: Semantics(
-        button: true,
-        enabled: enabled,
-        label: tooltip,
-        child: InkResponse(
-          onTap: enabled ? _toggle : null,
-          onHover: (value) => setState(() => _hovered = value),
-          onHighlightChanged: (value) => setState(() => _pressed = value),
-          onFocusChange: (value) => setState(() => _focused = value),
-          overlayColor: const WidgetStatePropertyAll(Colors.transparent),
-          splashFactory: NoSplash.splashFactory,
-          child: ElasticPress(
-            enabled: enabled,
-            child: TweenAnimationBuilder<double>(
-              tween: Tween(end: _overlay),
-              duration: stateDuration,
-              builder: (_, overlay, child) => AnimatedBuilder(
-                animation: _progress,
-                builder: (_, child) {
-                  final progress = _progress.value;
-                  final color = Color.alphaBlend(
-                    ink.withValues(alpha: overlay),
-                    fill,
-                  );
-                  return CustomPaint(
-                    painter: _MorphPainter(
-                      progress: progress,
-                      color: glass ? null : color,
-                      shadow: enabled
-                          ? (isLight && up ? colors.ok : colorScheme.primary)
-                                .withValues(alpha: up ? 0.3 : 0.16)
-                          : Colors.transparent,
-                      ring: _focused
-                          ? focusRingSide(colorScheme, standsOff: true)
-                          : null,
-                    ),
-                    child: glass
-                        ? LiquidGlass(
-                            style: LiquidGlassStyle.tinted(colorScheme, color),
-                            clipper: _MorphClipper(progress),
-                            pressed: _pressed,
-                            child: child,
-                          )
-                        : child,
-                  );
-                },
-                child: child,
+    final glyph = widget.suspended ? AppGlyphs.wifiOff : AppGlyphs.power;
+    return _StartPress(
+      enabled: enabled,
+      tooltip: tooltip,
+      onTap: _toggle,
+      builder: (overlay, ring, pressed) => AnimatedBuilder(
+        animation: _controller,
+        builder: (_, child) {
+          final time = _controller.value;
+          final cookie = _layerAt(time);
+          final disc = _layerAt(time, _discDelay);
+          final color = Color.alphaBlend(
+            onFill.withValues(alpha: overlay),
+            fill,
+          );
+          return CustomPaint(
+            painter: _BloomPainter(
+              cookie: cookie,
+              disc: disc,
+              color: glass ? null : color,
+              discColor: colors.card,
+              shadow: enabled
+                  ? primary.withValues(alpha: widget.running ? 0.3 : 0.16)
+                  : Colors.transparent,
+              ring: ring,
+            ),
+            child: glass
+                ? LiquidGlass(
+                    style: LiquidGlassStyle.tinted(colorScheme, color),
+                    clipper: _BloomClipper(cookie),
+                    pressed: pressed,
+                    child: child,
+                  )
+                : child,
+          );
+        },
+        child: SizedBox.square(
+          dimension: size,
+          child: Center(
+            child: GlyphIcon(
+              glyph,
+              size: size * _glyphShare,
+              color: Color.lerp(
+                onFill,
+                enabled ? primary : onFill,
+                enabled ? clampDouble(disc / _glyphOnDisc, 0, 1) : 0,
               ),
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  SizedBox.square(
-                    dimension: size,
-                    child: Center(
-                      child: widget.suspended
-                          ? GlyphIcon(
-                              AppGlyphs.wifiOff,
-                              size: size * 0.34,
-                              color: ink,
-                              fill: 1,
-                            )
-                          : TweenAnimationBuilder<double>(
-                              tween: Tween(end: widget.running ? 1 : 0),
-                              duration: _morphDuration,
-                              curve: Curves.easeOutBack,
-                              builder: (_, progress, _) => GlyphIcon(
-                                AppGlyphs.playPause(progress),
-                                size: size * 0.34,
-                                color: ink,
-                                fill: 1,
-                              ),
-                            ),
-                    ),
-                  ),
-                ],
-              ),
+              fill: 1,
             ),
           ),
         ),
@@ -1092,37 +1354,110 @@ class _StartToggleState extends ConsumerState<_StartToggle>
   }
 }
 
-/// Fills the morph, or with no [color] leaves its inside to glass and casts
-/// [shadow] only outside it, as one under glass would show through.
-class _MorphPainter extends CustomPainter {
-  const _MorphPainter({
-    required this.progress,
+/// The tap, focus state and state layer the start button paints inside its
+/// shape: the card's decoration covers the button, so ink on the card would
+/// never show.
+class _StartPress extends StatefulWidget {
+  const _StartPress({
+    required this.enabled,
+    required this.tooltip,
+    required this.onTap,
+    required this.builder,
+  });
+
+  final bool enabled;
+  final String tooltip;
+  final VoidCallback onTap;
+  final Widget Function(double overlay, BorderSide? ring, bool pressed) builder;
+
+  @override
+  State<_StartPress> createState() => _StartPressState();
+}
+
+class _StartPressState extends State<_StartPress> {
+  var _hovered = false;
+  var _focused = false;
+  var _pressed = false;
+
+  double get _overlay => !widget.enabled
+      ? 0
+      : _focused
+      ? 0.1
+      : _hovered
+      ? 0.08
+      : 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = context.colorScheme;
+    final ring = _focused ? focusRingSide(colorScheme, standsOff: true) : null;
+    final stateDuration = context.motionDuration(_stateDuration);
+    return Tooltip(
+      message: widget.tooltip,
+      child: Semantics(
+        button: true,
+        enabled: widget.enabled,
+        label: widget.tooltip,
+        child: InkResponse(
+          onTap: widget.enabled ? widget.onTap : null,
+          onHover: (value) => setState(() => _hovered = value),
+          onHighlightChanged: (value) => setState(() => _pressed = value),
+          onFocusChange: (value) => setState(() => _focused = value),
+          overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+          splashFactory: NoSplash.splashFactory,
+          child: ElasticPress(
+            enabled: widget.enabled,
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(end: _overlay),
+              duration: stateDuration,
+              builder: (_, overlay, _) =>
+                  widget.builder(overlay, ring, _pressed),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _BloomPainter extends CustomPainter {
+  const _BloomPainter({
+    required this.cookie,
+    required this.disc,
     required this.color,
+    required this.discColor,
     required this.shadow,
     required this.ring,
   });
 
+  static const _discSize = 0.66;
   static const _shadowOffset = Offset(0, 6);
   static const _shadowBlur = 14.0;
+  static const _discShadow = Color(0x29000000);
+  static const _discShadowOffset = Offset(0, 2);
+  static const _discShadowSigma = 3.0;
 
-  final double progress;
+  final double cookie;
+  final double disc;
   final Color? color;
+  final Color discColor;
   final Color shadow;
   final BorderSide? ring;
 
   @override
   void paint(Canvas canvas, Size size) {
     final side = size.shortestSide;
-    final path = _morphPath(progress);
-    final color = this.color;
-    canvas
-      ..save()
-      ..translate(size.width / 2, size.height / 2)
-      ..scale(side, side)
-      ..translate(-0.5, -0.5);
+    final center = size.center(Offset.zero);
+    final path = _morphPath(cookie);
+    final extent = side * lerpDouble(_closedShare, _cookieSize, cookie)!;
+    final fillColor = color;
     if (shadow.a > 0) {
-      canvas.save();
-      if (color == null) {
+      canvas
+        ..save()
+        ..translate(center.dx, center.dy)
+        ..scale(extent, extent)
+        ..translate(-0.5, -0.5);
+      if (fillColor == null) {
         canvas.clipPath(
           Path()
             ..fillType = PathFillType.evenOdd
@@ -1131,39 +1466,61 @@ class _MorphPainter extends CustomPainter {
         );
       }
       canvas
-        ..translate(_shadowOffset.dx / side, _shadowOffset.dy / side)
+        ..translate(_shadowOffset.dx / extent, _shadowOffset.dy / extent)
         ..drawPath(
           path,
           Paint()
             ..color = shadow
             ..maskFilter = MaskFilter.blur(
               BlurStyle.normal,
-              _shadowBlur / 2 / side,
+              _shadowBlur / 2 / extent,
             ),
         )
         ..restore();
     }
-    if (color != null) {
-      canvas.drawPath(path, Paint()..color = color);
+    canvas
+      ..save()
+      ..translate(center.dx, center.dy)
+      ..scale(extent, extent)
+      ..translate(-0.5, -0.5);
+    if (fillColor != null) {
+      canvas.drawPath(path, Paint()..color = fillColor);
     }
     if (ring case final ring?) {
-      strokeUnitShape(canvas, path, side, ring);
+      strokeUnitShape(canvas, path, extent, ring);
     }
     canvas.restore();
+    if (disc > 0) {
+      final radius = side * _discSize / 2 * disc;
+      canvas
+        ..drawCircle(
+          center + _discShadowOffset * disc,
+          radius,
+          Paint()
+            ..color = _discShadow
+            ..maskFilter = const MaskFilter.blur(
+              BlurStyle.normal,
+              _discShadowSigma,
+            ),
+        )
+        ..drawCircle(center, radius, Paint()..color = discColor);
+    }
   }
 
   @override
-  bool shouldRepaint(_MorphPainter oldDelegate) =>
-      oldDelegate.progress != progress ||
+  bool shouldRepaint(_BloomPainter oldDelegate) =>
+      oldDelegate.cookie != cookie ||
+      oldDelegate.disc != disc ||
       oldDelegate.color != color ||
+      oldDelegate.discColor != discColor ||
       oldDelegate.shadow != shadow ||
       oldDelegate.ring != ring;
 }
 
-class _MorphClipper extends CustomClipper<Path> {
-  const _MorphClipper(this.progress);
+class _BloomClipper extends CustomClipper<Path> {
+  const _BloomClipper(this.cookie);
 
-  final double progress;
+  final double cookie;
 
   @override
   Path getClip(Size size) {
@@ -1172,10 +1529,9 @@ class _MorphClipper extends CustomClipper<Path> {
         Matrix4.translationValues(size.width / 2, size.height / 2, 0)
           ..scaleByDouble(side, side, 1, 1)
           ..translateByDouble(-0.5, -0.5, 0, 1);
-    return _morphPath(progress).transform(transform.storage);
+    return _morphPath(cookie).transform(transform.storage);
   }
 
   @override
-  bool shouldReclip(_MorphClipper oldClipper) =>
-      oldClipper.progress != progress;
+  bool shouldReclip(_BloomClipper oldClipper) => oldClipper.cookie != cookie;
 }
