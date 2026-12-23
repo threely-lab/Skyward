@@ -7,6 +7,7 @@ import 'package:dio/dio.dart';
 import 'package:dio/io.dart';
 import 'package:path/path.dart';
 import 'package:skyward/common/common.dart';
+import 'package:skyward/common/doh.dart';
 import 'package:skyward/enum/enum.dart';
 import 'package:skyward/features/features.dart';
 import 'package:skyward/state.dart';
@@ -38,9 +39,12 @@ String stripAtomNotes(String content) {
 }
 
 class Request {
+  static const _connectTimeout = Duration(seconds: 10);
+
   late final Dio dio;
   late final Dio _clashDio;
   late final Dio _updateFileDio;
+  final _hostResolver = HostResolver();
   String? userAgent;
 
   ProviderReader? _read;
@@ -77,8 +81,88 @@ class Request {
           }
           return SkywardHttpOverrides.findProxyForReader(read, uri);
         };
+        client.connectionFactory = _connect;
         return client;
       },
+    );
+  }
+
+  Future<ConnectionTask<Socket>> _connect(
+    Uri uri,
+    String? proxyHost,
+    int? proxyPort,
+  ) async {
+    if (proxyHost != null) {
+      final socket = await Socket.connect(
+        proxyHost,
+        proxyPort ?? uri.port,
+        timeout: _connectTimeout,
+      );
+      return ConnectionTask.fromSocket(Future.value(socket), () {});
+    }
+    final secure = uri.scheme == 'https';
+    final port = uri.hasPort ? uri.port : (secure ? 443 : 80);
+    final resolved = await _hostResolver.resolve(uri.host);
+    if (resolved.usedDoh || InternetAddress.tryParse(uri.host) != null) {
+      return _connectTo(resolved.addresses, uri, port, secure);
+    }
+    try {
+      return await _connectTo(resolved.addresses, uri, port, secure);
+    } catch (error, stack) {
+      // A poisoned system answer is still a DNS failure; retry over DoH.
+      final dohAddresses = await _hostResolver.resolveDoh(uri.host);
+      try {
+        return await _connectTo(dohAddresses, uri, port, secure);
+      } catch (_) {
+        Error.throwWithStackTrace(error, stack);
+      }
+    }
+  }
+
+  Future<ConnectionTask<Socket>> _connectTo(
+    List<InternetAddress> addresses,
+    Uri uri,
+    int port,
+    bool secure,
+  ) async {
+    SocketException? failure;
+    for (final address in addresses) {
+      Socket? socket;
+      try {
+        socket = await Socket.connect(address, port, timeout: _connectTimeout);
+        if (!secure) {
+          return ConnectionTask.fromSocket(Future.value(socket), () {});
+        }
+        final secureSocket = await SecureSocket.secure(
+          socket,
+          host: uri.host,
+          onBadCertificate: (certificate) =>
+              _allowBadCertificate(certificate, uri.host, port),
+        );
+        return ConnectionTask.fromSocket(Future.value(secureSocket), () {});
+      } on SocketException catch (error) {
+        failure = error;
+        await socket?.close();
+      } catch (_) {
+        await socket?.close();
+        rethrow;
+      }
+    }
+    throw failure ?? SocketException("Failed host lookup: '${uri.host}'");
+  }
+
+  bool _allowBadCertificate(
+    X509Certificate certificate,
+    String host,
+    int port,
+  ) {
+    final read = _read;
+    if (read == null) return false;
+    return SkywardHttpOverrides.allowBadCertificateForReader(
+      read,
+      certificate,
+      host,
+      port,
     );
   }
 
