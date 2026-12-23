@@ -23,6 +23,9 @@ abstract class IpQuality with _$IpQuality {
 }
 
 extension IpQualityExt on IpQuality {
+  bool get isComplete =>
+      type != IpType.unknown && organization != null && asn != null;
+
   IpQualityLevel get level {
     if (isTor || isAbuser) {
       return IpQualityLevel.risky;
@@ -32,6 +35,7 @@ extension IpQualityExt on IpQuality {
       IpType.mobile ||
       IpType.business => IpQualityLevel.good,
       IpType.hosting => IpQualityLevel.normal,
+      IpType.unknown => IpQualityLevel.unknown,
     };
   }
 }

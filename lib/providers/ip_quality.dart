@@ -27,7 +27,7 @@ Future<IpQuality> ipQuality(Ref ref, String ip) async {
       'read',
       database.ipQualitiesDao.fresh(ip, maxAge),
     );
-    if (record != null) {
+    if (record != null && record.quality.isComplete) {
       _expireAt(ref, record.checkedAt.add(maxAge));
       return record.quality;
     }
@@ -41,11 +41,20 @@ Future<IpQuality> ipQuality(Ref ref, String ip) async {
       cancelToken: cancelToken,
     );
     final checkedAt = DateTime.now();
-    await _orNull(
-      'write',
-      database.ipQualitiesDao.put(quality, checkedAt, maxAge),
+    if (quality.isComplete) {
+      await _orNull(
+        'write',
+        database.ipQualitiesDao.put(quality, checkedAt, maxAge),
+      );
+    }
+    _expireAt(
+      ref,
+      checkedAt.add(
+        quality.isComplete
+            ? maxAge
+            : ref.read(ipQualityFailureCooldownProvider),
+      ),
     );
-    _expireAt(ref, checkedAt.add(maxAge));
     return quality;
   } on IpQualityLookupException catch (error) {
     if (!ref.mounted) {
