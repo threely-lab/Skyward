@@ -166,9 +166,7 @@ Finder _flag() => find.descendant(
 );
 
 double _badgeFade(WidgetTester tester) => tester
-    .widget<FadeTransition>(
-      find.byKey(const ValueKey('countryBadgeFade')),
-    )
+    .widget<FadeTransition>(find.byKey(const ValueKey('countryBadgeFade')))
     .opacity
     .value;
 
@@ -672,52 +670,53 @@ void main() {
       expect(find.byTooltip('Stop'), findsOneWidget);
     });
 
-    testWidgets('a running button blooms a card disc while the chip stays green', (
-      tester,
-    ) async {
-      container = containerWith();
-      container.read(runTimeProvider.notifier).value = 1;
-      await pumpCard(tester);
-      await tester.pumpAndSettle();
+    testWidgets(
+      'a running button blooms a card disc while the chip stays green',
+      (tester) async {
+        container = containerWith();
+        container.read(runTimeProvider.notifier).value = 1;
+        await pumpCard(tester);
+        await tester.pumpAndSettle();
 
-      final context = tester.element(find.byType(CurrentOutboundCard));
-      final green = DashboardColors.of(context).ok;
-      expect(green, DashboardColors.runningGreen);
-      final primary = context.colorScheme.primary;
-      final card = DashboardColors.of(context).card;
+        final context = tester.element(find.byType(CurrentOutboundCard));
+        final green = DashboardColors.of(context).ok;
+        expect(green, DashboardColors.runningGreen);
+        final primary = context.colorScheme.primary;
+        final card = DashboardColors.of(context).card;
 
-      final bloomPaint = find.descendant(
-        of: startButton(),
-        matching: find.byWidgetPredicate(
-          (widget) =>
-              widget is CustomPaint &&
-              widget.painter.runtimeType.toString().contains('BloomPainter'),
-        ),
-      );
-      expect(bloomPaint, findsOneWidget);
-      dynamic painter() => tester.widget<CustomPaint>(bloomPaint).painter;
-      expect(painter().color, primary);
-      expect(painter().disc, closeTo(1, 1e-9));
-      expect(painter().discColor, card);
+        final bloomPaint = find.descendant(
+          of: startButton(),
+          matching: find.byWidgetPredicate(
+            (widget) =>
+                widget is CustomPaint &&
+                widget.painter.runtimeType.toString().contains('BloomPainter'),
+          ),
+        );
+        expect(bloomPaint, findsOneWidget);
+        dynamic painter() => tester.widget<CustomPaint>(bloomPaint).painter;
+        expect(painter().color, primary);
+        expect(painter().disc, closeTo(1, 1e-9));
+        expect(painter().discColor, card);
 
-      final chipContainers = find.ancestor(
-        of: find.text(context.appLocalizations.running),
-        matching: find.byType(Container),
-      );
-      final chipDecorations = chipContainers
-          .evaluate()
-          .map((element) => (element.widget as Container).decoration)
-          .whereType<ShapeDecoration>();
-      expect(
-        chipDecorations.map((decoration) => decoration.color),
-        contains(green),
-      );
+        final chipContainers = find.ancestor(
+          of: find.text(context.appLocalizations.running),
+          matching: find.byType(Container),
+        );
+        final chipDecorations = chipContainers
+            .evaluate()
+            .map((element) => (element.widget as Container).decoration)
+            .whereType<ShapeDecoration>();
+        expect(
+          chipDecorations.map((decoration) => decoration.color),
+          contains(green),
+        );
 
-      container.read(runTimeProvider.notifier).value = null;
-      await tester.pumpAndSettle();
-      expect(painter().color, primary);
-      expect(painter().disc, 0);
-    });
+        container.read(runTimeProvider.notifier).value = null;
+        await tester.pumpAndSettle();
+        expect(painter().color, primary);
+        expect(painter().disc, 0);
+      },
+    );
 
     testWidgets('a suspended tunnel swaps in the Wi-Fi off glyph and says so', (
       tester,
@@ -761,10 +760,7 @@ void main() {
       // glass replace its fill with a backdrop capture that can come out dark.
       expect(painter().color, primary);
       expect(
-        find.descendant(
-          of: startButton(),
-          matching: find.byType(LiquidGlass),
-        ),
+        find.descendant(of: startButton(), matching: find.byType(LiquidGlass)),
         findsNothing,
       );
 
@@ -783,21 +779,29 @@ void main() {
       await pumpCard(tester, glass: true);
       await tester.pumpAndSettle();
 
-      final press = find.descendant(
+      final bloom = find.descendant(
         of: startButton(),
-        matching: find.byType(ElasticPress),
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is CustomPaint &&
+              widget.painter.runtimeType.toString().contains('BloomPainter'),
+        ),
       );
+      final box = tester.renderObject<RenderBox>(bloom);
+      final rest = ElasticPress.paintBoundsOf(box).width;
+      expect(ElasticPress.liftOf(box), 0);
+      expect(rest, closeTo(88, 0.01));
+
       final gesture = await tester.startGesture(
         tester.getCenter(startButton()),
       );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
-      expect(
-        tester.renderObject<RenderProxyBox>(press).child!.debugLayer,
-        isA<TransformLayer>(),
-      );
+      expect(ElasticPress.liftOf(box), greaterThan(0));
+      expect(ElasticPress.paintBoundsOf(box).width, greaterThan(rest));
       await gesture.cancel();
       await tester.pumpAndSettle();
+      expect(ElasticPress.liftOf(box), closeTo(0, 0.01));
     });
 
     testWidgets('a phone gives the button a larger size', (tester) async {
