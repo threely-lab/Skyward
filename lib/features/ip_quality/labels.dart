@@ -11,6 +11,7 @@ extension IpTypeLabel on IpType {
       IpType.mobile => localizations.ipTypeMobile,
       IpType.business => localizations.ipTypeBusiness,
       IpType.hosting => localizations.ipTypeHosting,
+      IpType.unknown => localizations.ipTypeUnknown,
     };
   }
 }
@@ -22,13 +23,14 @@ extension IpQualityLevelView on IpQualityLevel {
       IpQualityLevel.good => localizations.ipQualityGood,
       IpQualityLevel.normal => localizations.ipQualityNormal,
       IpQualityLevel.risky => localizations.ipQualityRisky,
+      IpQualityLevel.unknown => localizations.unknown,
     };
   }
 
   Color? color(BuildContext context) {
     return switch (this) {
       IpQualityLevel.good => context.colorScheme.success,
-      IpQualityLevel.normal => null,
+      IpQualityLevel.normal || IpQualityLevel.unknown => null,
       IpQualityLevel.risky => context.colorScheme.error,
     };
   }

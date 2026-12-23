@@ -4,7 +4,6 @@ import 'package:skyward/providers/providers.dart';
 import 'package:skyward/state.dart';
 import 'package:skyward/ui/icons/icons.dart';
 import 'package:skyward/views/dashboard/layout.dart';
-import 'package:skyward/views/dashboard/style.dart';
 import 'package:skyward/views/dashboard/widgets/outbound_mode.dart';
 import 'package:skyward/widgets/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -32,11 +31,15 @@ void main() {
     Widget child, {
     double width = 360,
     double textScale = 1,
+    ThemeData? theme,
+    Locale? locale,
   }) async {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
         child: TestApp(
+          locale: locale,
+          theme: theme,
           child: Scaffold(
             body: Align(
               alignment: Alignment.topLeft,
@@ -56,75 +59,75 @@ void main() {
     await tester.pump();
   }
 
+  testWidgets('mode labels follow app locale changes on the mounted selector', (
+    tester,
+  ) async {
+    const selector = OutboundModeSelector();
+    const english = Locale('en');
+    await pump(tester, selector, locale: english);
+    final original = tester.element(find.byType(OutboundModeSelector));
+    await pump(tester, selector, locale: const Locale('zh', 'CN'));
+    await tester.pumpAndSettle();
+    for (final label in ['规则', '全局', '直连']) {
+      expect(find.text(label), findsOneWidget);
+    }
+    await pump(tester, selector, locale: english);
+    await tester.pumpAndSettle();
+    expect(tester.element(find.byType(OutboundModeSelector)), same(original));
+    for (final label in ['Rule', 'Global', 'Direct']) {
+      expect(find.text(label), findsOneWidget);
+    }
+  });
+
   Finder buttonOf(Mode mode) => find
       .ancestor(of: find.text(mode.label), matching: find.byType(InkWell))
       .first;
 
-  ShapeDecoration? decorationOf(WidgetTester tester, Mode mode) {
-    final container = find
-        .ancestor(of: buttonOf(mode), matching: find.byType(Container))
-        .first;
-    return tester.widget<Container>(container).decoration as ShapeDecoration?;
+  for (final brightness in Brightness.values) {
+    for (final width in [360.0, 600.0]) {
+      testWidgets('the selector keeps a distinct capsule track in '
+          '$brightness at $width dp', (tester) async {
+        await pump(
+          tester,
+          const OutboundModeSelector(),
+          width: width,
+          theme: ThemeData(brightness: brightness),
+        );
+
+        final selector = find.byType(SegmentedControl<Mode?>);
+        final colorScheme = Theme.of(tester.element(selector)).colorScheme;
+        final track = tester.widget<Container>(
+          find.descendant(of: selector, matching: find.byType(Container)).first,
+        );
+        final decoration = track.decoration! as ShapeDecoration;
+        expect(decoration.shape, AppShape.full);
+        expect(decoration.color, SurfaceLevel.block.colorOf(colorScheme));
+        expect(decoration.color, isNot(SurfaceLevel.card.colorOf(colorScheme)));
+        for (final mode in Mode.values) {
+          expect(find.text(mode.label), findsOneWidget);
+        }
+        expect(find.byGlyph(AppGlyphs.check), findsNothing);
+        for (final glyph in [
+          AppGlyphs.rules,
+          AppGlyphs.proxies,
+          AppGlyphs.target,
+        ]) {
+          expect(find.byGlyph(glyph), findsNothing);
+        }
+        expect(tester.takeException(), isNull);
+      });
+    }
   }
 
-  testWidgets(
-    'the selector shows every mode, the selected one with a check and '
-    'no mode glyphs',
-    (tester) async {
-      await pump(tester, const OutboundModeSelector());
-
-      for (final mode in Mode.values) {
-        expect(find.text(mode.label), findsOneWidget);
-      }
-      // Reference layout: a blue check before the selected label, and
-      // no second glyph for any mode.
-      expect(
-        find.descendant(
-          of: buttonOf(Mode.rule),
-          matching: find.byGlyph(AppGlyphs.check),
-        ),
-        findsOneWidget,
-      );
-      for (final glyph in [
-        AppGlyphs.rules,
-        AppGlyphs.proxies,
-        AppGlyphs.target,
-      ]) {
-        expect(find.byGlyph(glyph), findsNothing);
-      }
-    },
-  );
-
-  testWidgets('tapping a mode selects it and turns it into the pill', (
-    tester,
-  ) async {
+  testWidgets('tapping a mode selects it in the shared pill', (tester) async {
     await pump(tester, const OutboundModeSelector());
-    final tone2 = DashboardColors.of(
-      tester.element(find.byType(OutboundModeSelector)),
-    ).tone2;
-    expect(decorationOf(tester, Mode.rule)?.color, tone2);
-    expect(decorationOf(tester, Mode.direct), isNull);
+    expect(find.byType(SegmentedControl<Mode?>), findsOneWidget);
 
     await tester.tap(buttonOf(Mode.direct));
     await tester.pumpAndSettle();
 
     expect(container.read(patchClashConfigProvider).mode, Mode.direct);
-    expect(decorationOf(tester, Mode.direct)?.color, tone2);
-    expect(decorationOf(tester, Mode.rule), isNull);
-    expect(
-      find.descendant(
-        of: buttonOf(Mode.direct),
-        matching: find.byGlyph(AppGlyphs.check),
-      ),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(
-        of: buttonOf(Mode.rule),
-        matching: find.byGlyph(AppGlyphs.check),
-      ),
-      findsNothing,
-    );
+    expect(find.byGlyph(AppGlyphs.check), findsNothing);
   });
 
   testWidgets('the modes keep their fills with glass on', (tester) async {
@@ -132,12 +135,9 @@ void main() {
       tester,
       const LiquidGlassScope(enabled: true, child: OutboundModeSelector()),
     );
-    final tone2 = DashboardColors.of(
-      tester.element(find.byType(OutboundModeSelector)),
-    ).tone2;
 
     expect(find.byType(LiquidGlass), findsNothing);
-    expect(decorationOf(tester, Mode.rule)?.color, tone2);
+    expect(find.byType(SegmentedControl<Mode?>), findsOneWidget);
   });
 
   testWidgets('a pressed mode stays flat, without a swell', (tester) async {

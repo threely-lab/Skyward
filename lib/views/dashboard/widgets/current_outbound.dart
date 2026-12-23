@@ -128,6 +128,7 @@ class _CurrentOutboundCardState extends ConsumerState<CurrentOutboundCard>
     );
     final cells = _Cells(
       quality: quality,
+      info: shown,
       loading: loading,
       gap: metrics.cellGap,
     );
@@ -180,6 +181,7 @@ class _CurrentOutboundCardState extends ConsumerState<CurrentOutboundCard>
                       ),
                       child: _Cells(
                         quality: quality,
+                        info: shown,
                         loading: loading,
                         gap: metrics.cellGap,
                         vertical: true,
@@ -489,7 +491,8 @@ class _ExitRow extends StatelessWidget {
               shape: AppShape.xs,
               standsOff: true,
               child: InkWell(
-                onTap: () => showIpQualitySheet(context, ip: info.ip),
+                onTap: () =>
+                    showIpQualitySheet(context, ip: info.ip, info: info),
                 customBorder: AppShape.xs,
                 hoverColor: Colors.transparent,
                 splashColor: Colors.transparent,
@@ -563,7 +566,34 @@ class _IpText extends ConsumerWidget {
     final hideIp = ref.watch(
       appSettingProvider.select((state) => state.hideIp),
     );
-    return DashboardFitText(hideIp ? ipMask : ip, style: style);
+    final text = hideIp ? ipMask : ip;
+    if (!text.contains(':')) {
+      return DashboardFitText(text, style: style);
+    }
+    // IPv6: start a notch smaller and let it shrink further, so the full
+    // address fits on the line instead of being cut short. The size is off
+    // the type scale, so it goes through AppTextStyle.custom.
+    final base = style.fontSize;
+    if (base == null) {
+      return DashboardFitText(text, style: style, minScale: 0.45);
+    }
+    final size = base * 0.78;
+    return DashboardFitText(
+      text,
+      style:
+          AppTextStyle.custom(
+            context,
+            size: size,
+            leading: style.height != null ? style.height! * size : size * 1.2,
+            weight: style.fontWeight ?? FontWeight.w400,
+          ).copyWith(
+            color: style.color,
+            fontFamily: style.fontFamily,
+            fontStyle: style.fontStyle,
+            letterSpacing: style.letterSpacing,
+          ),
+      minScale: 0.45,
+    );
   }
 }
 
@@ -607,7 +637,8 @@ class _IpChips extends StatelessWidget {
                     '${context.appLocalizations.ipQualityShort} ${quality.level.label(context)}',
                 tone: switch (quality.level) {
                   IpQualityLevel.good => DashboardChipTone.ok,
-                  IpQualityLevel.normal => DashboardChipTone.idle,
+                  IpQualityLevel.normal ||
+                  IpQualityLevel.unknown => DashboardChipTone.idle,
                   IpQualityLevel.risky => DashboardChipTone.warn,
                 },
                 large: large,
@@ -760,12 +791,14 @@ class _CountryBadgeState extends State<_CountryBadge>
 class _Cells extends StatelessWidget {
   const _Cells({
     required this.quality,
+    required this.info,
     required this.loading,
     required this.gap,
     this.vertical = false,
   });
 
   final IpQuality? quality;
+  final IpInfo? info;
   final bool loading;
   final double gap;
 
@@ -777,11 +810,15 @@ class _Cells extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final appLocalizations = context.appLocalizations;
-    final organization = switch (quality) {
-      IpQuality(organization: final name?) when name.isNotEmpty => name,
-      IpQuality(asn: final asn?) => 'AS$asn',
-      _ => null,
-    };
+    final organization =
+        switch (quality?.organization) {
+          final name? when name.trim().isNotEmpty => name,
+          _ => info?.organization,
+        } ??
+        switch (quality?.asn ?? info?.asn) {
+          final asn? => 'AS$asn',
+          _ => null,
+        };
     // The run time is shown once, in the large-title status line at the top
     // of the page. Repeating it here put the same clock on screen twice, so
     // the card keeps only the organisation (and its gap to the start button).
@@ -868,12 +905,7 @@ class _Placeholder extends StatelessWidget {
 const _morphDuration = Duration(milliseconds: 450);
 const _stateDuration = Duration(milliseconds: 150);
 
-/// A circle in both states. It grew into the cookie-9 of a running tunnel
-/// once, the way the M3 Expressive loader morphs between shapes, but at the
-/// 88 dp this card gives it the nine lobes read as a button whose outline came
-/// out wrong rather than as motion. What changes with the tunnel here is the
-/// glyph: play when stopped, pause while running.
-final _startMorph = Morph(MaterialShapes.circle, MaterialShapes.circle);
+final _startMorph = Morph(MaterialShapes.circle, MaterialShapes.cookie9Sided);
 
 Path _morphPath(double progress) => _startMorph.toPath(
   progress: progress,
@@ -881,12 +913,6 @@ Path _morphPath(double progress) => _startMorph.toPath(
   rotationPivotY: 0.5,
 );
 
-/// No turn. An outline that holds its shape has nothing to turn with, and a
-/// turning tinted glass would slide its highlight around the button on every
-/// start and stop.
-double _morphTurn(double progress) => 0;
-
-/// A circle with a play glyph while stopped and a pause glyph while running.
 class _StartToggle extends ConsumerStatefulWidget {
   const _StartToggle({
     required this.size,
@@ -1030,28 +1056,33 @@ class _StartToggleState extends ConsumerState<_StartToggle>
                 },
                 child: child,
               ),
-              child: SizedBox.square(
-                dimension: size,
-                child: Center(
-                  child: widget.suspended
-                      ? GlyphIcon(
-                          AppGlyphs.wifiOff,
-                          size: size * 0.34,
-                          color: ink,
-                          fill: 1,
-                        )
-                      : TweenAnimationBuilder<double>(
-                          tween: Tween(end: widget.running ? 1 : 0),
-                          duration: _morphDuration,
-                          curve: Curves.easeOutBack,
-                          builder: (_, progress, _) => GlyphIcon(
-                            AppGlyphs.playPause(progress),
-                            size: size * 0.34,
-                            color: ink,
-                            fill: 1,
-                          ),
-                        ),
-                ),
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  SizedBox.square(
+                    dimension: size,
+                    child: Center(
+                      child: widget.suspended
+                          ? GlyphIcon(
+                              AppGlyphs.wifiOff,
+                              size: size * 0.34,
+                              color: ink,
+                              fill: 1,
+                            )
+                          : TweenAnimationBuilder<double>(
+                              tween: Tween(end: widget.running ? 1 : 0),
+                              duration: _morphDuration,
+                              curve: Curves.easeOutBack,
+                              builder: (_, progress, _) => GlyphIcon(
+                                AppGlyphs.playPause(progress),
+                                size: size * 0.34,
+                                color: ink,
+                                fill: 1,
+                              ),
+                            ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -1081,16 +1112,12 @@ class _MorphPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    // Both axes take the same length: the path is a circle in a unit square,
-    // and scaling by width and height separately draws one of them as the
-    // other's ellipse the moment the two differ.
     final side = size.shortestSide;
     final path = _morphPath(progress);
     final color = this.color;
     canvas
       ..save()
       ..translate(size.width / 2, size.height / 2)
-      ..rotate(_morphTurn(progress))
       ..scale(side, side)
       ..translate(-0.5, -0.5);
     if (shadow.a > 0) {
@@ -1143,7 +1170,6 @@ class _MorphClipper extends CustomClipper<Path> {
     final side = size.shortestSide;
     final transform =
         Matrix4.translationValues(size.width / 2, size.height / 2, 0)
-          ..rotateZ(_morphTurn(progress))
           ..scaleByDouble(side, side, 1, 1)
           ..translateByDouble(-0.5, -0.5, 0, 1);
     return _morphPath(progress).transform(transform.storage);

@@ -45,4 +45,5 @@ const _$IpTypeEnumMap = {
   IpType.mobile: 'mobile',
   IpType.business: 'business',
   IpType.hosting: 'hosting',
+  IpType.unknown: 'unknown',
 };

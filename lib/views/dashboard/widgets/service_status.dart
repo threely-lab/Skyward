@@ -600,7 +600,7 @@ class _OutboundIpLine extends StatelessWidget {
     return Tooltip(
       message: context.appLocalizations.outboundIp,
       child: InkWell(
-        onTap: () => showIpQualitySheet(context, ip: ip.ip),
+        onTap: () => showIpQualitySheet(context, ip: ip.ip, info: ip),
         customBorder: AppShape.xs,
         hoverColor: Colors.transparent,
         splashColor: Colors.transparent,
