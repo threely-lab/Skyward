@@ -36,6 +36,12 @@ void main() {
       );
     });
 
+    test('keeps a missing classification unknown through JSON storage', () {
+      final quality = _quality(IpType.unknown);
+      expect(quality.level, IpQualityLevel.unknown);
+      expect(IpQuality.fromJson(quality.toJson()), quality);
+    });
+
     test('rates Tor exits and abusers risky whatever their type', () {
       expect(
         _quality(IpType.residential, isTor: true).level,

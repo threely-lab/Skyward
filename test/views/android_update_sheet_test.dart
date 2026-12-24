@@ -124,6 +124,36 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   }
 
+  testWidgets('update dialog keeps the Rust layout without backdrop artwork', (
+    tester,
+  ) async {
+    await open(tester);
+    expect(find.byKey(const ValueKey('update-surface')), findsOneWidget);
+    expect(find.byKey(const ValueKey('update-backdrop')), findsNothing);
+    expect(find.byType(Image), findsNothing);
+    final version = find.byKey(const ValueKey('update-version'));
+    expect(
+      find.ancestor(of: version, matching: find.byType(FittedBox)),
+      findsOneWidget,
+    );
+    expect(find.byTooltip('Settings'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('large text keeps the update version readable without artwork', (
+    tester,
+  ) async {
+    await open(tester, scale: 2);
+    final version = find.byKey(const ValueKey('update-version'));
+    expect(version, findsOneWidget);
+    expect(
+      find.ancestor(of: version, matching: find.byType(FittedBox)),
+      findsNothing,
+    );
+    expect(find.byType(Image), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('failed checks stay honest and retry only once per tap burst', (
     tester,
   ) async {

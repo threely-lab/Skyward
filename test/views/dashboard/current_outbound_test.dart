@@ -23,6 +23,7 @@ import 'dart:async';
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
@@ -97,6 +98,7 @@ Widget _card({DashboardDensity density = DashboardDensity.standard}) =>
 Widget _app(
   Future<IpQuality> Function(Ref ref, String ip) quality, {
   DashboardDensity density = DashboardDensity.standard,
+  IpInfo info = const IpInfo(ip: _ip, countryCode: 'GB'),
 }) {
   return TestApp(
     locale: const Locale('en'),
@@ -104,11 +106,8 @@ Widget _app(
       profilesProvider.overrideWithValue(const [_profile]),
       suspendProvider.overrideWithValue(false),
       outboundIpProbeProvider.overrideWithBuild(
-        (_, _) => const RoutedProbeState({
-          routedOutbound: ProbeEntry(
-            phase: ProbePhase.fresh,
-            value: IpInfo(ip: _ip, countryCode: 'GB'),
-          ),
+        (_, _) => RoutedProbeState({
+          routedOutbound: ProbeEntry(phase: ProbePhase.fresh, value: info),
         }),
       ),
       ipQualityProvider.overrideWith(quality),
@@ -156,13 +155,18 @@ Finder _countryBadge() => find.descendant(
   ),
 );
 
+Finder _flag() => find.descendant(
+  of: _countryBadge(),
+  matching: find.byWidgetPredicate(
+    (widget) =>
+        widget is SvgPicture &&
+        widget.bytesLoader is SvgAssetLoader &&
+        (widget.bytesLoader as SvgAssetLoader).assetName.contains('/flags/'),
+  ),
+);
+
 double _badgeFade(WidgetTester tester) => tester
-    .widget<FadeTransition>(
-      find.descendant(
-        of: _countryBadge(),
-        matching: find.byType(FadeTransition),
-      ),
-    )
+    .widget<FadeTransition>(find.byKey(const ValueKey('countryBadgeFade')))
     .opacity
     .value;
 
@@ -182,7 +186,7 @@ void main() {
       await tester.pump();
 
       expect(find.text(_ip), findsOneWidget);
-      expect(find.text('\u{1F1EC}\u{1F1E7}'), findsOneWidget);
+      expect(_flag(), findsOneWidget);
       expect(find.text('Residential'), findsOneWidget);
       expect(_chip(tester, 'Quality Good').tone, DashboardChipTone.ok);
       expect(find.text('Example Broadband'), findsOneWidget);
@@ -220,7 +224,7 @@ void main() {
       );
       await tester.pump();
 
-      expect(find.text('\u{1F1EC}\u{1F1E7}'), findsOneWidget);
+      expect(_flag(), findsOneWidget);
       expect(find.text('Not running'), findsOneWidget);
       expect(find.text('Unknown type'), findsOneWidget);
       expect(find.byType(DashboardChip), findsOneWidget);
@@ -294,6 +298,75 @@ void main() {
       await tester.pump();
 
       expect(find.text('AS64500'), findsOneWidget);
+    });
+
+    testWidgets('local organization and ASN remain when online lookup fails', (
+      tester,
+    ) async {
+      _useTallView(tester);
+      await tester.pumpWidget(
+        _app(
+          (_, _) async => throw const IpQualityLookupException([]),
+          info: const IpInfo(
+            ip: _ip,
+            countryCode: 'GB',
+            organization: 'Local Broadband',
+            asn: 64501,
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.text('Local Broadband'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Outbound IP details'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Local Broadband'), findsNWidgets(2));
+      expect(find.text('AS64501'), findsOneWidget);
+      expect(find.text('ASN.mmdb'), findsOneWidget);
+      expect(find.text("Couldn't determine the IP type"), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('local ASN names a network while online lookup is pending', (
+      tester,
+    ) async {
+      final pending = Completer<IpQuality>();
+      await tester.pumpWidget(
+        _app(
+          (_, _) => pending.future,
+          info: const IpInfo(ip: _ip, countryCode: 'GB', asn: 64501),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.text('AS64501'), findsOneWidget);
+      expect(find.byType(SkeletonText), findsNothing);
+
+      pending.complete(_residential);
+      await tester.pumpAndSettle();
+      expect(find.text('Example Broadband'), findsOneWidget);
+      expect(find.text('AS64501'), findsNothing);
+    });
+
+    testWidgets('shows organization and ASN even without an IP type', (
+      tester,
+    ) async {
+      _useTallView(tester);
+      await tester.pumpWidget(
+        _app((_, _) async => _residential.copyWith(type: IpType.unknown)),
+      );
+      await tester.pump();
+
+      expect(find.text('Unknown type'), findsOneWidget);
+      expect(_chip(tester, 'Quality Unknown').tone, DashboardChipTone.idle);
+      expect(find.text('Example Broadband'), findsOneWidget);
+      await tester.tap(find.byTooltip('Outbound IP details'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('AS64500'), findsOneWidget);
+      expect(find.text('Example Broadband'), findsNWidgets(2));
+      expect(find.text("Couldn't determine the IP type"), findsNothing);
     });
 
     testWidgets('a phone puts the two rates side by side at the header end', (
@@ -597,51 +670,53 @@ void main() {
       expect(find.byTooltip('Stop'), findsOneWidget);
     });
 
-    testWidgets('a running button and chip share the brighter running green', (
-      tester,
-    ) async {
-      container = containerWith();
-      container.read(runTimeProvider.notifier).value = 1;
-      await pumpCard(tester);
-      await tester.pumpAndSettle();
+    testWidgets(
+      'a running button blooms a card disc while the chip stays green',
+      (tester) async {
+        container = containerWith();
+        container.read(runTimeProvider.notifier).value = 1;
+        await pumpCard(tester);
+        await tester.pumpAndSettle();
 
-      final context = tester.element(find.byType(CurrentOutboundCard));
-      final green = DashboardColors.of(context).ok;
-      expect(green, DashboardColors.runningGreen);
-      expect(green, isNot(context.colorScheme.success));
-      final stoppedFill = context.colorScheme.primaryContainer;
+        final context = tester.element(find.byType(CurrentOutboundCard));
+        final green = DashboardColors.of(context).ok;
+        expect(green, DashboardColors.runningGreen);
+        final primary = context.colorScheme.primary;
+        final card = DashboardColors.of(context).card;
 
-      final morphPaint = find.descendant(
-        of: startButton(),
-        matching: find.byWidgetPredicate(
-          (widget) =>
-              widget is CustomPaint &&
-              widget.painter.runtimeType.toString().contains('MorphPainter'),
-        ),
-      );
-      expect(morphPaint, findsOneWidget);
-      Color? fillOf(Finder finder) =>
-          (tester.widget<CustomPaint>(finder).painter as dynamic).color
-              as Color?;
-      expect(fillOf(morphPaint), green);
+        final bloomPaint = find.descendant(
+          of: startButton(),
+          matching: find.byWidgetPredicate(
+            (widget) =>
+                widget is CustomPaint &&
+                widget.painter.runtimeType.toString().contains('BloomPainter'),
+          ),
+        );
+        expect(bloomPaint, findsOneWidget);
+        dynamic painter() => tester.widget<CustomPaint>(bloomPaint).painter;
+        expect(painter().color, primary);
+        expect(painter().disc, closeTo(1, 1e-9));
+        expect(painter().discColor, card);
 
-      final chipContainers = find.ancestor(
-        of: find.text(context.appLocalizations.running),
-        matching: find.byType(Container),
-      );
-      final chipDecorations = chipContainers
-          .evaluate()
-          .map((element) => (element.widget as Container).decoration)
-          .whereType<ShapeDecoration>();
-      expect(
-        chipDecorations.map((decoration) => decoration.color),
-        contains(green),
-      );
+        final chipContainers = find.ancestor(
+          of: find.text(context.appLocalizations.running),
+          matching: find.byType(Container),
+        );
+        final chipDecorations = chipContainers
+            .evaluate()
+            .map((element) => (element.widget as Container).decoration)
+            .whereType<ShapeDecoration>();
+        expect(
+          chipDecorations.map((decoration) => decoration.color),
+          contains(green),
+        );
 
-      container.read(runTimeProvider.notifier).value = null;
-      await tester.pumpAndSettle();
-      expect(fillOf(morphPaint), stoppedFill);
-    });
+        container.read(runTimeProvider.notifier).value = null;
+        await tester.pumpAndSettle();
+        expect(painter().color, primary);
+        expect(painter().disc, 0);
+      },
+    );
 
     testWidgets('a suspended tunnel swaps in the Wi-Fi off glyph and says so', (
       tester,
@@ -660,33 +735,82 @@ void main() {
       expect(find.byGlyph(AppGlyphs.wifiOff), findsOneWidget);
     });
 
-    testWidgets('swells under a press and on glass bends within its shape', (
+    testWidgets('keeps a solid primary cookie even with glass on', (
       tester,
     ) async {
+      container = containerWith();
+      await pumpCard(tester, glass: true);
+      await tester.pumpAndSettle();
+
+      Finder bloomPaint() => find.descendant(
+        of: startButton(),
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is CustomPaint &&
+              widget.painter.runtimeType.toString().contains('BloomPainter'),
+        ),
+      );
+      dynamic painter() => tester.widget<CustomPaint>(bloomPaint()).painter;
+      final primary = tester
+          .element(find.byType(CurrentOutboundCard))
+          .colorScheme
+          .primary;
+
+      // The bloom button stays solid under glass instead of letting the
+      // glass replace its fill with a backdrop capture that can come out dark.
+      expect(painter().color, primary);
+      expect(
+        find.descendant(of: startButton(), matching: find.byType(LiquidGlass)),
+        findsNothing,
+      );
+
+      await tester.tap(startButton());
+      await tester.pumpAndSettle();
+      expect(painter().color, primary);
+      expect(painter().disc, closeTo(1, 1e-9));
+      await tester.tap(startButton());
+      await tester.pumpAndSettle();
+      expect(painter().disc, 0);
+    });
+
+    testWidgets('swells under a press', (tester) async {
       container = containerWith();
       container.read(runTimeProvider.notifier).value = 1;
       await pumpCard(tester, glass: true);
       await tester.pumpAndSettle();
-      final glass = tester.widget<LiquidGlass>(
-        find.descendant(of: startButton(), matching: find.byType(LiquidGlass)),
-      );
-      expect(glass.clipper, isNotNull);
 
-      final press = find.descendant(
+      final bloom = find.descendant(
         of: startButton(),
-        matching: find.byType(ElasticPress),
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is CustomPaint &&
+              widget.painter.runtimeType.toString().contains('BloomPainter'),
+        ),
       );
+      final box = tester.renderObject<RenderBox>(bloom);
+      final rest = ElasticPress.paintBoundsOf(box).width;
+      expect(ElasticPress.liftOf(box), 0);
+      expect(rest, closeTo(88, 0.01));
+
       final gesture = await tester.startGesture(
         tester.getCenter(startButton()),
       );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
-      expect(
-        tester.renderObject<RenderProxyBox>(press).child!.debugLayer,
-        isA<TransformLayer>(),
-      );
+      expect(ElasticPress.liftOf(box), greaterThan(0));
+      expect(ElasticPress.paintBoundsOf(box).width, greaterThan(rest));
       await gesture.cancel();
       await tester.pumpAndSettle();
+      expect(ElasticPress.liftOf(box), closeTo(0, 0.01));
+    });
+
+    testWidgets('a phone gives the button a larger size', (tester) async {
+      container = containerWith();
+      await pumpCard(tester, density: DashboardDensity.mobile);
+
+      final rect = tester.getRect(startButton());
+      expect(rect.width, closeTo(96, 0.01));
+      expect(rect.height, closeTo(96, 0.01));
     });
 
     testWidgets('is a circle rather than an ellipse in its slot', (

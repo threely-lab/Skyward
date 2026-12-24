@@ -522,6 +522,21 @@ function renderRust(meta) {
   if (typeof revealDynamic === 'function') revealDynamic();
 }
 
+function renderFnos(meta) {
+  const card = $('fnos-card');
+  if (!card || !meta?.assets?.length) return;
+  $('fnos-version').textContent = `${meta.tag} · ${(meta.publishedAt || '').slice(0, 10)}`;
+  $('fnos-all').href = meta.url;
+  $('fnos-guide').href = `${REPO}/blob/${encodeURIComponent(meta.tag)}/fnos/README.md`;
+  $('fnos-assets').replaceChildren(...meta.assets.map((asset) =>
+    el('a', { class: 'asset', href: asset.url, rel: 'noopener' },
+      el('span', { class: 'n', text: /arm64/i.test(asset.name) ? 'ARM64 · .fpk' : 'x86_64 (Intel / AMD) · .fpk' }),
+      el('span', { class: 's', text: formatSize(asset.size) }),
+    ),
+  ));
+  card.hidden = false;
+}
+
 function buildFeed(meta) {
   // release.json carries the API objects; the file itself is at
   // browser_download_url (the api.github.com url answers with JSON).
@@ -567,11 +582,12 @@ function bestAsset(groups, device) {
 }
 
 async function load() {
-  const [meta, markdown, rustMeta, platformMeta] = await Promise.allSettled([
+  const [meta, markdown, rustMeta, platformMeta, fnosMeta] = await Promise.allSettled([
     fetch(new URL('release.json', SITE), { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)),
     fetch(new URL('CHANGELOG.md', SITE), { cache: 'no-cache' }).then((r) => (r.ok ? r.text() : Promise.reject(r.status))),
     fetch(new URL('rust-release.json', SITE), { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)),
     fetch(new URL('platform-releases.json', SITE), { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)),
+    fetch(new URL('fnos-release.json', SITE), { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)),
   ]);
   state.platformReleases = platformMeta.status === 'fulfilled' ? platformMeta.value : null;
 
@@ -596,6 +612,7 @@ async function load() {
   }
   renderRelease(feed);
   renderRust(rustMeta.status === 'fulfilled' ? rustMeta.value : null);
+  renderFnos(fnosMeta.status === 'fulfilled' ? fnosMeta.value : null);
 
   if (markdown.status === 'fulfilled') {
     const versions = parseChangelog(markdown.value);

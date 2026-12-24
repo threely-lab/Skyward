@@ -38,8 +38,10 @@ Glyph _glyphOf(Mode? mode) => switch (mode) {
   );
 }
 
-String _labelOf(BuildContext context, Mode? mode) =>
-    mode?.label ?? context.appLocalizations.rcxModeScenario;
+String _labelOf(BuildContext context, Mode? mode) {
+  final l10n = context.appLocalizations;
+  return mode?.labelFor(l10n) ?? l10n.rcxModeScenario;
+}
 
 void _changeMode(WidgetRef ref, Mode? mode, Mode? selected) {
   if (mode == selected) return;
@@ -50,93 +52,20 @@ void _changeMode(WidgetRef ref, Mode? mode, Mode? selected) {
   ref.read(setupActionProvider.notifier).changeMode(mode);
 }
 
-/// The three modes in one container, for the card that holds them: a
-/// single tone block, with the selected segment as a tone2 pill inside
-/// it, not three separate pills with card showing between them.
 class OutboundModeSelector extends ConsumerWidget {
   const OutboundModeSelector({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final choices = _watchChoices(ref);
-    final mode = choices.selected;
-    final colors = DashboardColors.of(context);
-    final colorScheme = context.colorScheme;
-    final style = AppTextStyle.footnote
-        .of(context)
-        .copyWith(fontWeight: DashboardWeight.value);
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: ShapeDecoration(color: colors.tone, shape: AppShape.all(26)),
-      child: Row(
-        children: [
-          for (final item in choices.items)
-            Expanded(
-              child: Semantics(
-                button: true,
-                selected: item == mode,
-                inMutuallyExclusiveGroup: true,
-                label: _labelOf(context, item),
-                excludeSemantics: true,
-                child: Container(
-                  decoration: item == mode
-                      ? ShapeDecoration(
-                          color: colors.tone2,
-                          shape: AppShape.all(22),
-                        )
-                      : null,
-                  child: Material(
-                    type: MaterialType.transparency,
-                    child: InkWell(
-                      customBorder: AppShape.all(22),
-                      splashFactory: NoSplash.splashFactory,
-                      highlightColor: Colors.transparent,
-                      onTap: () => _changeMode(ref, item, mode),
-                      child: SizedBox(
-                        height: 46,
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          spacing: 6,
-                          children: [
-                            // Reference layout selection mark: a blue
-                            // check before the label, with the label
-                            // itself in blue bold, and no second glyph.
-                            if (item == mode)
-                              GlyphIcon(
-                                AppGlyphs.check,
-                                size: 16,
-                                color:
-                                    colorScheme.brightness == Brightness.light
-                                    ? colorScheme.primary
-                                    : colorScheme.onPrimaryContainer,
-                              ),
-                            Flexible(
-                              child: Text(
-                                _labelOf(context, item),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: style.copyWith(
-                                  color: item == mode
-                                      ? (colorScheme.brightness ==
-                                                Brightness.light
-                                            ? colorScheme.primary
-                                            : colorScheme.onPrimaryContainer)
-                                      : colorScheme.onSurfaceVariant,
-                                  fontWeight: item == mode
-                                      ? DashboardWeight.title
-                                      : DashboardWeight.value,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
+    return SurfaceScope(
+      level: SurfaceLevel.card,
+      child: SegmentedControl<Mode?>(
+        segments: [
+          for (final item in choices.items) (item, _labelOf(context, item)),
         ],
+        value: choices.selected,
+        onChanged: (item) => _changeMode(ref, item, choices.selected),
       ),
     );
   }

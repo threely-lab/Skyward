@@ -589,9 +589,9 @@ enum DashboardCardSize { hero, tall, compact, speedTest }
 
 enum DnsQueryInitiator { app, rule, direct, proxy, other }
 
-enum IpType { residential, mobile, business, hosting }
+enum IpType { residential, mobile, business, hosting, unknown }
 
-enum IpQualityLevel { good, normal, risky }
+enum IpQualityLevel { good, normal, risky, unknown }
 
 enum IpQualitySource {
   identMe('ident.me'),
@@ -662,6 +662,10 @@ enum PageLabel {
   /// The mobile global-search tab: one index over pages, tool entries and
   /// settings rows. Also appended for the same reason.
   search,
+
+  /// Cloudflare-style connection speed test. Appended so every existing
+  /// value keeps its persisted index.
+  speedTest,
 }
 
 enum RuleAction {

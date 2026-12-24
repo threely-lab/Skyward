@@ -197,7 +197,7 @@ class _UpdateSheetState extends ConsumerState<AndroidUpdateSheet> {
   Widget _header(BuildContext context) {
     final l = context.appLocalizations;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
       child: Row(
         children: [
           _UpdateHeaderButton(
@@ -267,6 +267,13 @@ class _UpdateSheetState extends ConsumerState<AndroidUpdateSheet> {
       _UpdatePhase.downloadFailed => remote,
       _ => installed,
     };
+    final versionText = Text(
+      version,
+      key: const ValueKey('update-version'),
+      style: (largeText ? AppTextStyle.title1 : AppTextStyle.largeTitle)
+          .of(context, emphasized: true)
+          .copyWith(color: _updateBlack),
+    );
     final (status, caption, glyph, color) = switch (phase) {
       _UpdatePhase.checking => (
         l.versionUpdateChecking,
@@ -371,16 +378,14 @@ class _UpdateSheetState extends ConsumerState<AndroidUpdateSheet> {
                                         .of(context)
                                         .copyWith(color: _updateSecondaryText),
                                   ),
-                                  Text(
-                                    version,
-                                    key: const ValueKey('update-version'),
-                                    style:
-                                        (largeText
-                                                ? AppTextStyle.title1
-                                                : AppTextStyle.largeTitle)
-                                            .of(context, emphasized: true)
-                                            .copyWith(color: _updateBlack),
-                                  ),
+                                  if (largeText)
+                                    versionText
+                                  else
+                                    FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      alignment: Alignment.centerLeft,
+                                      child: versionText,
+                                    ),
                                   const SizedBox(height: 6),
                                   Semantics(
                                     liveRegion: true,
@@ -550,12 +555,8 @@ class _UpdateGlassSurface extends StatelessWidget {
 
   final Widget child;
 
-  static const _backdrop = 'assets/images/update_backdrop.jpg';
-  static const _backdropLift = 72.0;
-
   @override
   Widget build(BuildContext context) {
-    final plain = MediaQuery.highContrastOf(context);
     return DecoratedBox(
       key: const ValueKey('update-surface'),
       decoration: ShapeDecoration(
@@ -569,95 +570,7 @@ class _UpdateGlassSurface extends StatelessWidget {
           ),
         ],
       ),
-      child: Stack(
-        fit: StackFit.passthrough,
-        children: [
-          if (!plain)
-            Positioned(
-              top: -_backdropLift,
-              right: 0,
-              bottom: _backdropLift,
-              left: 0,
-              child: IgnorePointer(
-                child: Align(
-                  alignment: Alignment.bottomRight,
-                  child: FractionallySizedBox(
-                    widthFactor: 0.72,
-                    child: AspectRatio(
-                      aspectRatio: 1.5,
-                      child: ShaderMask(
-                        blendMode: BlendMode.dstIn,
-                        shaderCallback: (bounds) => const LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            Colors.transparent,
-                            Colors.black,
-                            Colors.black,
-                            Colors.transparent,
-                          ],
-                          stops: [0, 0.16, 0.84, 1],
-                        ).createShader(bounds),
-                        child: ColorFiltered(
-                          colorFilter: const ColorFilter.matrix([
-                            0.74816,
-                            0.2288,
-                            0.02304,
-                            0,
-                            0,
-                            0.06816,
-                            0.9088,
-                            0.02304,
-                            0,
-                            0,
-                            0.06816,
-                            0.2288,
-                            0.70304,
-                            0,
-                            0,
-                            0,
-                            0,
-                            0,
-                            1,
-                            0,
-                          ]),
-                          child: Image.asset(
-                            _backdrop,
-                            key: const ValueKey('update-backdrop'),
-                            fit: BoxFit.cover,
-                            filterQuality: FilterQuality.medium,
-                            excludeFromSemantics: true,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          Positioned.fill(
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.centerLeft,
-                    end: Alignment.centerRight,
-                    stops: const [0, 0.30, 0.55, 0.78, 1],
-                    colors: [
-                      _updateSurface,
-                      _updateSurface.withValues(alpha: 0.96),
-                      _updateSurface.withValues(alpha: 0.72),
-                      _updateSurface.withValues(alpha: 0.28),
-                      _updateSurface.withValues(alpha: 0.02),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-          Material(type: MaterialType.transparency, child: child),
-        ],
-      ),
+      child: Material(type: MaterialType.transparency, child: child),
     );
   }
 }

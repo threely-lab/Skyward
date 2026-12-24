@@ -1,24 +1,20 @@
-import 'package:skyward/common/common.dart';
 import 'package:skyward/enum/enum.dart';
 import 'package:skyward/models/models.dart';
 import 'package:skyward/providers/providers.dart';
 import 'package:skyward/state.dart';
-import 'package:skyward/ui/icons/icons.dart';
 import 'package:skyward/views/dashboard/dashboard.dart';
 import 'package:skyward/views/dashboard/layout.dart';
-import 'package:skyward/views/dashboard/widgets/card.dart';
 import 'package:skyward/views/dashboard/widgets/widgets.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../helpers/glyph_finders.dart';
 import '../../helpers/test_app.dart';
 import '../../helpers/test_profiles.dart';
 
 void main() {
-  test('cards of one size share a place, others stand alone', () {
+  test('default cards each have their own place', () {
     expect(
       dashboardStacksOf(const [
         DashboardWidget.currentOutbound,
@@ -29,15 +25,15 @@ void main() {
       ]),
       const [
         [DashboardWidget.currentOutbound],
-        [DashboardWidget.routingBoard, DashboardWidget.proxyGroups],
-        [DashboardWidget.memoryInfo, DashboardWidget.networkOverview],
+        [DashboardWidget.routingBoard],
+        [DashboardWidget.proxyGroups],
+        [DashboardWidget.memoryInfo],
+        [DashboardWidget.networkOverview],
       ],
     );
   });
 
-  test('a size is gathered where it first appears', () {
-    // The two tall cards are parted by a compact one, and still end up in one
-    // pile: a place holds the cards of its size, wherever they were put.
+  test('default card places preserve the reader order', () {
     expect(
       dashboardStacksOf(const [
         DashboardWidget.proxyGroups,
@@ -45,8 +41,9 @@ void main() {
         DashboardWidget.routingBoard,
       ]),
       const [
-        [DashboardWidget.proxyGroups, DashboardWidget.routingBoard],
+        [DashboardWidget.proxyGroups],
         [DashboardWidget.memoryInfo],
+        [DashboardWidget.routingBoard],
       ],
     );
   });
@@ -58,30 +55,34 @@ void main() {
     ]);
   });
 
-  test('dashboard state uses saved piles or groups cards by size', () {
-    const cards = [
-      DashboardWidget.currentOutbound,
-      DashboardWidget.networkControl,
-      DashboardWidget.proxyGroups,
-      DashboardWidget.memoryInfo,
-    ];
-    const saved = [
-      [DashboardWidget.currentOutbound],
-      [DashboardWidget.memoryInfo, DashboardWidget.networkControl],
-      [DashboardWidget.proxyGroups],
-    ];
-    const automatic = DashboardState(dashboardWidgets: cards);
-    const custom = DashboardState(
-      dashboardWidgets: cards,
-      dashboardStacks: saved,
-    );
-    expect(automatic.stacks, const [
-      [DashboardWidget.currentOutbound],
-      [DashboardWidget.networkControl, DashboardWidget.proxyGroups],
-      [DashboardWidget.memoryInfo],
-    ]);
-    expect(custom.stacks, saved);
-  });
+  test(
+    'dashboard state uses saved piles or keeps cards separate by default',
+    () {
+      const cards = [
+        DashboardWidget.currentOutbound,
+        DashboardWidget.networkControl,
+        DashboardWidget.proxyGroups,
+        DashboardWidget.memoryInfo,
+      ];
+      const saved = [
+        [DashboardWidget.currentOutbound],
+        [DashboardWidget.memoryInfo, DashboardWidget.networkControl],
+        [DashboardWidget.proxyGroups],
+      ];
+      const automatic = DashboardState(dashboardWidgets: cards);
+      const custom = DashboardState(
+        dashboardWidgets: cards,
+        dashboardStacks: saved,
+      );
+      expect(automatic.stacks, const [
+        [DashboardWidget.currentOutbound],
+        [DashboardWidget.networkControl],
+        [DashboardWidget.proxyGroups],
+        [DashboardWidget.memoryInfo],
+      ]);
+      expect(custom.stacks, saved);
+    },
+  );
 
   test('the window picks the density', () {
     DashboardDensity of(double width, double height) =>
@@ -110,18 +111,6 @@ void main() {
     globalState.container = container;
     container.listen(groupsProvider, (_, _) {});
   });
-
-  void seedGroups(int count) {
-    container.read(groupsProvider.notifier).value = [
-      for (var index = 0; index < count; index++)
-        Group(
-          type: GroupType.Selector,
-          name: 'G$index',
-          hidden: false,
-          all: [Proxy(name: 'N$index', type: 'ss')],
-        ),
-    ];
-  }
 
   tearDown(() => container.dispose());
 

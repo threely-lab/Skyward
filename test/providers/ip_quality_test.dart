@@ -17,9 +17,10 @@ const _cooldown = Duration(milliseconds: 200);
 const _maxAge = Duration(milliseconds: 200);
 
 class _Adapter implements HttpClientAdapter {
-  _Adapter({required this.succeed});
+  _Adapter({required this.succeed, this.complete = true});
 
   final bool succeed;
+  final bool complete;
   int requests = 0;
 
   @override
@@ -32,7 +33,11 @@ class _Adapter implements HttpClientAdapter {
     if (succeed && options.uri.host == 'iplocate.io') {
       return ResponseBody.fromString(
         jsonEncode({
-          'asn': {'asn': 'AS64500', 'type': 'isp'},
+          'asn': {
+            if (complete) 'asn': 'AS64500',
+            if (complete) 'name': 'Example Broadband',
+            'type': 'isp',
+          },
         }),
         200,
       );
@@ -48,6 +53,8 @@ const _saved = IpQuality(
   ip: _ip,
   source: IpQualitySource.proxyCheck,
   type: IpType.hosting,
+  organization: 'Example Hosting',
+  asn: 64501,
 );
 
 void main() {
@@ -181,6 +188,47 @@ void main() {
     );
     expect(saved?.quality, quality);
   });
+
+  test('skips an incomplete record saved by an earlier version', () async {
+    await testDatabase.ipQualities.put(
+      db.IpQualitiesCompanion.insert(
+        ip: _ip,
+        quality: _saved.copyWith(organization: null, asn: null),
+        checkedAt: DateTime.now(),
+      ),
+    );
+    final adapter = _Adapter(succeed: true);
+    final container = build(adapter);
+    container.listen(provider, (_, _) {});
+
+    final quality = await container.read(provider.future);
+
+    expect(quality.organization, 'Example Broadband');
+    expect(quality.asn, 64500);
+    expect(adapter.requests, greaterThan(0));
+  });
+
+  test(
+    'rechecks incomplete results without persisting them for days',
+    () async {
+      final adapter = _Adapter(succeed: true, complete: false);
+      final container = build(adapter);
+      container.listen(provider, (_, _) {});
+      final quality = await container.read(provider.future);
+      final sent = adapter.requests;
+
+      expect(quality.type, IpType.residential);
+      expect(quality.asn, isNull);
+      expect(
+        await testDatabase.ipQualitiesDao.fresh(_ip, const Duration(days: 3)),
+        isNull,
+      );
+      await Future<void>.delayed(_cooldown * 2);
+      await container.read(provider.future);
+
+      expect(adapter.requests, greaterThan(sent));
+    },
+  );
 
   test('asks again once a saved record has expired', () async {
     await seed(const Duration(days: 4));
