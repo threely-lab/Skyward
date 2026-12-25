@@ -2,9 +2,13 @@
 set -eu
 
 archive="${TRIM_TEMP_UPGRADE_FOLDER:?}/skyward-data.tar"
-tar -C "${TRIM_PKGVAR:?}" \
-  --exclude='./app.sock' --exclude='./core.pid' --exclude='./web.pid' \
-  --exclude='./control.pid' --exclude='./control.sock' \
-  -cf "$archive" .
+# Archive the entries, not the directory itself: the data directory belongs to
+# root, so a restore as the package user must never try to rewrite its mode or
+# mtime (tar reports "Cannot utime: Operation not permitted" and aborts).
+find "${TRIM_PKGVAR:?}" -mindepth 1 -maxdepth 1 -printf '%P\0' |
+  tar -C "${TRIM_PKGVAR:?}" \
+    --exclude='app.sock' --exclude='core.pid' --exclude='web.pid' \
+    --exclude='control.pid' --exclude='control.sock' \
+    --null -T - -cf "$archive"
 chmod 600 "$archive"
 exit 0
