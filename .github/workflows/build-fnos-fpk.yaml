@@ -13,6 +13,17 @@ on:
         type: boolean
         default: false
         required: false
+      core:
+        description: '内核：go = mihomo，rust = skyward-core 的 Rust 重写'
+        type: choice
+        options:
+          - go
+          - rust
+        default: go
+      rust_ref:
+        description: 'Rust 内核的 skyward-core 引用（分支或提交）'
+        type: string
+        default: 'rust-core'
 
 permissions:
   contents: read
@@ -53,8 +64,51 @@ jobs:
           path: test-results/fnos-*.png
           if-no-files-found: ignore
 
+  rust-core:
+    if: inputs.core == 'rust'
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-latest
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    steps:
+      - name: Checkout skyward-core
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: threely-lab/skyward-core
+          ref: ${{ inputs.rust_ref }}
+          path: skyward-core
+          persist-credentials: false
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: skyward-core -> target
+
+      - name: Build skyward-core
+        working-directory: skyward-core
+        run: |
+          cargo build --locked --release
+          ./target/release/skyward-core --version
+
+      - name: Upload skyward-core
+        uses: actions/upload-artifact@v4
+        with:
+          name: skyward-core-rust-${{ matrix.arch }}
+          path: skyward-core/target/release/skyward-core
+          if-no-files-found: error
+
   build:
-    needs: checks
+    needs: [checks, rust-core]
+    if: always() && needs.checks.result == 'success' && (needs.rust-core.result == 'success' || needs.rust-core.result == 'skipped')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
@@ -80,7 +134,21 @@ jobs:
           go-version-file: core/go.mod
           cache-dependency-path: core/Clash.Meta/go.sum
 
+      - name: Fetch Rust core
+        if: inputs.core == 'rust'
+        uses: actions/download-artifact@v4
+        with:
+          name: skyward-core-rust-${{ matrix.arch }}
+          path: fnos/app/core
+
+      - name: Mark Rust core executable
+        if: inputs.core == 'rust'
+        run: |
+          chmod +x fnos/app/core/skyward-core
+          fnos/app/core/skyward-core --version
+
       - name: Build mihomo core
+        if: inputs.core != 'rust'
         working-directory: core/Clash.Meta
         run: |
           mkdir -p "$GITHUB_WORKSPACE/fnos/app/core"
@@ -120,7 +188,7 @@ jobs:
           python3 -m pip install --quiet --target "$GITHUB_WORKSPACE/fnos/app/lib" --platform "$platform" --only-binary=:all: pyyaml quickjs-ng==0.18.0.2
 
       - name: Check real TUN lifecycle in an isolated network
-        if: matrix.arch == 'amd64'
+        if: matrix.arch == 'amd64' && inputs.core != 'rust'
         run: |
           sudo useradd --system --user-group skyward-fnos-ci
           sudo unshare --net -- python3 tool/check_fnos_runtime.py
@@ -146,12 +214,12 @@ jobs:
             echo "No signing secrets configured; building unsigned debug package."
             /tmp/fnpack build --nosign --directory "$GITHUB_WORKSPACE/fnos"
           fi
-          mv skyward.fpk "skyward-${FPK_VERSION}-${{ matrix.arch }}.fpk"
-          ls -l "skyward-${FPK_VERSION}-${{ matrix.arch }}.fpk"
+          mv skyward.fpk "skyward-${FPK_VERSION}-${{ matrix.arch }}${{ inputs.core == 'rust' && '-rust' || '' }}.fpk"
+          ls -l skyward-*.fpk
 
       - name: Upload fpk
         uses: actions/upload-artifact@v4
         with:
-          name: skyward-fnos-${{ matrix.arch }}-v${{ steps.meta.outputs.version }}
+          name: skyward-fnos-${{ matrix.arch }}-v${{ steps.meta.outputs.version }}${{ inputs.core == 'rust' && '-rust' || '' }}
           path: skyward-*.fpk
           if-no-files-found: error

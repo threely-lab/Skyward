@@ -7,7 +7,9 @@ import time
 
 
 data = Path(os.environ['TRIM_PKGVAR'])
-binary = Path(__file__).resolve().parent / 'core/mihomo'
+core = Path(__file__).resolve().parent / 'core'
+rust = (core / 'skyward-core').is_file()
+binary = core / 'skyward-core' if rust else core / 'mihomo'
 pid = data / 'core.pid'
 endpoint = data / 'control.sock'
 child = None
@@ -48,7 +50,9 @@ def start():
             if check.connect_ex(('127.0.0.1', port)) == 0:
                 print(f'端口 {port} 已被占用', flush=True)
                 return False
-    child = subprocess.Popen([str(binary), '-d', str(data), '-inbound'], cwd=data)
+    args = [str(binary), '-c', str(data / 'config.yaml'), '-d', str(data)] if rust else \
+        [str(binary), '-d', str(data), '-inbound']
+    child = subprocess.Popen(args, cwd=data)
     deadline = time.monotonic() + 15
     while not closing and running() and time.monotonic() < deadline:
         try:

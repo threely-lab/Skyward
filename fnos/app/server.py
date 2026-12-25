@@ -62,6 +62,50 @@ def current_subscription():
         return ""
 
 
+CORE_KIND = {"stamp": None, "kind": "go"}
+
+
+def core_kind():
+    """Which kernel is running: the Rust rewrite answers /version with a core
+    name; mihomo does not. Cached per core.pid so the panel refresh costs one
+    extra request only after a start."""
+    try:
+        stamp = (Path(PKGVAR) / "core.pid").stat().st_mtime_ns
+    except OSError:
+        return CORE_KIND["kind"] if CORE_KIND["stamp"] else "go"
+    if CORE_KIND["stamp"] == stamp:
+        return CORE_KIND["kind"]
+    kind = "go"
+    try:
+        status, body, _ = upstream("GET", "version")
+        if status == 200 and json.loads(body).get("core") == "skyward-core-rust":
+            kind = "rust"
+    except (OSError, ValueError):
+        pass
+    CORE_KIND.update(stamp=stamp, kind=kind)
+    return kind
+
+
+def rust_proxies(payload):
+    """Rust lists proxies as an array of {name,type,members,selected}; the
+    panel reads mihomo's map with all/now/history."""
+    items = json.loads(payload)
+    if not isinstance(items, list):
+        return payload
+    proxies = {}
+    for item in items:
+        if not isinstance(item, dict) or item.get("hidden") or not item.get("name"):
+            continue
+        entry = {"name": item["name"], "type": item.get("type", ""), "history": []}
+        members = item.get("members") or []
+        if members:
+            entry["all"] = members
+        if item.get("selected"):
+            entry["now"] = item["selected"]
+        proxies[item["name"]] = entry
+    return json.dumps({"proxies": proxies}).encode()
+
+
 def upstream(method, sub_path, body=b"", content_type=""):
     if CONTROL and not process_alive('core.pid'):
         return 503, json.dumps({'error': '请先开启代理'}).encode(), JSON
@@ -457,7 +501,10 @@ class Handler(SimpleHTTPRequestHandler):
         status, payload, content_type = upstream(
             method, sub_path, body, self.headers.get("Content-Type", "")
         )
-        if method == "GET" and sub_path.split("?", 1)[0] == "configs" and status == 200:
+        path_only = sub_path.split("?", 1)[0]
+        if status == 200 and method == "GET" and path_only == "proxies" and core_kind() == "rust":
+            payload = rust_proxies(payload)
+        if method == "GET" and path_only == "configs" and status == 200:
             config = json.loads(payload)
             config.pop("secret", None)
             payload = json.dumps(config).encode("utf-8")
@@ -468,7 +515,8 @@ class Handler(SimpleHTTPRequestHandler):
         path = split.path
         if path == PREFIX + "/api/status":
             raw = current_subscription()
-            state = {"core": process_alive("core.pid"), "subscription": raw, "tun": tun_enabled(PKGVAR), "localIp": local_ip()}
+            state = {"core": process_alive("core.pid"), "subscription": raw, "tun": tun_enabled(PKGVAR),
+                     "localIp": local_ip(), "coreKind": core_kind()}
             if state['core']:
                 try:
                     state['started'] = int((Path(PKGVAR) / 'core.pid').stat().st_mtime)

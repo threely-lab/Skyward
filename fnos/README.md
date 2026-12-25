@@ -73,6 +73,18 @@ fnos/
 
 内核来自子模块 `core/Clash.Meta` 的根目录 `main.go`，构建标签 `with_gvisor` 与 `build_config.yaml` 保持一致。
 
+### Rust 内核
+
+打包时可以选 `core=rust`，把内核换成 `threely-lab/skyward-core` 的 Rust 重写版：CI 用 `ubuntu-latest` 与 `ubuntu-24.04-arm` 分别编译两个架构，产物文件名带 `-rust`。面板会自动识别内核（`/api/status` 的 `coreKind`），页脚显示 `skyward-core`。
+
+与 Go 版相比，Rust 内核目前的边界：
+
+- TUN 由内核自己创建 `/dev/net/tun`，用表 2022 的策略路由接管**本机 IPv4** 流量，并在停止时撤销；IPv6 暂未接管。
+- 支持 SS、SSR、VMess、VLESS、Trojan、Hysteria2、TUIC、Snell、HTTP、SOCKS5 等出站，具体以 `skyward-core` 的 ROADMAP 为准；规则引擎覆盖常用类型，fake-ip 与 DoH/DoT 尚未实现。
+- 测速接口（`/proxies/<name>/delay`）、连接总计与单条连接断开已对齐 mihomo，面板可直接使用。
+
+切换内核不需要卸载应用：新版 `core/` 下只放一个二进制，升级包会替换它；数据目录、订阅与配置保持原样。
+
 ### 签名配置
 
 签名私钥和证书只放在 GitHub Actions Secrets，不进仓库：

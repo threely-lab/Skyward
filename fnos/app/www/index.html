@@ -342,7 +342,7 @@
           <div id="exitOrg"></div><div class="hint" id="exitLabel">等待内核状态</div></div>
         <button id="probe" aria-label="检测代理出口 IP" title="检测代理出口 IP"><svg class="icon" viewBox="0 0 24 24"><use href="#activity"/></svg></button>
       </div>
-      <div class="hint">mihomo <span id="version"></span></div>
+      <div class="hint"><span id="coreName">mihomo</span> <span id="version"></span></div>
     </article>
     <article class="card"><h2>↑ 上传</h2><div class="value" id="uploadRate">—</div><div class="hint" id="uploadTotal">累计 —</div>
       <svg class="spark" viewBox="0 0 150 30" preserveAspectRatio="none" aria-hidden="true"><polyline id="uploadLine"/></svg></article>
@@ -565,7 +565,7 @@
 <script>
 const BASE = '/app/skyward';
 const API = BASE + '/mihomo/';
-let proxies = {}, groups = [], currentGroup = '', subscription = '', mode = '';
+let proxies = {}, groups = [], currentGroup = '', subscription = '', mode = '', coreKind = 'go';
 let refreshing = null, mutating = false, revision = 0, batch = null, noticeTimer;
 let coreOn = null;
 let tunOn = null;
@@ -742,6 +742,8 @@ function refresh() {
     if (started !== revision) return;
     const [, p, c, ru, v, cfg] = results;
     coreOn = st.value?.core ?? null;
+    coreKind = st.value?.coreKind || 'go';
+    $('coreName').textContent = coreKind === 'rust' ? 'skyward-core' : 'mihomo';
     $('localIp').textContent = st.value?.localIp || '暂不可用';
     $('power').textContent = coreOn ? '关闭代理' : '开启代理';
     $('power').setAttribute('aria-checked', String(!!coreOn));
@@ -801,7 +803,7 @@ function refresh() {
     updateExit(st.value?.started);
     $('tunSwitch').setAttribute('aria-checked', String(!!tunOn));
     $('tunHint').textContent = tunOn == null ? '暂时无法读取 TUN 状态' :
-      (off ? '开启代理后，' : '') + (tunOn ? 'TUN 自动接管本机流量，局域网直连。' : '仅使用本机代理端口，需在应用中设置代理。');
+      (off ? '开启代理后，' : '') + (tunOn ? (coreKind === 'rust' ? 'TUN 接管本机 IPv4 流量，局域网直连。' : 'TUN 自动接管本机流量，局域网直连。') : '仅使用本机代理端口，需在应用中设置代理。');
     const failed = results.filter(result => result.status === 'rejected');
     $('error').textContent = failed.length ? '部分数据未更新：' + failed[0].reason.message : '';
     $('updatedAt').textContent = failed.length ? '部分数据未更新' :
