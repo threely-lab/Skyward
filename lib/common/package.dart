@@ -204,6 +204,55 @@ int? releaseBuildNumber(Object? body) {
   return value == null ? null : int.tryParse(value);
 }
 
+/// Whether [release] names an asset this platform can install.
+///
+/// A release list without assets (the Atom feed, or a cache written before the
+/// API named them) predates this check and stays eligible. The GitHub API list
+/// does name them, so a release published for another platform -- a Windows
+/// build, say -- must not be offered to an Android install that has no package
+/// to download.
+bool releaseCarriesPlatformAsset(Object? release, String platform) {
+  if (release is! Map) return false;
+  final assets = release['assets'];
+  if (assets is! List || assets.isEmpty) return true;
+  for (final asset in assets) {
+    if (asset is! Map) continue;
+    final name = asset['name'];
+    if (name is! String) continue;
+    final matches = switch (platform) {
+      'android' => name.endsWith('.apk'),
+      'windows' => name.contains('-windows-'),
+      'macos' => name.contains('-macos-'),
+      'linux' => name.contains('-linux-'),
+      _ => true,
+    };
+    if (matches) return true;
+  }
+  return false;
+}
+
+/// The asset names a release page lists in GitHub's `expanded_assets` fragment.
+///
+/// The Atom feed carries no asset list, and a rate-limited API cannot supply
+/// one; this fragment does. It is only read when the API list is unavailable,
+/// so a release published for another platform is never offered as an update.
+List<Map<String, String>> parseExpandedAssets(String html) {
+  final assets = <Map<String, String>>[];
+  final seen = <String>{};
+  for (final match in RegExp(
+    r'href="(/[^"]+/releases/download/[^"]+)"',
+  ).allMatches(html)) {
+    final path = match.group(1)!;
+    final name = Uri.decodeComponent(Uri.parse(path).pathSegments.last);
+    if (name.isEmpty || !seen.add(name)) continue;
+    assets.add({
+      'name': name,
+      'browser_download_url': 'https://github.com$path',
+    });
+  }
+  return assets;
+}
+
 /// Where the release notes carry a published SHA-256 for an APK asset, as a
 /// comment: `<!-- skyward:apk-sha256:<asset-name>:<hex> -->`. The publish
 /// workflow writes one per APK asset; the downloader refuses to install a

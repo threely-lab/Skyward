@@ -486,6 +486,74 @@ void main() {
     });
   });
 
+  group('releaseCarriesPlatformAsset', () {
+    Map<String, dynamic> release(List<String> names) => {
+      'assets': [
+        for (final name in names) {'name': name},
+      ],
+    };
+
+    test('a Windows-only release is not offered to Android', () {
+      final windows = release([
+        'Skyward-1.2.1.15-windows-amd64-setup.exe',
+        'Skyward-1.2.1.15-windows-arm64-setup.exe',
+        'SHA256SUMS',
+      ]);
+      expect(releaseCarriesPlatformAsset(windows, 'android'), isFalse);
+      expect(releaseCarriesPlatformAsset(windows, 'windows'), isTrue);
+    });
+
+    test('an Android release is offered to Android', () {
+      final android = release([
+        'Skyward-1.2.1.14-android-arm64-v8a.apk',
+        'SHA256SUMS',
+      ]);
+      expect(releaseCarriesPlatformAsset(android, 'android'), isTrue);
+      expect(releaseCarriesPlatformAsset(android, 'windows'), isFalse);
+    });
+
+    test('a release that names no assets stays eligible', () {
+      expect(
+        releaseCarriesPlatformAsset({'tag_name': 'v1.2.1.15'}, 'android'),
+        isTrue,
+      );
+      expect(releaseCarriesPlatformAsset({'assets': []}, 'android'), isTrue);
+    });
+  });
+
+  group('parseExpandedAssets', () {
+    test('reads the asset names a release page lists', () {
+      const html =
+          '<a href="/threely-lab/Skyward/releases/download/v1.2.1.15/'
+          'Skyward-1.2.1.15-windows-amd64-setup.exe">x</a>'
+          '<a href="/threely-lab/Skyward/releases/download/v1.2.1.15/'
+          'SHA256SUMS">y</a>';
+      expect(parseExpandedAssets(html), [
+        {
+          'name': 'Skyward-1.2.1.15-windows-amd64-setup.exe',
+          'browser_download_url':
+              'https://github.com/threely-lab/Skyward/releases/download/'
+              'v1.2.1.15/Skyward-1.2.1.15-windows-amd64-setup.exe',
+        },
+        {
+          'name': 'SHA256SUMS',
+          'browser_download_url':
+              'https://github.com/threely-lab/Skyward/releases/download/'
+              'v1.2.1.15/SHA256SUMS',
+        },
+      ]);
+    });
+
+    test('keeps one entry per asset name', () {
+      const html =
+          '<a href="/threely-lab/Skyward/releases/download/v1.2.1.15/'
+          'SHA256SUMS">x</a>'
+          '<a href="/threely-lab/Skyward/releases/download/v1.2.1.15/'
+          'SHA256SUMS">y</a>';
+      expect(parseExpandedAssets(html), hasLength(1));
+    });
+  });
+
   group('releaseBuildNumber', () {
     test('reads the comment the release writes', () {
       expect(
