@@ -75,7 +75,7 @@ fnos/
 
 ### Rust 内核
 
-打包时可以选 `core=rust`，把内核换成 `threely-lab/skyward-core` 的 Rust 重写版：CI 用 `ubuntu-latest` 与 `ubuntu-24.04-arm` 分别编译两个架构，产物文件名带 `-rust`。面板会自动识别内核（`/api/status` 的 `coreKind`），页脚显示 `skyward-core`。
+打包默认使用 `threely-lab/skyward-core` 的 Rust 重写版（`core=rust`，可用 `core=go` 回退到 mihomo）：CI 用 `ubuntu-latest` 与 `ubuntu-24.04-arm` 分别编译两个架构，产物文件名带 `-rust`。面板会自动识别内核（`/api/status` 的 `coreKind`），页脚显示 `skyward-core`。
 
 与 Go 版相比，Rust 内核目前的边界：
 

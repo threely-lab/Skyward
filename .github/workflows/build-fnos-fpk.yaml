@@ -14,12 +14,12 @@ on:
         default: false
         required: false
       core:
-        description: '内核：go = mihomo，rust = skyward-core 的 Rust 重写'
+        description: '内核：rust = skyward-core 的 Rust 重写，go = mihomo（回退）'
         type: choice
         options:
-          - go
           - rust
-        default: go
+          - go
+        default: rust
       rust_ref:
         description: 'Rust 内核的 skyward-core 引用（分支或提交）'
         type: string
