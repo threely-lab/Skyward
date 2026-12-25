@@ -219,10 +219,21 @@ class Request {
     try {
       final feed = await releasesFromFeed();
       if (feed.isNotEmpty) {
-        return newestOfferableRelease(
-          _platformCandidates(feed, channel),
+        final offer = newestOfferableRelease(
+          _platformCandidates(feed, channel, requireAsset: false),
           installedVersion: globalState.packageInfo.displayVersion,
         );
+        if (offer != null) {
+          final assets = await _assetsForTag(offer['tag_name'] as String);
+          if (assets != null) {
+            offer['assets'] = assets;
+            final platform = _updatePlatform;
+            if (platform == null ||
+                releaseCarriesPlatformAsset(offer, platform)) {
+              return offer;
+            }
+          }
+        }
       }
     } catch (error) {
       commonPrint.log(
@@ -255,6 +266,15 @@ class Request {
     final release = await latestRelease();
     final remoteVersion = release['tag_name'] as String;
     if (system.isAndroid && _isRustTag(remoteVersion)) return null;
+    if (release['assets'] == null) {
+      final assets = await _assetsForTag(remoteVersion);
+      if (assets == null) return null;
+      release['assets'] = assets;
+    }
+    final platform = _updatePlatform;
+    if (platform != null && !releaseCarriesPlatformAsset(release, platform)) {
+      return null;
+    }
     final version = globalState.packageInfo.displayVersion;
     final hasUpdate = shouldOfferUpdate(
       remoteVersion: releaseVersionOf(
@@ -407,8 +427,9 @@ class Request {
   /// before `newestOfferableRelease` compares build numbers across channels.
   List<dynamic> _platformCandidates(
     List<dynamic> releases,
-    UpdateChannel? channel,
-  ) {
+    UpdateChannel? channel, {
+    bool requireAsset = true,
+  }) {
     final wanted = effectiveUpdateChannel(
       configured: channel,
       isPreBuild: globalState.isPre,
@@ -426,8 +447,38 @@ class Request {
         final tag = release['tag_name'];
         if (tag is String && tag.startsWith('preview-')) return false;
       }
+      final platform = _updatePlatform;
+      if (requireAsset &&
+          platform != null &&
+          !releaseCarriesPlatformAsset(release, platform)) {
+        return false;
+      }
       return true;
     }).toList();
+  }
+
+  Future<List<Map<String, String>>?> _assetsForTag(String tag) async {
+    try {
+      final response = await getUpdateTextResponseForUrl(
+        'https://github.com/$repository/releases/expanded_assets/$tag',
+      );
+      final assets = parseExpandedAssets(response.data ?? '');
+      return assets.isEmpty ? null : assets;
+    } catch (error) {
+      commonPrint.log(
+        'release assets for $tag failed: ${compactError(error)}',
+        logLevel: LogLevel.warning,
+      );
+      return null;
+    }
+  }
+
+  String? get _updatePlatform {
+    if (system.isAndroid) return 'android';
+    if (system.isWindows) return 'windows';
+    if (system.isMacOS) return 'macos';
+    if (system.isLinux) return 'linux';
+    return null;
   }
 
   bool _isRustTag(Object? tag) =>

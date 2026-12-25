@@ -39,6 +39,13 @@ on:
         description: Promote beta into main (the stable channel) and build it -- needs channel=stable or all
         type: boolean
         default: false
+      platforms:
+        description: Which platforms to build for the selected channel
+        type: choice
+        options:
+          - all
+          - windows
+        default: all
       force_build:
         description: Build even when nothing moved
         type: boolean
@@ -379,6 +386,7 @@ jobs:
       env: stable
       version: ${{ needs.sync.outputs.version_stable }}
       build_number: ${{ needs.sync.outputs.build_number_stable }}
+      platforms: ${{ inputs.platforms || 'all' }}
       stage: build
     secrets: inherit
 
@@ -407,6 +415,7 @@ jobs:
       env: pre
       version: ${{ needs.sync.outputs.version_beta }}
       build_number: ${{ needs.sync.outputs.build_number_beta }}
+      platforms: ${{ inputs.platforms || 'all' }}
       stage: build
     secrets: inherit
 

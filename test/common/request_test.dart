@@ -132,6 +132,31 @@ void main() {
       expect(notes, contains('- line two'));
     });
 
+    test(
+      'ignores a newer release that carries no package for this platform',
+      () async {
+        final request = requestAnswering({
+          'api.github.com': () => ResponseBody.fromString(
+            '[{"tag_name":"v1.2.1.15","name":"Skyward 1.2.1.15（正式版）","body":"- 构建号：`2090029902`","draft":false,"assets":[{"name":"Skyward-1.2.1.15-windows-amd64-setup.exe"},{"name":"SHA256SUMS"}]}]',
+            200,
+            headers: {
+              Headers.contentTypeHeader: [Headers.jsonContentType],
+            },
+          ),
+        });
+
+        final installed = globalState.packageInfo;
+        addTearDown(() => globalState.packageInfo = installed);
+        globalState.packageInfo = PackageInfo(
+          appName: installed.appName,
+          packageName: installed.packageName,
+          version: '1.2.1.14',
+          buildNumber: '2090029901',
+        );
+        expect(await request.checkForUpdate(), isNull);
+      },
+    );
+
     test('answers null when the installed build is already the newest', () async {
       final request = requestAnswering({
         'api.github.com': () => ResponseBody.fromString(
