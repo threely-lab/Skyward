@@ -6,7 +6,11 @@ PKGVAR="${TRIM_PKGVAR:?}"
 APP_USER="${TRIM_USERNAME:-skyward}"
 USER_MSG="${TRIM_TEMP_LOGFILE:-/dev/null}"
 
-CORE="$APPDEST/core/mihomo"
+# The package ships one core: skyward-core (Rust) or mihomo (Go fallback).
+CORE="$APPDEST/core/skyward-core"
+if [ ! -x "$CORE" ]; then
+  CORE="$APPDEST/core/mihomo"
+fi
 CONFIG="$PKGVAR/config.yaml"
 CORE_PID="$PKGVAR/core.pid"
 CORE_LOG="$PKGVAR/core.log"
