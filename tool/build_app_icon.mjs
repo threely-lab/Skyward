@@ -1,9 +1,10 @@
-// Builds every launcher icon from the site mark (site/mark.png).
+// Builds every launcher icon. Desktop icons come from the site mark
+// (site/mark.png); Android and the in-app icon come from the Android app icon
+// (assets_source/images/icon/app_icon.png).
 //
-// One composition — a warm gradient tile with the flame centred — is rendered
-// at each size the platforms expect: the Android adaptive layers (background,
-// foreground, monochrome), the legacy and TV mipmaps, the macOS app icon set,
-// the Windows .ico and the in-app icon.
+// Each source is rendered at the sizes the platforms expect: the Android
+// adaptive layers (background, foreground, monochrome), the legacy and TV
+// mipmaps, the macOS app icon set, the Windows .ico and the in-app icon.
 //
 // Usage: node tool/build_app_icon.mjs
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
@@ -13,9 +14,12 @@ import { chromium } from 'playwright-core';
 const root = process.cwd();
 const markPath = `${root}/site/mark.png`;
 const mark = readFileSync(markPath).toString('base64');
+const appIconPath = `${root}/assets_source/images/icon/app_icon.png`;
+const appIcon = readFileSync(appIconPath).toString('base64');
 
 const TILE = ['#2e1608', '#150a05']; // matches the site's dark theme
 const MONO = '#ffffff';
+const BANNER_BG = '#eff8fd';
 
 const browser = await chromium.launch({ executablePath: '/usr/bin/chromium', args: ['--no-sandbox'] });
 const page = await browser.newPage();
@@ -80,9 +84,42 @@ async function render({ size, flame = true, background = true, mono = false, glo
   return Buffer.from(dataUrl, 'base64');
 }
 
-async function renderWebp(size) {
+async function renderAppIcon({ size, inset = 1, background = null, rounded = 0 }) {
+  const dataUrl = await page.evaluate(
+    async ({ appIcon, size, inset, background, rounded }) => {
+      const img = new Image();
+      await new Promise((resolve, reject) => {
+        img.onload = resolve;
+        img.onerror = reject;
+        img.src = `data:image/png;base64,${appIcon}`;
+      });
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      if (background) {
+        ctx.fillStyle = background;
+        ctx.fillRect(0, 0, size, size);
+      }
+      ctx.save();
+      if (rounded) {
+        ctx.beginPath();
+        ctx.roundRect(0, 0, size, size, rounded);
+        ctx.clip();
+      }
+      const side = size * inset;
+      ctx.drawImage(img, (size - side) / 2, (size - side) / 2, side, side);
+      ctx.restore();
+      return canvas.toDataURL('image/png').split(',')[1];
+    },
+    { appIcon, size, inset, background, rounded },
+  );
+  return Buffer.from(dataUrl, 'base64');
+}
+
+async function renderWebp(size, round = false) {
   return page.evaluate(
-    async (size) => {
+    async ({ size, round }) => {
       const canvas = document.createElement('canvas');
       canvas.width = size;
       canvas.height = size;
@@ -93,10 +130,15 @@ async function renderWebp(size) {
         img.onerror = reject;
         img.src = window.__iconFull;
       });
+      if (round) {
+        ctx.beginPath();
+        ctx.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2);
+        ctx.clip();
+      }
       ctx.drawImage(img, 0, 0, size, size);
       return canvas.toDataURL('image/webp', 0.92).split(',')[1];
     },
-    size,
+    { size, round },
   );
 }
 
@@ -120,7 +162,8 @@ const rounded = {};
 for (const size of SIZES) {
   rounded[size] = await render({ size, rounded: size * 0.22 });
 }
-write(`${root}/assets/images/icon.png`, rounded[1024]);
+const appIcon1024 = await renderAppIcon({ size: 1024 });
+write(`${root}/assets/images/icon.png`, appIcon1024);
 for (const size of SIZES) {
   write(`${root}/macos/Runner/Assets.xcassets/AppIcon.appiconset/app_icon_${size}.png`, rounded[size]);
 }
@@ -163,14 +206,13 @@ write(`${root}/assets/images/icon.ico`, ico);
 write(`${root}/windows/runner/resources/app_icon.ico`, ico);
 
 // --- Android -----------------------------------------------------------------------
-const bg432 = await render({ size: 432, flame: false, rounded: 432 * 0.22 });
+const bg432 = await renderAppIcon({ size: 432 });
 write(`${root}/android/app/src/main/res/drawable-xxxhdpi/ic_launcher_background.png`, bg432);
-const fg432 = await render({ size: 432, background: false });
+const fg432 = await render({ size: 432, flame: false, background: false });
 write(`${root}/android/app/src/main/res/drawable-xxxhdpi/ic_launcher_foreground.png`, fg432);
-// The system splash: the bare flame, no plate. The Rust core branch does the
-// same, and it is the plate that reads as a square on a device whose splash
-// shows the artwork unmasked.
-const splash432 = await render({ size: 432, background: false });
+// The system splash shows the app icon at 64% of its canvas, matching the
+// circular window Android 12+ draws around it.
+const splash432 = await renderAppIcon({ size: 432, inset: 0.64 });
 write(`${root}/android/app/src/main/res/drawable-nodpi/splash_icon.png`, splash432);
 const mono432 = await render({ size: 432, background: false, mono: true });
 write(`${root}/android/app/src/main/res/drawable-xxxhdpi/ic_launcher_monochrome.png`, mono432);
@@ -178,13 +220,12 @@ write(`${root}/android/app/src/main/res/drawable-xxxhdpi/ic_launcher_monochrome.
 // Legacy and TV mipmaps: full composition, and the TV banner.
 await page.evaluate(async (b64) => {
   window.__iconFull = `data:image/png;base64,${b64}`;
-}, rounded[1024].toString('base64'));
+}, appIcon1024.toString('base64'));
 for (const [dir, size] of [
   ['mdpi', 48], ['hdpi', 72], ['xhdpi', 96], ['xxhdpi', 144], ['xxxhdpi', 192],
 ]) {
-  const webp = Buffer.from(await renderWebp(size), 'base64');
-  write(`${root}/android/app/src/main/res/mipmap-${dir}/ic_launcher.webp`, webp);
-  write(`${root}/android/app/src/main/res/mipmap-${dir}/ic_launcher_round.webp`, webp);
+  write(`${root}/android/app/src/main/res/mipmap-${dir}/ic_launcher.webp`, Buffer.from(await renderWebp(size), 'base64'));
+  write(`${root}/android/app/src/main/res/mipmap-${dir}/ic_launcher_round.webp`, Buffer.from(await renderWebp(size, true), 'base64'));
 }
 for (const [dir, size] of [
   ['television-mdpi', 80], ['television-hdpi', 120], ['television-xhdpi', 160],
@@ -193,24 +234,18 @@ for (const [dir, size] of [
   write(`${root}/android/app/src/main/res/mipmap-${dir}/ic_launcher.webp`, Buffer.from(await renderWebp(size), 'base64'));
 }
 {
-  const banner = await page.evaluate(async ({ mark, tile }) => {
+  const banner = await page.evaluate(async ({ appIcon, background }) => {
     const img = new Image();
-    await new Promise((resolve, reject) => { img.onload = resolve; img.onerror = reject; img.src = `data:image/png;base64,${mark}`; });
+    await new Promise((resolve, reject) => { img.onload = resolve; img.onerror = reject; img.src = `data:image/png;base64,${appIcon}`; });
     const canvas = document.createElement('canvas');
     canvas.width = 320;
     canvas.height = 180;
     const ctx = canvas.getContext('2d');
-    const g = ctx.createLinearGradient(0, 0, 320, 180);
-    g.addColorStop(0, tile[0]);
-    g.addColorStop(1, tile[1]);
-    ctx.fillStyle = g;
+    ctx.fillStyle = background;
     ctx.fillRect(0, 0, 320, 180);
-    const ratio = img.naturalWidth / img.naturalHeight;
-    const dh = 180 * 0.66;
-    const dw = dh * ratio;
-    ctx.drawImage(img, (320 - dw) / 2, (180 - dh) / 2, dw, dh);
+    ctx.drawImage(img, 70, 0, 180, 180);
     return canvas.toDataURL('image/png').split(',')[1];
-  }, { mark, tile: TILE });
+  }, { appIcon, background: BANNER_BG });
   write(`${root}/android/app/src/main/res/mipmap-xhdpi/ic_banner.png`, Buffer.from(banner, 'base64'));
 }
 

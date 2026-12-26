@@ -109,7 +109,8 @@ jobs:
             all) rows=("$android" "$linux_amd64" "$linux_arm64" "$windows_amd64" "$windows_arm64" "$macos_amd64" "$macos_arm64") ;;
             android) rows=("$android") ;;
             windows) rows=("$windows_amd64" "$windows_arm64") ;;
-            *) echo "::error::unknown platforms '$WANT' (expected all, android or windows)"; exit 1 ;;
+            android-windows) rows=("$android" "$windows_amd64" "$windows_arm64") ;;
+            *) echo "::error::unknown platforms '$WANT' (expected all, android, android-windows or windows)"; exit 1 ;;
           esac
           matrix=$(printf '%s\n' "${rows[@]}" | paste -sd, -)
           echo "matrix=[$matrix]" >> "$GITHUB_OUTPUT"
