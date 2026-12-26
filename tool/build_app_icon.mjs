@@ -20,6 +20,7 @@ const appIcon = readFileSync(appIconPath).toString('base64');
 const TILE = ['#2e1608', '#150a05']; // matches the site's dark theme
 const MONO = '#ffffff';
 const BANNER_BG = '#eff8fd';
+const APP_BG = '#fefefe';
 
 const browser = await chromium.launch({ executablePath: '/usr/bin/chromium', args: ['--no-sandbox'] });
 const page = await browser.newPage();
@@ -134,8 +135,13 @@ async function renderWebp(size, round = false) {
         ctx.beginPath();
         ctx.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2);
         ctx.clip();
+        ctx.fillStyle = window.__iconBg;
+        ctx.fillRect(0, 0, size, size);
+        const side = size * 0.8;
+        ctx.drawImage(img, (size - side) / 2, (size - side) / 2, side, side);
+      } else {
+        ctx.drawImage(img, 0, 0, size, size);
       }
-      ctx.drawImage(img, 0, 0, size, size);
       return canvas.toDataURL('image/webp', 0.92).split(',')[1];
     },
     { size, round },
@@ -206,7 +212,9 @@ write(`${root}/assets/images/icon.ico`, ico);
 write(`${root}/windows/runner/resources/app_icon.ico`, ico);
 
 // --- Android -----------------------------------------------------------------------
-const bg432 = await renderAppIcon({ size: 432 });
+// The launcher masks an adaptive icon; keep the whole artwork inside the
+// safe area instead of letting the mask crop the ring and globe.
+const bg432 = await renderAppIcon({ size: 432, inset: 0.8, background: APP_BG });
 write(`${root}/android/app/src/main/res/drawable-xxxhdpi/ic_launcher_background.png`, bg432);
 const fg432 = await render({ size: 432, flame: false, background: false });
 write(`${root}/android/app/src/main/res/drawable-xxxhdpi/ic_launcher_foreground.png`, fg432);
@@ -218,9 +226,10 @@ const mono432 = await render({ size: 432, background: false, mono: true });
 write(`${root}/android/app/src/main/res/drawable-xxxhdpi/ic_launcher_monochrome.png`, mono432);
 
 // Legacy and TV mipmaps: full composition, and the TV banner.
-await page.evaluate(async (b64) => {
+await page.evaluate(async ({ b64, background }) => {
   window.__iconFull = `data:image/png;base64,${b64}`;
-}, appIcon1024.toString('base64'));
+  window.__iconBg = background;
+}, { b64: appIcon1024.toString('base64'), background: APP_BG });
 for (const [dir, size] of [
   ['mdpi', 48], ['hdpi', 72], ['xhdpi', 96], ['xxhdpi', 144], ['xxxhdpi', 192],
 ]) {
