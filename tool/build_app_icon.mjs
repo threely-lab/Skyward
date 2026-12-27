@@ -137,7 +137,7 @@ async function renderWebp(size, round = false) {
         ctx.clip();
         ctx.fillStyle = window.__iconBg;
         ctx.fillRect(0, 0, size, size);
-        const side = size * 0.7;
+        const side = size * 0.62;
         ctx.drawImage(img, (size - side) / 2, (size - side) / 2, side, side);
       } else {
         ctx.drawImage(img, 0, 0, size, size);
@@ -214,7 +214,7 @@ write(`${root}/windows/runner/resources/app_icon.ico`, ico);
 // --- Android -----------------------------------------------------------------------
 // The launcher masks an adaptive icon; keep the whole artwork inside the
 // safe area instead of letting the mask crop the ring and globe.
-const bg432 = await renderAppIcon({ size: 432, inset: 0.7, background: APP_BG });
+const bg432 = await renderAppIcon({ size: 432, inset: 0.62, background: APP_BG });
 write(`${root}/android/app/src/main/res/drawable-xxxhdpi/ic_launcher_background.png`, bg432);
 const fg432 = await render({ size: 432, flame: false, background: false });
 write(`${root}/android/app/src/main/res/drawable-xxxhdpi/ic_launcher_foreground.png`, fg432);
