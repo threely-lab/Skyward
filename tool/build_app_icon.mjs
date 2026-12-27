@@ -85,9 +85,9 @@ async function render({ size, flame = true, background = true, mono = false, glo
   return Buffer.from(dataUrl, 'base64');
 }
 
-async function renderAppIcon({ size, inset = 1, background = null, rounded = 0 }) {
+async function renderAppIcon({ size, inset = 1, background = null, rounded = 0, crop = 0 }) {
   const dataUrl = await page.evaluate(
-    async ({ appIcon, size, inset, background, rounded }) => {
+    async ({ appIcon, size, inset, background, rounded, crop }) => {
       const img = new Image();
       await new Promise((resolve, reject) => {
         img.onload = resolve;
@@ -109,11 +109,74 @@ async function renderAppIcon({ size, inset = 1, background = null, rounded = 0 }
         ctx.clip();
       }
       const side = size * inset;
+      const sx = img.naturalWidth * crop;
+      const sy = img.naturalHeight * crop;
+      const sw = img.naturalWidth - sx * 2;
+      const sh = img.naturalHeight - sy * 2;
+      ctx.drawImage(
+        img,
+        sx,
+        sy,
+        sw,
+        sh,
+        (size - side) / 2,
+        (size - side) / 2,
+        side,
+        side,
+      );
+      ctx.restore();
+      return canvas.toDataURL('image/png').split(',')[1];
+    },
+    { appIcon, size, inset, background, rounded, crop },
+  );
+  return Buffer.from(dataUrl, 'base64');
+}
+
+async function renderForeground(size, inset) {
+  const dataUrl = await page.evaluate(
+    async ({ appIcon, size, inset }) => {
+      const img = new Image();
+      await new Promise((resolve, reject) => {
+        img.onload = resolve;
+        img.onerror = reject;
+        img.src = `data:image/png;base64,${appIcon}`;
+      });
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      const side = size * inset;
+      ctx.drawImage(img, (size - side) / 2, (size - side) / 2, side, side);
+      return canvas.toDataURL('image/png').split(',')[1];
+    },
+    { appIcon: appIcon1024.toString('base64'), size, inset },
+  );
+  return Buffer.from(dataUrl, 'base64');
+}
+
+async function renderBackground(size) {
+  const dataUrl = await page.evaluate(
+    async ({ appIcon, size, background }) => {
+      const img = new Image();
+      await new Promise((resolve, reject) => {
+        img.onload = resolve;
+        img.onerror = reject;
+        img.src = `data:image/png;base64,${appIcon}`;
+      });
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = background;
+      ctx.fillRect(0, 0, size, size);
+      ctx.save();
+      ctx.filter = 'blur(24px)';
+      const side = size * 1.25;
       ctx.drawImage(img, (size - side) / 2, (size - side) / 2, side, side);
       ctx.restore();
       return canvas.toDataURL('image/png').split(',')[1];
     },
-    { appIcon, size, inset, background, rounded },
+    { appIcon, size, background: APP_BG },
   );
   return Buffer.from(dataUrl, 'base64');
 }
@@ -137,7 +200,7 @@ async function renderWebp(size, round = false) {
         ctx.clip();
         ctx.fillStyle = window.__iconBg;
         ctx.fillRect(0, 0, size, size);
-        const side = size * 0.8;
+        const side = size * 0.62;
         ctx.drawImage(img, (size - side) / 2, (size - side) / 2, side, side);
       } else {
         ctx.drawImage(img, 0, 0, size, size);
@@ -168,7 +231,12 @@ const rounded = {};
 for (const size of SIZES) {
   rounded[size] = await render({ size, rounded: size * 0.22 });
 }
-const appIcon1024 = await renderAppIcon({ size: 1024 });
+const appIconFull = await renderAppIcon({ size: 1024 });
+const appIcon1024 = await renderAppIcon({
+  size: 1024,
+  crop: 0.03,
+  rounded: 1024 * 0.22,
+});
 write(`${root}/assets/images/icon.png`, appIcon1024);
 for (const size of SIZES) {
   write(`${root}/macos/Runner/Assets.xcassets/AppIcon.appiconset/app_icon_${size}.png`, rounded[size]);
@@ -213,14 +281,16 @@ write(`${root}/windows/runner/resources/app_icon.ico`, ico);
 
 // --- Android -----------------------------------------------------------------------
 // The launcher masks an adaptive icon; keep the whole artwork inside the
-// safe area instead of letting the mask crop the ring and globe.
-const bg432 = await renderAppIcon({ size: 432, inset: 0.8, background: APP_BG });
+// safe area instead of letting the mask crop the ring and globe. The
+// background is a blurred extension of the artwork so the margin around the
+// foreground does not read as a white ring.
+const bg432 = await renderBackground(432);
 write(`${root}/android/app/src/main/res/drawable-xxxhdpi/ic_launcher_background.png`, bg432);
-const fg432 = await render({ size: 432, flame: false, background: false });
+const fg432 = await renderForeground(432, 0.62);
 write(`${root}/android/app/src/main/res/drawable-xxxhdpi/ic_launcher_foreground.png`, fg432);
 // The system splash shows the app icon at 64% of its canvas, matching the
 // circular window Android 12+ draws around it.
-const splash432 = await renderAppIcon({ size: 432, inset: 0.64 });
+const splash432 = await renderAppIcon({ size: 432, inset: 0.64, crop: 0.03 });
 write(`${root}/android/app/src/main/res/drawable-nodpi/splash_icon.png`, splash432);
 const mono432 = await render({ size: 432, background: false, mono: true });
 write(`${root}/android/app/src/main/res/drawable-xxxhdpi/ic_launcher_monochrome.png`, mono432);
@@ -229,7 +299,7 @@ write(`${root}/android/app/src/main/res/drawable-xxxhdpi/ic_launcher_monochrome.
 await page.evaluate(async ({ b64, background }) => {
   window.__iconFull = `data:image/png;base64,${b64}`;
   window.__iconBg = background;
-}, { b64: appIcon1024.toString('base64'), background: APP_BG });
+}, { b64: appIconFull.toString('base64'), background: APP_BG });
 for (const [dir, size] of [
   ['mdpi', 48], ['hdpi', 72], ['xhdpi', 96], ['xxhdpi', 144], ['xxxhdpi', 192],
 ]) {
