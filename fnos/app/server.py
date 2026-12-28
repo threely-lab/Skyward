@@ -106,6 +106,15 @@ def rust_proxies(payload):
     return json.dumps({"proxies": proxies}).encode()
 
 
+def rust_rules(payload):
+    """Rust lists rules as an array; mihomo wraps them in {"rules": [...]}
+    and the panel reads that field, so an unwrapped list showed zero rules."""
+    items = json.loads(payload)
+    if isinstance(items, list):
+        return json.dumps({"rules": items}).encode()
+    return payload
+
+
 def upstream(method, sub_path, body=b"", content_type=""):
     if CONTROL and not process_alive('core.pid'):
         return 503, json.dumps({'error': '请先开启代理'}).encode(), JSON
@@ -504,6 +513,8 @@ class Handler(SimpleHTTPRequestHandler):
         path_only = sub_path.split("?", 1)[0]
         if status == 200 and method == "GET" and path_only == "proxies" and core_kind() == "rust":
             payload = rust_proxies(payload)
+        if status == 200 and method == "GET" and path_only == "rules" and core_kind() == "rust":
+            payload = rust_rules(payload)
         if method == "GET" and path_only == "configs" and status == 200:
             config = json.loads(payload)
             config.pop("secret", None)
