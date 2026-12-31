@@ -19,9 +19,12 @@ function fixture(t) {
   const from = git('rev-parse', 'HEAD');
   const env = { ...process.env };
   delete env.GITHUB_REPOSITORY;
-  const run = (format, extraEnv = {}) => execFileSync(
+  const run = (format, extraEnv = {}, platform = '') => execFileSync(
     process.execPath,
-    [script, from, 'HEAD', '1.2.1.11', 'stable', format],
+    [
+      script, from, 'HEAD', '1.2.1.11', 'stable', format,
+      ...(platform ? [platform] : []),
+    ],
     { cwd, env: { ...env, ...extraEnv }, encoding: 'utf8' },
   );
   return { cwd, git, run };
@@ -94,4 +97,11 @@ test('in-app notes retain the legacy subjects included in release bullets', (t) 
     'Improve diagnostic status colours',
   ]);
   assert.equal(bullets.trim().split('\n').length, entries.length);
+});
+
+test('a platform release changelog carries the platform tag', (t) => {
+  const { git, run } = fixture(t);
+  git('commit', '--quiet', '--allow-empty', '-m', 'fix: windows fix');
+  const payload = JSON.parse(run('json', {}, 'windows').split('\n')[1]);
+  assert.equal(payload.versions[0].tag, 'v1.2.1.11-windows');
 });

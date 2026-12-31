@@ -331,6 +331,72 @@ void main() {
         '1.0.1.01',
       );
     });
+
+    test('strips a platform suffix from a platform release tag', () {
+      expect(releaseVersionOf('v1.2.1.21-android'), '1.2.1.21');
+      expect(releaseVersionOf('v1.2.1.22-windows'), '1.2.1.22');
+    });
+  });
+
+  group('releaseTagPlatform', () {
+    test('reads the platform suffix', () {
+      expect(releaseTagPlatform('v1.2.1.21-android'), 'android');
+      expect(releaseTagPlatform('v1.2.1.22-windows'), 'windows');
+    });
+
+    test('leaves legacy shared tags unsuffixed', () {
+      expect(releaseTagPlatform('v1.2.1.20'), isNull);
+      expect(releaseTagPlatform('v1.0.0-dev'), isNull);
+      expect(releaseTagPlatform('preview-2090036004'), isNull);
+      expect(releaseTagPlatform('dev-win-32701'), isNull);
+    });
+
+    test('does not mistake a version word for a suffix', () {
+      expect(releaseTagPlatform('v1.2.1.20-androids'), isNull);
+      expect(releaseTagPlatform('v1.2.1.20-window'), isNull);
+    });
+  });
+
+  group('releaseMatchesPlatform', () {
+    Map<String, dynamic> release(String tag, List<String> names) => {
+      'tag_name': tag,
+      'assets': [
+        for (final name in names) {'name': name},
+      ],
+    };
+
+    test('keeps a platform release on its own line', () {
+      final android = release('v1.2.1.21-android', [
+        'Skyward-1.2.1.21-android-arm64-v8a.apk',
+      ]);
+      final windows = release('v1.2.1.22-windows', [
+        'Skyward-1.2.1.22-windows-amd64-setup.exe',
+      ]);
+      expect(releaseMatchesPlatform(android, 'android'), isTrue);
+      expect(releaseMatchesPlatform(windows, 'windows'), isTrue);
+      expect(releaseMatchesPlatform(android, 'windows'), isFalse);
+      expect(releaseMatchesPlatform(windows, 'android'), isFalse);
+    });
+
+    test('a platform tag is authoritative even with another asset', () {
+      final windows = release('v1.2.1.22-windows', [
+        'Skyward-1.2.1.22-android-arm64-v8a.apk',
+      ]);
+      expect(releaseMatchesPlatform(windows, 'android'), isFalse);
+      expect(releaseMatchesPlatform(windows, 'windows'), isTrue);
+    });
+
+    test('a legacy shared tag still needs this platform asset', () {
+      final shared = release('v1.2.1.17', [
+        'Skyward-1.2.1.17-windows-amd64-setup.exe',
+      ]);
+      expect(releaseMatchesPlatform(shared, 'windows'), isTrue);
+      expect(releaseMatchesPlatform(shared, 'android'), isFalse);
+      expect(
+        releaseMatchesPlatform(shared, 'android', requireAsset: false),
+        isTrue,
+      );
+    });
   });
 
   group('newestOfferableRelease', () {

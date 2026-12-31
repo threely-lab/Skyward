@@ -1,6 +1,6 @@
 // Release notes and the in-app update log share the commit range and translations.
 //
-// Usage: node tool/release_changelog.mjs <from-ref> <to-ref> <version> [channel] [json|bullets]
+// Usage: node tool/release_changelog.mjs <from-ref> <to-ref> <version> [channel] [json|bullets] [platform]
 //
 // Commit collection strategy:
 //   1. In CI (GITHUB_REPOSITORY set and `gh` available) we pull the commit
@@ -13,10 +13,10 @@
 
 import { execFileSync } from 'node:child_process';
 
-const [from, to, version, channel = 'stable', format = 'json'] = process.argv.slice(2);
+const [from, to, version, channel = 'stable', format = 'json', platform = ''] = process.argv.slice(2);
 if (!from || !to || !version) {
   console.error(
-    'usage: release_changelog.mjs <from-ref> <to-ref> <version> [channel] [json|bullets]',
+    'usage: release_changelog.mjs <from-ref> <to-ref> <version> [channel] [json|bullets] [platform]',
   );
   process.exit(64);
 }
@@ -223,7 +223,7 @@ const payload = {
   versions: [
     {
       version,
-      tag: `v${version}`,
+      tag: platform ? `v${version}-${platform}` : `v${version}`,
       date: new Date().toISOString().slice(0, 10),
       prerelease: channel !== 'stable',
       groups: collect(),

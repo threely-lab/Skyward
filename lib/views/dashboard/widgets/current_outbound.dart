@@ -1233,10 +1233,10 @@ double _layerAt(double time, [Duration delay = Duration.zero]) {
 const _closedShare = 0.92;
 const _cookieSize = 1.1;
 
-/// The start button: a circle with a power glyph while stopped that blooms
-/// into a cookie-9 and opens a disc inside it while the tunnel runs. Its
-/// cookie is always a solid fill, as FlClash's is, so it stays legible on
-/// glass and in dark mode alike.
+/// The start button: a circle with a play glyph while stopped that blooms
+/// into a cookie-9 and opens a disc inside it while the tunnel runs, swapping
+/// to a stop glyph. Its cookie is always a solid fill, as FlClash's is, so it
+/// stays legible on glass and in dark mode alike.
 class _StartToggle extends ConsumerStatefulWidget {
   const _StartToggle({
     required this.size,
@@ -1332,7 +1332,11 @@ class _StartToggleState extends ConsumerState<_StartToggle>
             dimension: size,
             child: Center(
               child: GlyphIcon(
-                widget.suspended ? AppGlyphs.wifiOff : AppGlyphs.power,
+                widget.suspended
+                    ? AppGlyphs.wifiOff
+                    : widget.running
+                    ? AppGlyphs.stop
+                    : AppGlyphs.play,
                 size: size * _glyphShare,
                 color: Color.lerp(
                   onFill,

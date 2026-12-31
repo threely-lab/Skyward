@@ -22,10 +22,10 @@ Android 正式版一般下 `-arm64-v8a.apk`（绝大多数手机）或 `-armeabi
 - 前三段（base）是 **Skyward 自己的版本 base**，不再取自上游 `pubspec.yaml`、也不再跟随上游版本号。当前 base 为 `1.0.1`。
 - 第四位分两种，看渠道：**正式版和测试版**共用一条发布序号，一路往上数、每次发版 +1，把 beta 晋升成正式版时也拿一个新号——这样 beta 用户也会收到正式版的更新提示；**dev 版**不占发布号，第四位是当天的第几次构建（`01` 起），因为它是同一天的快照，不是发布。
 - 渠道写在**后缀**里：正式版没有后缀，测试版 `-beta`，dev 版 `-dev`。数字部分干净、固定四段，看得懂哪条线、第几次构建、哪个渠道。
-- **Release tag 就是带后缀的完整版本**（如 `v1.0.1.6-beta`）。
+- **Release tag 是版本加平台后缀**：`v<版本>-android`、`v<版本>-windows`。Android 和 Windows 各自维护独立的发布序号、构建号账本、changelog 基线和更新检查；任一平台发版都不会推进另一平台的版本号或触发另一平台的更新提示。旧客户端仍能解析带后缀的 tag 完成迁移。
 - 装上去的包处处显示这个版本：pub 不接受四段版本号，`pubspec.yaml` 里只能写三段，所以版本名在构建时以 `APP_VERSION` 注入（`setup.dart` 读 CI 的 `APP_VERSION_NAME`，写进 `env.json` 的 dart-define），`PackageInfo.displayVersion` 优先用它、为空时回落到 `package_info_plus` 的三段；Android 的 `versionName` 也直接写它，所以「设置 → 应用 → Skyward」里看到的和 App 里的一致。首页右上角还会挂一个渠道角标（`DEV` / `Beta`），正式版没有角标。
 - 每次构建另外带一个 **`20900000 + 自 2026-01-01 起的天数×100 + 当天序号`** 的构建号，写进 `pubspec.yaml`（构建时注入、不提交），它就是 APK 的 `versionCode`，保证新包一定比手机里那个"更新"，否则 Android 会拒绝覆盖安装。**这个数字不出现在版本名里**，只记在 Release 说明和 APK 元数据里；App 通过 `APP_BUILD_NUMBER` 拿到自己那一份，用来和 Release 说明里的构建号比大小——这就是「检查更新」判断新旧的依据。
-- 两个写构建号的地方（dev、正式/测试版）读同一本账：当天已占的 `dev-*` tag（历史 `preview-*` tag 也读，那是已经花掉的号），加上最近一次 Release 说明里的构建号，取最大再 +1，所以谁先谁后都不会撞号。
+- 构建号/发布序号的账本按平台拆开：Android 只统计 `-android` tag 和带 APK 的旧共享 Release（以及 Android 的 `preview-*` / `dev-*` tag）；Windows 只统计 `-windows` tag 和带 Windows 安装包的旧共享 Release（Windows dev 使用独立的 `dev-win-*`，不占正式构建号）。旧共享 tag 只作为各自平台的迁移起点，不再让两个平台互相撞号。
 
 ## 三个渠道
 

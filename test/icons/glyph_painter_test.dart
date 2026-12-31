@@ -135,6 +135,8 @@ final _glyphs = {
   'collapsed sidebar': AppGlyphs.sidebar(0),
   'expanded sidebar': AppGlyphs.sidebar(1),
   'play': AppGlyphs.playPause(0),
+  'play glyph': AppGlyphs.play,
+  'stop glyph': AppGlyphs.stop,
   'pause': AppGlyphs.playPause(1),
   'play pause midway': AppGlyphs.playPause(0.5),
   'play pause overshoot': AppGlyphs.playPause(1.1),

@@ -168,8 +168,7 @@ UpdateAsset? _selectSetupAsset(Object? assets, String tag, String arch) {
   return null;
 }
 
-String _versionOf(String tag) =>
-    tag.startsWith('v') || tag.startsWith('V') ? tag.substring(1) : tag;
+String _versionOf(String tag) => releaseVersionOf(tag);
 
 /// GitHub's asset `digest` field is `sha256:<64 hex>`. Return the bare hex.
 String? parseAssetSha256(Object? digest) {

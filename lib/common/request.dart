@@ -43,6 +43,11 @@ class Request {
   late final Dio _updateFileDio;
   String? userAgent;
 
+  /// Overrides the platform update checks filter for; tests run on a Linux
+  /// host but need to exercise the Android and Windows release lines.
+  @visibleForTesting
+  String? updatePlatformOverride;
+
   ProviderReader? _read;
 
   void attach(ProviderReader read) {
@@ -266,13 +271,17 @@ class Request {
     final release = await latestRelease();
     final remoteVersion = release['tag_name'] as String;
     if (system.isAndroid && _isRustTag(remoteVersion)) return null;
+    final platform = _updatePlatform;
+    if (platform != null) {
+      final tagged = releaseTagPlatform(remoteVersion);
+      if (tagged != null && tagged != platform) return null;
+    }
     if (release['assets'] == null) {
       final assets = await _assetsForTag(remoteVersion);
       if (assets == null) return null;
       release['assets'] = assets;
     }
-    final platform = _updatePlatform;
-    if (platform != null && !releaseCarriesPlatformAsset(release, platform)) {
+    if (platform != null && !releaseMatchesPlatform(release, platform)) {
       return null;
     }
     final version = globalState.packageInfo.displayVersion;
@@ -330,7 +339,8 @@ class Request {
         'prerelease':
             tag.startsWith('preview-') ||
             tag.startsWith('dev-') ||
-            name.contains('预览版'),
+            name.contains('预览版') ||
+            name.toLowerCase().contains('beta'),
         'draft': false,
         'assets': [
           {'name': apk, 'browser_download_url': '$base/$apk'},
@@ -421,10 +431,11 @@ class Request {
     }
   }
 
-  /// Drops Android-only preview releases on desktop, and narrows the list to
-  /// the selected update channel. `release` keeps only stable releases; `pre`
-  /// keeps every prerelease (beta, preview, dev). Filtering happens here --
-  /// before `newestOfferableRelease` compares build numbers across channels.
+  /// Drops Android-only preview releases on desktop, narrows the list to this
+  /// platform's release line, and applies the selected update channel.
+  /// `release` keeps only stable releases; `pre` keeps every prerelease (beta,
+  /// preview, dev). Filtering happens here -- before
+  /// `newestOfferableRelease` compares build numbers across channels.
   List<dynamic> _platformCandidates(
     List<dynamic> releases,
     UpdateChannel? channel, {
@@ -448,9 +459,12 @@ class Request {
         if (tag is String && tag.startsWith('preview-')) return false;
       }
       final platform = _updatePlatform;
-      if (requireAsset &&
-          platform != null &&
-          !releaseCarriesPlatformAsset(release, platform)) {
+      if (platform != null &&
+          !releaseMatchesPlatform(
+            release,
+            platform,
+            requireAsset: requireAsset,
+          )) {
         return false;
       }
       return true;
@@ -474,6 +488,7 @@ class Request {
   }
 
   String? get _updatePlatform {
+    if (updatePlatformOverride != null) return updatePlatformOverride;
     if (system.isAndroid) return 'android';
     if (system.isWindows) return 'windows';
     if (system.isMacOS) return 'macos';

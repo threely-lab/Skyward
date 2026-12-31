@@ -1,7 +1,8 @@
 name: release
 
-# Called by ci.yaml once per channel that built. Publishes whatever the build
-# matrix produced, so one failing platform does not block the release.
+# Called by ci-android.yaml (Android) or ci.yaml (Windows) once per channel
+# that built. Publishes whatever the build matrix produced; each platform has
+# its own tag (`v<version>-<platform>`), version line and changelog baseline.
 
 on:
   workflow_call:
@@ -14,8 +15,12 @@ on:
         description: Our branch the build came from
         required: true
         type: string
+      platform:
+        description: Platform this release belongs to (android or windows)
+        required: true
+        type: string
       version:
-        description: Version this release carries; the tag is exactly it
+        description: Version this release carries; the tag is v<version>-<platform>
         required: true
         type: string
       build_number:
@@ -73,25 +78,45 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           CHANNEL: ${{ inputs.channel }}
-          TAG: v${{ inputs.version }}
+          PLATFORM: ${{ inputs.platform }}
+          TAG: v${{ inputs.version }}-${{ inputs.platform }}
           VERSION: ${{ inputs.version }}
         run: |
           set -euo pipefail
+          # Only releases on this platform's line count as a changelog baseline.
+          # A platform suffix is authoritative; a legacy shared tag (no suffix)
+          # only counts when it actually shipped this platform's asset.
+          jq_filter='
+            def ptag:
+              if (.tag_name | endswith("-android")) then "android"
+              elif (.tag_name | endswith("-windows")) then "windows"
+              elif (.tag_name | endswith("-macos")) then "macos"
+              elif (.tag_name | endswith("-linux")) then "linux"
+              else null end;
+            def platform_release($p):
+              (ptag == $p) or (ptag == null and (
+                if $p == "android" then any(.assets[]?; ((.name // "") | endswith(".apk")))
+                elif $p == "windows" then any(.assets[]?; ((.name // "") | contains("-windows-")))
+                else false end
+              ));
+            [.[] | select(.tag_name | contains("rust") | not) | select(platform_release(PLATFORM_PLACEHOLDER))]
+          '
+          jq_filter="${jq_filter//PLATFORM_PLACEHOLDER/\"${PLATFORM}\"}"
           case "$CHANNEL" in
             # The Rust core publishes its own non-prerelease `-rust` tags;
             # they are a different product line and must not become the
             # baseline for the Go core's stable changelog.
-            stable) pick='[.[] | select(.prerelease == false and (.tag_name | contains("rust") | not))]' ;;
-            *) pick='[.[] | select(.prerelease == true and (.tag_name | startswith("v")) and (.tag_name | contains("rust") | not))]' ;;
+            stable) pick='[.[] | select(.prerelease == false)]' ;;
+            *) pick='[.[] | select(.prerelease == true and (.tag_name | startswith("v")))]' ;;
           esac
           previous=$(gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=100" \
-            --jq "${pick} | .[].tag_name" 2>/dev/null | grep -vx "$TAG" | head -1 || true)
+            --jq "${jq_filter} | ${pick} | .[].tag_name" 2>/dev/null | grep -vx "$TAG" | head -1 || true)
           commit="$(git rev-parse HEAD)"
 
           entries=""
           if [ -n "$previous" ]; then
             echo "changelog: $previous...$commit"
-            entries=$(node tool/release_changelog.mjs "$previous" HEAD "$VERSION" "$CHANNEL" bullets)
+            entries=$(node tool/release_changelog.mjs "$previous" HEAD "$VERSION" "$CHANNEL" bullets "$PLATFORM")
           else
             echo "::notice::no earlier release of this channel; the changelog starts here"
           fi
@@ -123,6 +148,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           CHANNEL: ${{ inputs.channel }}
+          PLATFORM: ${{ inputs.platform }}
           BRANCH: ${{ inputs.branch }}
           VERSION: ${{ inputs.version }}
           BUILD_NUMBER: ${{ inputs.build_number }}
@@ -138,12 +164,19 @@ jobs:
             exit 1
           fi
 
-          # The tag is the version itself, for both channels: the app's update
-          # check compares the latest release's tag against the version the app
-          # reports (APP_VERSION, see the build workflow).
-          # The build number -- which is the versionCode, not part of the version
-          # we show -- goes in the notes, where the next run reads it back from.
-          tag="v${VERSION}"
+          # Each platform owns its tag line: the app's update check reads the
+          # version out of `v<version>-<platform>` and ignores the other
+          # platform's releases. The build number -- which is the versionCode on
+          # Android, not part of the version we show -- goes in the notes, where
+          # the next run reads it back from.
+          case "${PLATFORM,,}" in
+            android) platform_label='Android' ;;
+            windows) platform_label='Windows' ;;
+            macos) platform_label='macOS' ;;
+            linux) platform_label='Linux' ;;
+            *) platform_label="$PLATFORM" ;;
+          esac
+          tag="v${VERSION}-${PLATFORM}"
           commit="$(git rev-parse --short HEAD)"
           # `+` needs escaping the moment the URL travels through anything that
           # reads it as a space, which is every link in the Telegram message.
@@ -218,10 +251,15 @@ jobs:
           {
             echo "Skyward Go 内核版：\`${BRANCH}\` 分支，${origin}。"
             echo
+            echo "- 平台：\`${platform_label}\`"
             echo "- 渠道：\`${label}\`"
             echo "- 版本：\`${VERSION}\`"
             echo "- 内核：\`$(sed -n 's/^core_version: *//p' build_config.yaml)\`"
-            echo "- 构建号：\`${BUILD_NUMBER}\`（ARM64 APK versionCode：\`$((BUILD_NUMBER + 2000))\`）"
+            if [ "${PLATFORM,,}" = android ]; then
+              echo "- 构建号：\`${BUILD_NUMBER}\`（ARM64 APK versionCode：\`$((BUILD_NUMBER + 2000))\`）"
+            else
+              echo "- 构建号：\`${BUILD_NUMBER}\`"
+            fi
             echo "<!-- skyward:build-number:${BUILD_NUMBER} -->"
             echo "- 提交：[\`${commit}\`](https://github.com/${GITHUB_REPOSITORY}/commit/${commit})"
             echo "- 构建时间：$(date -u +%Y-%m-%dT%H:%M:%SZ)"
@@ -280,7 +318,7 @@ jobs:
           # without an update log, so say so loudly instead of skipping quietly.
           if [ -n "$PREVIOUS" ]; then
             if command -v node >/dev/null 2>&1; then
-              node tool/release_changelog.mjs "$PREVIOUS" HEAD "$VERSION" "$CHANNEL" \
+              node tool/release_changelog.mjs "$PREVIOUS" HEAD "$VERSION" "$CHANNEL" json "$PLATFORM" \
                 >> release-notes.md
             else
               echo "::warning::node is not on PATH; the in-app changelog JSON is missing from this release"
@@ -296,15 +334,23 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.meta.outputs.tag }}
           BRANCH: ${{ inputs.branch }}
+          PLATFORM: ${{ inputs.platform }}
           VERSION: ${{ inputs.version }}
           BUILD_NUMBER: ${{ inputs.build_number }}
           CHANNEL: ${{ inputs.channel }}
         run: |
           set -euo pipefail
+          case "${PLATFORM,,}" in
+            android) platform_label='Android' ;;
+            windows) platform_label='Windows' ;;
+            macos) platform_label='macOS' ;;
+            linux) platform_label='Linux' ;;
+            *) platform_label="$PLATFORM" ;;
+          esac
           if [ "$CHANNEL" = stable ]; then
-            title="Skyward ${VERSION}（正式版）"
+            title="Skyward ${VERSION}（${platform_label} 正式版）"
           else
-            title="Skyward ${VERSION}（beta）"
+            title="Skyward ${VERSION}（${platform_label} beta）"
           fi
           # A tag is a version that has already been published, so this only
           # happens when a run is retried: replacing the release keeps the
@@ -331,6 +377,7 @@ jobs:
         env:
           TAG: ${{ steps.meta.outputs.tag }}
           TAG_URL: ${{ steps.meta.outputs.tag_url }}
+          PLATFORM: ${{ inputs.platform }}
           VERSION: ${{ inputs.version }}
           CHANNEL: ${{ inputs.channel }}
           PREVIOUS: ${{ steps.changelog.outputs.previous }}
@@ -339,6 +386,13 @@ jobs:
           set -euo pipefail
           shopt -s nullglob
 
+          case "${PLATFORM,,}" in
+            android) platform_label='Android' ;;
+            windows) platform_label='Windows' ;;
+            macos) platform_label='macOS' ;;
+            linux) platform_label='Linux' ;;
+            *) platform_label="$PLATFORM" ;;
+          esac
           if [ "$CHANNEL" = stable ]; then
             label="正式版"
           else
@@ -350,7 +404,7 @@ jobs:
           prefix="https://gh-proxy.com/https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG_URL}/"
 
           {
-            echo "📦 Skyward ${VERSION}（${label}）构建成功"
+            echo "📦 Skyward ${VERSION}（${platform_label} ${label}）构建成功"
             echo
             # Telegram cuts a message at 4096 characters, so the changelog is
             # capped here and the release page carries the rest.
@@ -404,7 +458,7 @@ jobs:
           # download links and the changelog go out as a follow-up text message
           # via send_links below; the release page carries the full notes too.
           {
-            echo "📦 Skyward ${VERSION}（${label}）"
+            echo "📦 Skyward ${VERSION}（${platform_label} ${label}）"
             echo "https://github.com/${GITHUB_REPOSITORY}/releases/tag/${TAG_URL}"
           } > /tmp/caption.txt
           caption="$(cat /tmp/caption.txt)"

@@ -231,6 +231,40 @@ bool releaseCarriesPlatformAsset(Object? release, String platform) {
   return false;
 }
 
+/// The platform suffixes a release tag can carry. A platform release is
+/// tagged `v<version>-<platform>`, so Android and Windows keep separate version
+/// lines while both still start with the `v` old app builds understand.
+const releasePlatforms = ['android', 'windows', 'macos', 'linux'];
+
+/// The platform a release tag belongs to, or null for a legacy shared tag.
+String? releaseTagPlatform(String tag) {
+  for (final platform in releasePlatforms) {
+    if (tag.endsWith('-$platform')) return platform;
+  }
+  return null;
+}
+
+/// Whether [release] belongs to [platform]'s update line.
+///
+/// A platform-suffixed tag is authoritative: a release published for another
+/// platform is never considered, even if it happens to carry an installer for
+/// this one. Unsuffixed tags are the shared releases published before the
+/// split; they stay eligible only when they carry an asset for [platform], so
+/// old builds can migrate to their platform's first tagged release.
+bool releaseMatchesPlatform(
+  Object? release,
+  String platform, {
+  bool requireAsset = true,
+}) {
+  if (release is! Map) return false;
+  final tag = release['tag_name'];
+  if (tag is String) {
+    final tagged = releaseTagPlatform(tag);
+    if (tagged != null && tagged != platform) return false;
+  }
+  return !requireAsset || releaseCarriesPlatformAsset(release, platform);
+}
+
 /// The asset names a release page lists in GitHub's `expanded_assets` fragment.
 ///
 /// The Atom feed carries no asset list, and a rate-limited API cannot supply
@@ -386,7 +420,13 @@ Map<String, dynamic>? newestOfferableRelease(
 /// version is rebuilt from the release name when one is given (the name
 /// carries the full version), falling back to the current upstream base.
 String releaseVersionOf(String tag, [String? name]) {
-  if (tag.startsWith('v')) return tag.substring(1);
+  if (tag.startsWith('v')) {
+    final version = tag.substring(1);
+    final platform = releaseTagPlatform(tag);
+    return platform == null
+        ? version
+        : version.substring(0, version.length - platform.length - 1);
+  }
   final preview = RegExp(r'^preview-(\d+)$').firstMatch(tag);
   if (preview != null) {
     final named = name == null

@@ -157,6 +157,69 @@ void main() {
       },
     );
 
+    test('checks only the installed platform release line', () async {
+      final installed = globalState.packageInfo;
+      addTearDown(() => globalState.packageInfo = installed);
+      globalState.packageInfo = PackageInfo(
+        appName: installed.appName,
+        packageName: installed.packageName,
+        version: '1.2.1.20',
+        buildNumber: '2090036004',
+      );
+      Map<String, ResponseBody Function()> releases() => {
+        'api.github.com': () => ResponseBody.fromString(
+          '[{"tag_name":"v1.2.1.21-android","name":"Skyward 1.2.1.21（Android 正式版）","body":"- 构建号：`2090038005`","draft":false,"assets":[{"name":"Skyward-1.2.1.21-android-arm64-v8a.apk"}]},'
+          '{"tag_name":"v1.2.1.30-windows","name":"Skyward 1.2.1.30（Windows 正式版）","body":"- 构建号：`2090038006`","draft":false,"assets":[{"name":"Skyward-1.2.1.30-windows-amd64-setup.exe"}]}]',
+          200,
+          headers: {
+            Headers.contentTypeHeader: [Headers.jsonContentType],
+          },
+        ),
+      };
+
+      final android = requestAnswering(releases())
+        ..updatePlatformOverride = 'android';
+      expect(
+        (await android.checkForUpdate())?['tag_name'],
+        'v1.2.1.21-android',
+      );
+
+      final windows = requestAnswering(releases())
+        ..updatePlatformOverride = 'windows';
+      globalState.packageInfo = PackageInfo(
+        appName: installed.appName,
+        packageName: installed.packageName,
+        version: '1.2.1.20',
+        buildNumber: '2090036004',
+      );
+      expect(
+        (await windows.checkForUpdate())?['tag_name'],
+        'v1.2.1.30-windows',
+      );
+    });
+
+    test('a Windows-tagged release never reaches Android', () async {
+      final installed = globalState.packageInfo;
+      addTearDown(() => globalState.packageInfo = installed);
+      globalState.packageInfo = PackageInfo(
+        appName: installed.appName,
+        packageName: installed.packageName,
+        version: '1.2.1.20',
+        buildNumber: '2090036004',
+      );
+      final request = requestAnswering({
+        'api.github.com': () => ResponseBody.fromString(
+          '[{"tag_name":"v1.2.1.30-windows","name":"Skyward 1.2.1.30（Windows 正式版）","body":"- 构建号：`2090038006`","draft":false,"assets":[{"name":"Skyward-1.2.1.30-android-arm64-v8a.apk"},{"name":"Skyward-1.2.1.30-windows-amd64-setup.exe"}]}]',
+          200,
+          headers: {
+            Headers.contentTypeHeader: [Headers.jsonContentType],
+          },
+        ),
+      })..updatePlatformOverride = 'android';
+
+      expect(await request.checkForUpdate(), isNull);
+    });
+
     test('answers null when the installed build is already the newest', () async {
       final request = requestAnswering({
         'api.github.com': () => ResponseBody.fromString(

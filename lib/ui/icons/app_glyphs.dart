@@ -1981,16 +1981,26 @@ abstract final class AppGlyphs {
     ], matchTextDirection: true);
   }
 
+  /// The play triangle the start button wears while stopped.
+  static const play = Glyph([
+    GlyphPolyline([
+      GlyphVertex(8.3, 5.6, 1.2),
+      GlyphVertex(18.8, 12, 1.2),
+      GlyphVertex(8.3, 18.4, 1.2),
+    ], closed: true),
+  ]);
+
+  /// The stop square shown while the tunnel is running.
+  static const stop = Glyph([
+    GlyphBox(6.6, 6.6, 17.4, 17.4, 1.8),
+  ]);
+
   /// Play at 0, pause at 1; past either end it keeps turning, so it bounces.
   static Glyph playPause(double progress) {
     final fold = progress.clamp(0.0, 1.0);
     final turn = math.pi / 2 * progress;
     if (fold == 0) {
-      return Glyph([
-        GlyphPolyline([
-          for (final corner in _playCorners) _turnedVertex(corner, turn),
-        ], closed: true),
-      ]);
+      return play;
     }
     return Glyph([
       for (final (half, bar) in _playHalves)

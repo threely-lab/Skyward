@@ -718,6 +718,21 @@ void main() {
       },
     );
 
+    testWidgets('swaps the play glyph for stop while the tunnel runs', (
+      tester,
+    ) async {
+      container = containerWith();
+      await pumpCard(tester);
+      await tester.pumpAndSettle();
+      expect(find.byGlyph(AppGlyphs.play), findsOneWidget);
+      expect(find.byGlyph(AppGlyphs.stop), findsNothing);
+
+      container.read(runTimeProvider.notifier).value = 1;
+      await tester.pumpAndSettle();
+      expect(find.byGlyph(AppGlyphs.play), findsNothing);
+      expect(find.byGlyph(AppGlyphs.stop), findsOneWidget);
+    });
+
     testWidgets('a suspended tunnel swaps in the Wi-Fi off glyph and says so', (
       tester,
     ) async {
