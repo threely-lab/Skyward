@@ -5,6 +5,8 @@ import 'package:skyward/common/common.dart';
 /// Which release line the update check should look at. Mirrors ReClash's
 /// `UpdateChannel`; the default follows the build (preview builds default to
 /// `pre`, stable ones to `release`) unless the reader picked one explicitly.
+/// `pre` also considers stable releases so a dev or beta build still finds the
+/// newest stable.
 enum UpdateChannel { release, pre }
 
 const _key = 'update-preferences';

@@ -120,6 +120,38 @@ void main() {
       expect(update?['tag_name'], 'v1.1.0.24');
     });
 
+    test(
+      'a dev build is offered the newer stable over an older prerelease',
+      () async {
+        final installed = globalState.packageInfo;
+        final env = globalState.appEnv;
+        addTearDown(() {
+          globalState.packageInfo = installed;
+          globalState.appEnv = env;
+        });
+        globalState.appEnv = 'dev';
+        globalState.packageInfo = PackageInfo(
+          appName: installed.appName,
+          packageName: installed.packageName,
+          version: '1.0.4.21-dev',
+          buildNumber: '2090036005',
+        );
+        final request = requestAnswering({
+          'api.github.com': () => ResponseBody.fromString(
+            '[{"tag_name":"dev-2090036005","name":"Skyward 1.0.4.21（Dev 版）","body":"- 构建号：`2090036005`","draft":false,"prerelease":true,"assets":[{"name":"Skyward-1.0.4.21-android-arm64-v8a.apk"}]},'
+            '{"tag_name":"v1.1.1.16","name":"Skyward 1.1.1.16（beta）","body":"- 构建号：`2090034502`","draft":false,"prerelease":true,"assets":[{"name":"Skyward-1.1.1.16-android-arm64-v8a.apk"}]},'
+            '{"tag_name":"v1.2.1.20","name":"Skyward 1.2.1.20（正式版）","body":"- 构建号：`2090036004`","draft":false,"prerelease":false,"assets":[{"name":"Skyward-1.2.1.20-android-arm64-v8a.apk"}]}]',
+            200,
+            headers: {
+              Headers.contentTypeHeader: [Headers.jsonContentType],
+            },
+          ),
+        })..updatePlatformOverride = 'android';
+
+        expect((await request.checkForUpdate())?['tag_name'], 'v1.2.1.20');
+      },
+    );
+
     test('strips rendered HTML from Atom notes', () {
       final notes = stripAtomNotes(
         '&lt;p&gt;head&lt;/p&gt;&lt;ul&gt;&lt;li&gt;line one&lt;/li&gt;'

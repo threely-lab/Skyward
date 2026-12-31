@@ -258,16 +258,8 @@ class Request {
       if (offer != null) return offer;
     }
     // The last fallback is the /latest page, which only ever names a stable
-    // tag. On the pre-release channel that is not what the reader asked for,
-    // so stay silent rather than offering a stable behind their back.
-    if (effectiveUpdateChannel(
-          configured: channel,
-          isPreBuild: globalState.isPre,
-        ) ==
-        UpdateChannel.pre) {
-      if (system.isAndroid) throw StateError('Update service unavailable');
-      return null;
-    }
+    // tag. A pre-release build is still offered it: stable releases are valid
+    // update targets for every channel.
     final release = await latestRelease();
     final remoteVersion = release['tag_name'] as String;
     if (system.isAndroid && _isRustTag(remoteVersion)) return null;
@@ -433,9 +425,10 @@ class Request {
 
   /// Drops Android-only preview releases on desktop, narrows the list to this
   /// platform's release line, and applies the selected update channel.
-  /// `release` keeps only stable releases; `pre` keeps every prerelease (beta,
-  /// preview, dev). Filtering happens here -- before
-  /// `newestOfferableRelease` compares build numbers across channels.
+  /// `release` keeps only stable releases; `pre` keeps every release, stable
+  /// included, so a dev or beta build can still find a newer stable. Filtering
+  /// happens here -- before `newestOfferableRelease` compares build numbers
+  /// across channels.
   List<dynamic> _platformCandidates(
     List<dynamic> releases,
     UpdateChannel? channel, {
@@ -452,7 +445,6 @@ class Request {
           release['prerelease'] == true ||
           _isPrereleaseTag(release['tag_name']);
       if (wanted == UpdateChannel.release && prerelease) return false;
-      if (wanted == UpdateChannel.pre && !prerelease) return false;
       // Previews have no desktop package.
       if (system.isDesktop) {
         final tag = release['tag_name'];
