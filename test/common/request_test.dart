@@ -159,7 +159,12 @@ void main() {
 
     test('checks only the installed platform release line', () async {
       final installed = globalState.packageInfo;
-      addTearDown(() => globalState.packageInfo = installed);
+      final env = globalState.appEnv;
+      addTearDown(() {
+        globalState.packageInfo = installed;
+        globalState.appEnv = env;
+      });
+      globalState.appEnv = 'stable';
       globalState.packageInfo = PackageInfo(
         appName: installed.appName,
         packageName: installed.packageName,
@@ -200,7 +205,12 @@ void main() {
 
     test('a Windows-tagged release never reaches Android', () async {
       final installed = globalState.packageInfo;
-      addTearDown(() => globalState.packageInfo = installed);
+      final env = globalState.appEnv;
+      addTearDown(() {
+        globalState.packageInfo = installed;
+        globalState.appEnv = env;
+      });
+      globalState.appEnv = 'stable';
       globalState.packageInfo = PackageInfo(
         appName: installed.appName,
         packageName: installed.packageName,

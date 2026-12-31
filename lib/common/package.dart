@@ -246,11 +246,12 @@ String? releaseTagPlatform(String tag) {
 
 /// Whether [release] belongs to [platform]'s update line.
 ///
-/// A platform-suffixed tag is authoritative: a release published for another
-/// platform is never considered, even if it happens to carry an installer for
-/// this one. Unsuffixed tags are the shared releases published before the
-/// split; they stay eligible only when they carry an asset for [platform], so
-/// old builds can migrate to their platform's first tagged release.
+/// A platform-suffixed tag is authoritative: it belongs to exactly that
+/// platform, so another platform's release is never considered even if it
+/// happens to carry an installer for this one. Unsuffixed tags are the shared
+/// releases published before the split; they stay eligible only when they
+/// carry an asset for [platform], so old builds can migrate to their
+/// platform's first tagged release.
 bool releaseMatchesPlatform(
   Object? release,
   String platform, {
@@ -260,7 +261,7 @@ bool releaseMatchesPlatform(
   final tag = release['tag_name'];
   if (tag is String) {
     final tagged = releaseTagPlatform(tag);
-    if (tagged != null && tagged != platform) return false;
+    if (tagged != null) return tagged == platform;
   }
   return !requireAsset || releaseCarriesPlatformAsset(release, platform);
 }
