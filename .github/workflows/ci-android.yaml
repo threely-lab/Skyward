@@ -1,24 +1,18 @@
 name: android release
 
-# The phone-only channel, split off ci.yaml while the desktop builds are
-# paused: same two channels and the same release rules, but the matrix is
-# `platforms: android` (see build-channel.yaml's `plan` job), so a release
-# carries the APK and nothing else.
+# The phone-only release line. Windows has its own ci.yaml with its own
+# version counter, release tags and changelog; the two never share a version
+# line or an update feed. Both call the same build-channel.yaml and
+# publish-release.yaml, so a fix to the build itself only lands once.
 #
 #   beta     test beta, build the APK, publish a prerelease.
 #   stable   `promote` moves beta's tree into `main`, test it, build the APK,
 #            mark the release Latest.
 #
-# ci.yaml still holds the same pipeline with every platform; it is disabled for
-# now and is the one to re-enable when the desktop builds come back. The two
-# files share build-channel.yaml and publish-release.yaml, so a fix to the
-# build itself only lands once.
-#
-# `beta` is the only branch that follows upstream: upstream's `dev` plus our own
-# commits rebased on top. That sync is manual (`sync` input, off by default):
-# a rebase conflict needs a person, and an upstream rewrite must never start a
-# release by itself. `main` is never synced from upstream -- it only moves on
-# promotion, so the stable channel ships code that already ran as beta.
+# Android releases are tagged `v<version>-android` and count their revision and
+# build number from Android's own release ledger. Legacy shared tags (without a
+# platform suffix) still seed the counters so the first split release sorts
+# above the last shared release already installed.
 #
 # The preview channel is not here: preview.yaml already builds the phone off
 # every push to `beta`, so a dispatch has nothing to add.
@@ -28,11 +22,6 @@ name: android release
 # effect without waiting for a promotion. preview.yaml is among them but also
 # has to sit in the branch trees: a push-triggered workflow only runs from the
 # branch that received the push, so `beta` carries the same file.
-#
-# Rebasing is what keeps our patches alive across every upstream sync, and
-# upstream rewrites `dev` (force-pushes) often enough that a merge is not an
-# option. A sync that cannot be applied cleanly stops loudly and tells Telegram
-# instead of quietly shipping upstream alone.
 #
 # Flow: [rebase beta<-upstream/dev] -> beta test + APK release ->
 # (later, promote) main = beta's tree -> stable test + APK release.
@@ -275,10 +264,36 @@ jobs:
           now=$(date -u +%s)
           origin=$(date -u -d 2026-01-01 +%s)
           day_prefix=$(( 20900000 + (now - origin) / 86400 ))
+          # Only Android's releases are its ledger: platform-tagged Android
+          # releases and legacy shared releases that shipped an APK. A Windows
+          # release must never consume an Android day stamp.
           titles=$(gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=100" \
-            --jq '[.[] | .name, .body] | .[]' 2>/dev/null || true)
+            --jq '
+              def platform_tag:
+                if (.tag_name | endswith("-android")) then "android"
+                elif (.tag_name | endswith("-windows")) then "windows"
+                elif (.tag_name | endswith("-macos")) then "macos"
+                elif (.tag_name | endswith("-linux")) then "linux"
+                else null end;
+              .[] | select(
+                (.tag_name | contains("rust") | not)
+                and (
+                  platform_tag == "android"
+                  or (
+                    platform_tag == null
+                    and (.tag_name | startswith("v"))
+                    and any(.assets[]?; ((.name // "") | endswith(".apk")))
+                  )
+                )
+              ) | .name, .body
+            ' 2>/dev/null || true)
             preview_tags=$(git tag --list "preview-*" | sed -n "s/^preview-\(${day_prefix}[0-9]*\)$/\1/p" || true)
-          highest_stamp=$(printf '%s\n' "$titles" "$preview_tags" \
+          # Android dev builds claim their own `dev-*` tags; read them back so
+          # a release never lands on a number a dev package already used.
+          dev_tags=$(gh api \
+            "repos/${GITHUB_REPOSITORY}/git/matching-refs/tags/dev-${day_prefix}" \
+            --jq '.[].ref' 2>/dev/null || true)
+          highest_stamp=$(printf '%s\n' "$titles" "$preview_tags" "$dev_tags" \
             | sed -n "s/.*${day_prefix}\([0-9][0-9]*\).*/\1/p" | sort -n | tail -1)
           # 10#: past the eighth build of a day the stamp carries a leading zero,
           # and bash would read a bare 09 as an invalid octal number.
@@ -301,9 +316,14 @@ jobs:
             # line starts at .0 instead of inheriting the last line's count.
             # Past the highest tag of the line, so a tag that went missing never
             # hands the same number out twice.
-            highest_revision=$(git tag --list "v${line_base}.*" \
-              | sed -n "s/^v${line_base//./\\.}\.\([0-9][0-9]*\)$/\1/p" \
-              | sort -n | tail -1)
+            highest_revision=$( {
+              # Legacy shared tags seed the line; every tag after the split
+              # carries `-android`, so Windows releases never advance it.
+              git tag --list "v${line_base}.*" \
+                | sed -n "s/^v${line_base//./\\.}\.\([0-9][0-9]*\)$/\1/p"
+              git tag --list "v${line_base}.*-android" \
+                | sed -n "s/^v${line_base//./\\.}\.\([0-9][0-9]*\)-android$/\1/p"
+            } | sort -n | tail -1 )
             if [[ -n "$highest_revision" ]]; then
               revision=$(( 10#${highest_revision} + 1 ))
             else
@@ -453,6 +473,7 @@ jobs:
     with:
       channel: stable
       branch: main
+      platform: android
       version: ${{ needs.sync.outputs.version_stable }}
       build_number: ${{ needs.sync.outputs.build_number_stable }}
       prerelease: false
@@ -470,6 +491,7 @@ jobs:
     with:
       channel: beta
       branch: beta
+      platform: android
       version: ${{ needs.sync.outputs.version_beta }}
       build_number: ${{ needs.sync.outputs.build_number_beta }}
       prerelease: true
