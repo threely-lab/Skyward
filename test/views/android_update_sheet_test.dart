@@ -148,7 +148,7 @@ void main() {
       tester,
       check: () async => {..._release, 'prerelease': false},
     );
-    expect(find.text('Stable'), findsOneWidget);
+    expect(find.text('Stable release'), findsOneWidget);
     expect(find.text('Pre-release'), findsNothing);
     expect(tester.takeException(), isNull);
   });
