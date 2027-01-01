@@ -266,6 +266,21 @@ bool releaseMatchesPlatform(
   return !requireAsset || releaseCarriesPlatformAsset(release, platform);
 }
 
+/// Whether [release] is a prerelease (beta, preview or dev) rather than a
+/// stable release. Checks the API flag, then falls back to the tag shape so
+/// cached or feed-built release maps keep working.
+bool isPrereleaseRelease(Object? release) {
+  if (release is! Map) return false;
+  if (release['prerelease'] == true) return true;
+  final tag = release['tag_name'];
+  if (tag is! String) return false;
+  return tag.startsWith('preview-') ||
+      tag.startsWith('dev-') ||
+      tag.contains('-beta') ||
+      tag.contains('-dev') ||
+      tag.contains('-pre');
+}
+
 /// The asset names a release page lists in GitHub's `expanded_assets` fragment.
 ///
 /// The Atom feed carries no asset list, and a rate-limited API cannot supply

@@ -139,7 +139,9 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
 
   Widget _channelPill(BuildContext context) {
     final zh = Localizations.localeOf(context).languageCode == 'zh';
-    final label = globalState.isPre
+    final prerelease =
+        _release == null ? globalState.isPre : isPrereleaseRelease(_release);
+    final label = prerelease
         ? (zh ? '预发布版' : 'Pre-release')
         : (zh ? '正式版' : 'Stable');
     final scheme = context.colorScheme;

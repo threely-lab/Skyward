@@ -441,9 +441,7 @@ class Request {
     return releases.where((release) {
       if (release is! Map) return false;
       if (system.isAndroid && _isRustTag(release['tag_name'])) return false;
-      final prerelease =
-          release['prerelease'] == true ||
-          _isPrereleaseTag(release['tag_name']);
+      final prerelease = isPrereleaseRelease(release);
       if (wanted == UpdateChannel.release && prerelease) return false;
       // Previews have no desktop package.
       if (system.isDesktop) {
@@ -490,16 +488,6 @@ class Request {
 
   bool _isRustTag(Object? tag) =>
       tag is String && (tag.startsWith('rust-test-') || tag.contains('-rust'));
-
-  /// True for the tag shapes that only a prerelease build uses.
-  bool _isPrereleaseTag(Object? tag) {
-    if (tag is! String) return false;
-    return tag.startsWith('preview-') ||
-        tag.startsWith('dev-') ||
-        tag.contains('-beta') ||
-        tag.contains('-dev') ||
-        tag.contains('-pre');
-  }
 }
 
 final request = Request();

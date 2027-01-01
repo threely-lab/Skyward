@@ -328,6 +328,8 @@ class _UpdateSheetState extends ConsumerState<AndroidUpdateSheet> {
     };
     final busy = (_working || _checking) && phase != _UpdatePhase.downloading;
     final body = release?['body'] as String?;
+    final prerelease =
+        release == null ? globalState.isPre : isPrereleaseRelease(release);
     final notes =
         body?.trim().isNotEmpty == true &&
             phase != _UpdatePhase.checking &&
@@ -371,7 +373,7 @@ class _UpdateSheetState extends ConsumerState<AndroidUpdateSheet> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    globalState.isPre
+                                    prerelease
                                         ? l.updatePrereleaseChannel
                                         : l.updateStableChannel,
                                     style: AppTextStyle.footnote

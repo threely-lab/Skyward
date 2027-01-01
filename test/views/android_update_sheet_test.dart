@@ -140,6 +140,19 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('labels a stable offer as Stable even on a dev build', (
+    tester,
+  ) async {
+    globalState.appEnv = 'dev';
+    await open(
+      tester,
+      check: () async => {..._release, 'prerelease': false},
+    );
+    expect(find.text('Stable'), findsOneWidget);
+    expect(find.text('Pre-release'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('large text keeps the update version readable without artwork', (
     tester,
   ) async {
