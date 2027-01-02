@@ -22,14 +22,64 @@ enum _UpdatePhase {
   downloadFailed,
 }
 
-const _updateAccent = Color(0xff3687ed);
-const _updateBlack = Color(0xff000000);
-const _updatePrimaryForeground = Color(0xffffffff);
-const _updateText = Color(0xff1c1b1f);
-const _updateSecondaryText = Color(0xff5f636b);
-const _updateSurface = Color(0xfff4f5f8);
-const _updateSuccess = Color(0xff188038);
-const _updateError = Color(0xffb3261e);
+/// MIUI-style accents, matching the dashboard cards: one saturated hue per
+/// meaning on a quiet gray page with white cards. Dark mode keeps the same
+/// accents and takes its surfaces from the scheme instead of forcing light.
+const _miuiBlue = Color(0xff0a84ff);
+const _miuiOrange = Color(0xffff6700);
+const _miuiPurple = Color(0xff7d5cff);
+const _miuiPink = Color(0xffff4d7e);
+const _miuiGreen = Color(0xff00b578);
+const _onAccent = Color(0xffffffff);
+
+class _UpdatePalette {
+  const _UpdatePalette({
+    required this.text,
+    required this.secondary,
+    required this.surface,
+    required this.card,
+    required this.error,
+  });
+
+  factory _UpdatePalette.of(BuildContext context) {
+    final scheme = context.colorScheme;
+    final light = scheme.brightness == Brightness.light;
+    return _UpdatePalette(
+      text: light ? const Color(0xff1c1b1f) : scheme.onSurface,
+      secondary: light ? const Color(0xff5f636b) : scheme.onSurfaceVariant,
+      surface: light ? const Color(0xfff5f5f7) : scheme.surfaceContainer,
+      card: light ? const Color(0xffffffff) : scheme.surfaceContainerHigh,
+      error: scheme.error,
+    );
+  }
+
+  final Color text;
+  final Color secondary;
+  final Color surface;
+  final Color card;
+  final Color error;
+}
+
+/// The colored rounded icon badge MIUI settings rows lead with.
+class _MiuiBadge extends StatelessWidget {
+  const _MiuiBadge({required this.glyph, required this.color, this.size = 30});
+
+  final Glyph glyph;
+  final Color color;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: ShapeDecoration(color: color, shape: AppShape.sm),
+      child: Center(
+        child: GlyphIcon(glyph, size: size * 0.62, color: _onAccent),
+      ),
+    );
+  }
+}
 
 Future<void> showAndroidUpdateSheet(
   BuildContext context, {
@@ -159,6 +209,7 @@ class _UpdateSheetState extends ConsumerState<AndroidUpdateSheet> {
   }
 
   TextSpan _releaseNotes(BuildContext context, String? body) {
+    final palette = _UpdatePalette.of(context);
     final spans = <TextSpan>[];
     final version = parseReleaseChangelog(
       body,
@@ -178,8 +229,8 @@ class _UpdateSheetState extends ConsumerState<AndroidUpdateSheet> {
                 .of(context, emphasized: true)
                 .copyWith(
                   color: group.type == ChangelogType.breaking
-                      ? _updateError
-                      : _updateAccent,
+                      ? palette.error
+                      : _miuiBlue,
                 ),
           ),
         );
@@ -189,12 +240,15 @@ class _UpdateSheetState extends ConsumerState<AndroidUpdateSheet> {
       }
     }
     return TextSpan(
-      style: AppTextStyle.subheadline.of(context).copyWith(color: _updateText),
+      style: AppTextStyle.subheadline
+          .of(context)
+          .copyWith(color: palette.text),
       children: spans,
     );
   }
 
   Widget _header(BuildContext context) {
+    final palette = _UpdatePalette.of(context);
     final l = context.appLocalizations;
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
@@ -216,7 +270,7 @@ class _UpdateSheetState extends ConsumerState<AndroidUpdateSheet> {
                 textAlign: TextAlign.center,
                 style: AppTextStyle.headline
                     .of(context)
-                    .copyWith(color: _updateText),
+                    .copyWith(color: palette.text),
               ),
             ),
           ),
@@ -232,6 +286,7 @@ class _UpdateSheetState extends ConsumerState<AndroidUpdateSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = _UpdatePalette.of(context);
     final l = context.appLocalizations;
     final largeText =
         MediaQuery.textScalerOf(context).scale(AppTextStyle.body.size) >
@@ -272,50 +327,50 @@ class _UpdateSheetState extends ConsumerState<AndroidUpdateSheet> {
       key: const ValueKey('update-version'),
       style: (largeText ? AppTextStyle.title1 : AppTextStyle.largeTitle)
           .of(context, emphasized: true)
-          .copyWith(color: _updateBlack),
+          .copyWith(color: palette.text),
     );
     final (status, caption, glyph, color) = switch (phase) {
       _UpdatePhase.checking => (
         l.versionUpdateChecking,
         l.updateCheckingDescription,
         AndroidSettingsGlyphs.refresh,
-        _updateAccent,
+        _miuiBlue,
       ),
       _UpdatePhase.latest => (
         l.versionUpdateLatest,
         null,
         AndroidSettingsGlyphs.checkCircle,
-        _updateSuccess,
+        _miuiGreen,
       ),
       _UpdatePhase.found => (
         l.versionUpdateFound,
         l.updateInstalledVersion(installed),
         AndroidSettingsGlyphs.sparkle,
-        _updateAccent,
+        _miuiBlue,
       ),
       _UpdatePhase.downloading => (
         l.versionUpdateDownloading,
         l.updateDownloadingDescription,
         AndroidSettingsGlyphs.cloudDownload,
-        _updateAccent,
+        _miuiBlue,
       ),
       _UpdatePhase.ready => (
         l.updateDownloadComplete,
         l.updateAndroidInstallDescription,
         AndroidSettingsGlyphs.checkCircle,
-        _updateSuccess,
+        _miuiGreen,
       ),
       _UpdatePhase.failed => (
         l.versionUpdateFailed,
         l.updateCheckFailedDescription,
         AndroidSettingsGlyphs.warning,
-        _updateError,
+        palette.error,
       ),
       _UpdatePhase.downloadFailed => (
         l.updateDownloadFailed,
         l.updateDownloadFailedDescription,
         AndroidSettingsGlyphs.warning,
-        _updateError,
+        palette.error,
       ),
     };
     final label = switch (phase) {
@@ -339,10 +394,6 @@ class _UpdateSheetState extends ConsumerState<AndroidUpdateSheet> {
         : null;
     return LayoutBuilder(
       builder: (context, constraints) {
-        final compact =
-            largeText ||
-            constraints.maxWidth < 320 ||
-            constraints.maxHeight < 460;
         final maxHeight = largeText ? constraints.maxHeight : 360.0;
         return _UpdateGlassSurface(
           child: ConstrainedBox(
@@ -364,84 +415,114 @@ class _UpdateSheetState extends ConsumerState<AndroidUpdateSheet> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Align(
-                            alignment: Alignment.centerLeft,
-                            child: FractionallySizedBox(
-                              key: const ValueKey('update-summary'),
-                              widthFactor: compact ? 1 : 0.66,
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    prerelease
-                                        ? l.updatePrereleaseChannel
-                                        : l.updateStableChannel,
-                                    style: AppTextStyle.footnote
-                                        .of(context)
-                                        .copyWith(color: _updateSecondaryText),
-                                  ),
-                                  if (largeText)
-                                    versionText
-                                  else
-                                    FittedBox(
-                                      fit: BoxFit.scaleDown,
-                                      alignment: Alignment.centerLeft,
-                                      child: versionText,
+                          Container(
+                            key: const ValueKey('update-summary'),
+                            padding: const EdgeInsets.all(16),
+                            decoration: ShapeDecoration(
+                              color: palette.card,
+                              shape: AppShape.xl,
+                            ),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Container(
+                                  width: 48,
+                                  height: 48,
+                                  decoration: ShapeDecoration(
+                                    gradient: LinearGradient(
+                                      begin: Alignment.topLeft,
+                                      end: Alignment.bottomRight,
+                                      colors: prerelease
+                                          ? const [_miuiOrange, _miuiPink]
+                                          : const [_miuiBlue, _miuiPurple],
                                     ),
-                                  const SizedBox(height: 6),
-                                  Semantics(
-                                    liveRegion: true,
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 10,
-                                        vertical: 4,
-                                      ),
-                                      decoration: ShapeDecoration(
-                                        color: color.withValues(alpha: 0.10),
-                                        shape: AppShape.full,
-                                      ),
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          if (phase == _UpdatePhase.checking)
-                                            CommonCircleLoading(
-                                              size: 18,
-                                              color: color,
-                                            )
-                                          else
-                                            GlyphIcon(
-                                              glyph,
-                                              size: 18,
-                                              color: color,
-                                            ),
-                                          const SizedBox(width: 6),
-                                          Flexible(
-                                            child: Text(
-                                              status,
-                                              style: AppTextStyle.footnote
-                                                  .of(context, emphasized: true)
-                                                  .copyWith(color: color),
-                                            ),
+                                    shape: AppShape.md,
+                                  ),
+                                  child: Center(
+                                    child: phase == _UpdatePhase.checking
+                                        ? const CommonCircleLoading(
+                                            size: 24,
+                                            color: _onAccent,
+                                          )
+                                        : GlyphIcon(
+                                            glyph,
+                                            size: 26,
+                                            color: _onAccent,
                                           ),
-                                        ],
-                                      ),
-                                    ),
                                   ),
-                                  if (caption != null)
-                                    Padding(
-                                      padding: const EdgeInsets.only(top: 6),
-                                      child: Text(
-                                        caption,
-                                        key: const ValueKey('update-caption'),
-                                        style: AppTextStyle.footnote
-                                            .of(context)
-                                            .copyWith(
-                                              color: _updateSecondaryText,
-                                            ),
+                                ),
+                                const SizedBox(width: 14),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 9,
+                                          vertical: 3,
+                                        ),
+                                        decoration: ShapeDecoration(
+                                          color:
+                                              (prerelease
+                                                      ? _miuiOrange
+                                                      : _miuiBlue)
+                                                  .withValues(alpha: 0.12),
+                                          shape: AppShape.full,
+                                        ),
+                                        child: Text(
+                                          prerelease
+                                              ? l.updatePrereleaseChannel
+                                              : l.updateStableChannel,
+                                          style: AppTextStyle.footnote
+                                              .of(context, emphasized: true)
+                                              .copyWith(
+                                                color: prerelease
+                                                    ? _miuiOrange
+                                                    : _miuiBlue,
+                                              ),
+                                        ),
                                       ),
-                                    ),
-                                ],
-                              ),
+                                      const SizedBox(height: 6),
+                                      if (largeText)
+                                        versionText
+                                      else
+                                        FittedBox(
+                                          fit: BoxFit.scaleDown,
+                                          alignment: Alignment.centerLeft,
+                                          child: versionText,
+                                        ),
+                                      const SizedBox(height: 6),
+                                      Semantics(
+                                        liveRegion: true,
+                                        child: Text(
+                                          status,
+                                          style: AppTextStyle.footnote
+                                              .of(context, emphasized: true)
+                                              .copyWith(color: color),
+                                        ),
+                                      ),
+                                      if (caption != null)
+                                        Padding(
+                                          padding: const EdgeInsets.only(
+                                            top: 4,
+                                          ),
+                                          child: Text(
+                                            caption,
+                                            key: const ValueKey(
+                                              'update-caption',
+                                            ),
+                                            style: AppTextStyle.footnote
+                                                .of(context)
+                                                .copyWith(
+                                                  color: palette.secondary,
+                                                ),
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                           if (phase == _UpdatePhase.downloading)
@@ -453,8 +534,11 @@ class _UpdateSheetState extends ConsumerState<AndroidUpdateSheet> {
                                     child: LinearProgressIndicator(
                                       key: const ValueKey('update-progress'),
                                       value: progress,
-                                      color: _updateAccent,
-                                      minHeight: 6,
+                                      color: _miuiBlue,
+                                      backgroundColor: _miuiBlue.withValues(
+                                        alpha: 0.14,
+                                      ),
+                                      minHeight: 8,
                                       semanticsLabel:
                                           l.versionUpdateDownloading,
                                     ),
@@ -465,7 +549,7 @@ class _UpdateSheetState extends ConsumerState<AndroidUpdateSheet> {
                                       '${(progress * 100).round()}%',
                                       style: AppTextStyle.footnote
                                           .of(context)
-                                          .copyWith(color: _updateText),
+                                          .copyWith(color: palette.text),
                                     ),
                                   ],
                                 ],
@@ -475,18 +559,26 @@ class _UpdateSheetState extends ConsumerState<AndroidUpdateSheet> {
                               notes.toPlainText().trim().isNotEmpty)
                             Padding(
                               padding: const EdgeInsets.only(top: 12),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
+                              child: Container(
+                                padding: const EdgeInsets.all(16),
+                                decoration: ShapeDecoration(
+                                  color: palette.card,
+                                  shape: AppShape.xl,
+                                ),
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
                                   Text(
                                     l.updateReleaseNotes,
                                     style: AppTextStyle.headline
                                         .of(context)
-                                        .copyWith(color: _updateText),
+                                        .copyWith(color: palette.text),
                                   ),
                                   const SizedBox(height: 8),
                                   Text.rich(notes),
                                 ],
+                                ),
                               ),
                             ),
                         ],
@@ -504,7 +596,7 @@ class _UpdateSheetState extends ConsumerState<AndroidUpdateSheet> {
                             ? TextButton(
                                 onPressed: () => Navigator.of(context).pop(),
                                 style: TextButton.styleFrom(
-                                  foregroundColor: _updateAccent,
+                                  foregroundColor: _miuiBlue,
                                   minimumSize: const Size(48, 48),
                                 ),
                                 child: Text(l.updateLater),
@@ -562,7 +654,7 @@ class _UpdateGlassSurface extends StatelessWidget {
     return DecoratedBox(
       key: const ValueKey('update-surface'),
       decoration: ShapeDecoration(
-        color: _updateSurface,
+        color: _UpdatePalette.of(context).surface,
         shape: AppShape.all(AppCorner.alert),
         shadows: const [
           BoxShadow(
@@ -590,6 +682,7 @@ class _UpdateHeaderButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = _UpdatePalette.of(context);
     return ElasticPress(
       child: IconButton(
         onPressed: onPressed,
@@ -598,8 +691,8 @@ class _UpdateHeaderButton extends StatelessWidget {
           minimumSize: const Size.square(48),
           fixedSize: const Size.square(48),
           shape: AppShape.circle,
-          foregroundColor: _updateText,
-          backgroundColor: _updatePrimaryForeground.withValues(alpha: 0.72),
+          foregroundColor: palette.text,
+          backgroundColor: palette.card,
         ).merge(ElasticPress.buttonStyle),
         icon: GlyphIcon(glyph, size: 20),
       ),
@@ -625,16 +718,16 @@ class _UpdatePrimaryButton extends StatelessWidget {
       child: FilledButton(
         onPressed: onPressed,
         style: FilledButton.styleFrom(
-          backgroundColor: _updateBlack,
-          foregroundColor: _updatePrimaryForeground,
-          minimumSize: const Size(0, 48),
+          backgroundColor: _miuiBlue,
+          foregroundColor: _onAccent,
+          minimumSize: const Size(0, 52),
           padding: const EdgeInsets.all(12),
-          shape: AppShape.md,
+          shape: AppShape.full,
         ).merge(ElasticPress.buttonStyle),
         child: busy
             ? CommonCircleLoading(
                 size: 22,
-                color: _updatePrimaryForeground,
+                color: _onAccent,
                 semanticLabel: label,
               )
             : Text(
@@ -642,7 +735,7 @@ class _UpdatePrimaryButton extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: AppTextStyle.headline
                     .of(context)
-                    .copyWith(color: _updatePrimaryForeground),
+                    .copyWith(color: _onAccent),
               ),
       ),
     );
@@ -692,12 +785,18 @@ class _UpdatePreferencesSheetState
     );
   }
 
-  Widget _toggle(String title, bool value, ValueChanged<bool> onChanged) =>
-      ListItem.toggle(
-        title: Text(title),
-        value: value,
-        onChanged: _saving ? null : onChanged,
-      );
+  Widget _toggle(
+    String title,
+    bool value,
+    ValueChanged<bool> onChanged, {
+    required Glyph glyph,
+    required Color color,
+  }) => ListItem.toggle(
+    leading: _MiuiBadge(glyph: glyph, color: color),
+    title: Text(title),
+    value: value,
+    onChanged: _saving ? null : onChanged,
+  );
 
   Future<void> _save() async {
     if (_saving) return;
@@ -744,16 +843,22 @@ class _UpdatePreferencesSheetState
                 l.autoCheckUpdate,
                 _check,
                 (value) => setState(() => _check = value),
+                glyph: AndroidSettingsGlyphs.refresh,
+                color: _miuiBlue,
               ),
               _toggle(
                 l.updateDownloadWifiOnly,
                 _preloadWifi,
                 (value) => setState(() => _preloadWifi = value),
+                glyph: AndroidSettingsGlyphs.cloudDownload,
+                color: _miuiGreen,
               ),
               _toggle(
                 l.updateNotifyOnUpdate,
                 _notifyOnUpdate,
                 (value) => setState(() => _notifyOnUpdate = value),
+                glyph: AndroidSettingsGlyphs.sparkle,
+                color: _miuiOrange,
               ),
             ],
           ),
@@ -762,7 +867,16 @@ class _UpdatePreferencesSheetState
               IgnorePointer(
                 ignoring: _saving,
                 child: ListItem<UpdateChannel>.options(
+                  leading: const _MiuiBadge(
+                    glyph: AndroidSettingsGlyphs.sliders,
+                    color: _miuiPurple,
+                  ),
                   title: Text(l.updateChannel),
+                  subtitle: Text(
+                    Localizations.localeOf(context).languageCode == 'zh'
+                        ? '预发布只收预发布版，正式版只收正式版'
+                        : 'Each channel only receives its own releases',
+                  ),
                   options: UpdateChannel.values,
                   value: _channel,
                   textBuilder: (channel) => channel == UpdateChannel.release
