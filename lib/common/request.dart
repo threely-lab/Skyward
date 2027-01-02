@@ -188,11 +188,12 @@ class Request {
   /// no package to install.
   ///
   /// The list carries each release's notes, where the shared build number
-  /// lives, and that number is what lets a preview learn that a newer beta or
-  /// stable exists. When the list cannot be read (the API quota is spent, the
+  /// lives, and that number is what lets a preview learn that a newer beta
+  /// exists. When the list cannot be read (the API quota is spent, the
   /// device is offline), this falls back first to the last list it cached while
   /// the API was reachable -- which still carries the numbers -- and only then
-  /// to the latest stable alone. Without the cache a preview would be told
+  /// to the latest stable alone, which only the stable channel may take.
+  /// Without the cache a preview would be told
   /// there is no update, because the release-page redirect the last fallback
   /// follows names a tag and nothing more.
   Future<Map<String, dynamic>?> checkForUpdate([UpdateChannel? channel]) async {
@@ -248,7 +249,7 @@ class Request {
     }
     // The list and the feed could not be read. Reuse the last list we cached
     // while the API was reachable so a preview can still be offered a newer
-    // beta or stable by build number, instead of being told there is nothing.
+    // beta by build number, instead of being told there is nothing.
     final cached = await _readCachedReleases();
     if (cached.isNotEmpty) {
       final offer = newestOfferableRelease(
@@ -258,8 +259,13 @@ class Request {
       if (offer != null) return offer;
     }
     // The last fallback is the /latest page, which only ever names a stable
-    // tag. A pre-release build is still offered it: stable releases are valid
-    // update targets for every channel.
+    // tag, so it can only answer the stable channel. A pre-release channel
+    // that reached here has no newer pre-release to offer.
+    final wanted = effectiveUpdateChannel(
+      configured: channel,
+      isPreBuild: globalState.isPre,
+    );
+    if (wanted == UpdateChannel.pre) return null;
     final release = await latestRelease();
     final remoteVersion = release['tag_name'] as String;
     if (system.isAndroid && _isRustTag(remoteVersion)) return null;
@@ -384,7 +390,7 @@ class Request {
   /// When the list cannot be read -- the hourly anonymous quota spent, or the
   /// device offline -- [checkForUpdate] reads this so a preview build can still
   /// find the shared build number in each release's notes and learn that a
-  /// newer beta or stable exists. Without it the only fallback is the
+  /// newer beta exists. Without it the only fallback is the
   /// release-page redirect, which names a tag and nothing more, so a preview
   /// would wrongly hear that it has no update to take.
   static const _releasesCacheFileName = 'releases_cache.json';
@@ -424,11 +430,12 @@ class Request {
   }
 
   /// Drops Android-only preview releases on desktop, narrows the list to this
-  /// platform's release line, and applies the selected update channel.
-  /// `release` keeps only stable releases; `pre` keeps every release, stable
-  /// included, so a dev or beta build can still find a newer stable. Filtering
-  /// happens here -- before `newestOfferableRelease` compares build numbers
-  /// across channels.
+  /// platform's release line, and applies the selected update channel. The
+  /// channels are strict: `release` keeps only stable releases and `pre`
+  /// keeps only pre-releases, so a newer stable never reaches a reader who
+  /// chose the pre-release channel (switching channels is how they take it).
+  /// Filtering happens here -- before `newestOfferableRelease` compares
+  /// build numbers.
   List<dynamic> _platformCandidates(
     List<dynamic> releases,
     UpdateChannel? channel, {
@@ -443,6 +450,7 @@ class Request {
       if (system.isAndroid && _isRustTag(release['tag_name'])) return false;
       final prerelease = isPrereleaseRelease(release);
       if (wanted == UpdateChannel.release && prerelease) return false;
+      if (wanted == UpdateChannel.pre && !prerelease) return false;
       // Previews have no desktop package.
       if (system.isDesktop) {
         final tag = release['tag_name'];

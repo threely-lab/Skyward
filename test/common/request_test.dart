@@ -8,6 +8,7 @@ import 'package:path/path.dart';
 import 'package:skyward/common/constant.dart';
 import 'package:skyward/common/path.dart';
 import 'package:skyward/common/request.dart';
+import 'package:skyward/features/update_preferences.dart';
 import 'package:skyward/state.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -121,7 +122,7 @@ void main() {
     });
 
     test(
-      'a dev build is offered the newer stable over an older prerelease',
+      'the pre channel is not offered a newer stable, the stable channel is',
       () async {
         final installed = globalState.packageInfo;
         final env = globalState.appEnv;
@@ -148,7 +149,13 @@ void main() {
           ),
         })..updatePlatformOverride = 'android';
 
-        expect((await request.checkForUpdate())?['tag_name'], 'v1.2.1.20');
+        // The dev build defaults to the pre channel: the newer stable is
+        // not an offer there, however new its build number is.
+        expect(await request.checkForUpdate(), isNull);
+        expect(
+          (await request.checkForUpdate(UpdateChannel.release))?['tag_name'],
+          'v1.2.1.20',
+        );
       },
     );
 

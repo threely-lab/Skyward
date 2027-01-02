@@ -15,6 +15,32 @@ import 'package:material_ui/material_ui.dart';
 
 enum _UpdatePhase { checking, latest, found }
 
+/// MIUI-style accents matching the Android sheet and dashboard cards.
+const _miuiBlue = Color(0xff0a84ff);
+const _miuiOrange = Color(0xffff6700);
+const _miuiPurple = Color(0xff7d5cff);
+const _miuiGreen = Color(0xff00b578);
+const _miuiPink = Color(0xffff4d7e);
+
+class _MiuiBadge extends StatelessWidget {
+  const _MiuiBadge({required this.glyph, required this.color});
+
+  final Glyph glyph;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 30,
+      height: 30,
+      decoration: ShapeDecoration(color: color, shape: AppShape.sm),
+      child: Center(
+        child: GlyphIcon(glyph, size: 19, color: const Color(0xffffffff)),
+      ),
+    );
+  }
+}
+
 /// Opens the animated update sheet. Callers run the check separately; the
 /// sheet is told the result through [initial] and animates from checking to
 /// the outcome once [done] completes.
@@ -144,18 +170,18 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
     final label = prerelease
         ? (zh ? '预发布版' : 'Pre-release')
         : (zh ? '正式版' : 'Stable');
-    final scheme = context.colorScheme;
+    final color = prerelease ? _miuiOrange : _miuiBlue;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: ShapeDecoration(
-        color: scheme.primaryContainer,
+        color: color.withValues(alpha: 0.12),
         shape: AppShape.full,
       ),
       child: Text(
         label,
         style: AppTextStyle.footnote
-            .of(context)
-            .copyWith(color: scheme.onPrimaryContainer),
+            .of(context, emphasized: true)
+            .copyWith(color: color),
       ),
     );
   }
@@ -174,9 +200,7 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
                 ? AppGlyphs.check
                 : AppGlyphs.cloudDownload,
             size: 16,
-            color: _phase == _UpdatePhase.latest
-                ? scheme.success
-                : scheme.primary,
+            color: _phase == _UpdatePhase.latest ? _miuiGreen : _miuiBlue,
           ),
         const SizedBox(width: 6),
         Text(
@@ -203,13 +227,39 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            version,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppTextStyle.title1
-                .of(context, emphasized: true)
-                .copyWith(color: scheme.primary),
+          Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: ShapeDecoration(
+                  gradient: const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [_miuiBlue, _miuiPurple],
+                  ),
+                  shape: AppShape.md,
+                ),
+                child: const Center(
+                  child: GlyphIcon(
+                    AppGlyphs.cloudDownload,
+                    size: 24,
+                    color: Color(0xffffffff),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Text(
+                  version,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyle.title1
+                      .of(context, emphasized: true)
+                      .copyWith(color: scheme.onSurface),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 4),
           Padding(
@@ -225,12 +275,14 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
             const LinearProgressIndicator(minHeight: 3)
           else
             Container(
-              height: 3,
+              height: 4,
               decoration: ShapeDecoration(
-                color: _phase == _UpdatePhase.latest
-                    ? scheme.success
-                    : scheme.primary,
-                shape: AppShape.all(2),
+                gradient: LinearGradient(
+                  colors: _phase == _UpdatePhase.latest
+                      ? const [_miuiGreen, _miuiBlue]
+                      : const [_miuiBlue, _miuiPurple],
+                ),
+                shape: AppShape.full,
               ),
             ),
         ],
@@ -256,7 +308,7 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
         children: [
           Row(
             children: [
-              GlyphIcon(AppGlyphs.code, size: 16, color: scheme.primary),
+              GlyphIcon(AppGlyphs.code, size: 16, color: _miuiBlue),
               const SizedBox(width: 8),
               Text(
                 zh ? '更新日志' : "What's new",
@@ -359,6 +411,12 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
         ],
         primary: FilledButton(
           onPressed: () => unawaited(_accept()),
+          style: FilledButton.styleFrom(
+            backgroundColor: _miuiBlue,
+            foregroundColor: const Color(0xffffffff),
+            minimumSize: const Size(0, 52),
+            shape: AppShape.full,
+          ),
           child: Text(primaryLabel, textAlign: TextAlign.center),
         ),
         secondary: _phase == _UpdatePhase.found
@@ -420,12 +478,18 @@ class _UpdatePreferencesSheetState
     );
   }
 
-  Widget _toggle(String title, bool value, ValueChanged<bool> onChanged) =>
-      ListItem.toggle(
-        title: Text(title),
-        value: value,
-        onChanged: _saving ? null : onChanged,
-      );
+  Widget _toggle(
+    String title,
+    bool value,
+    ValueChanged<bool> onChanged, {
+    required Glyph glyph,
+    required Color color,
+  }) => ListItem.toggle(
+    leading: _MiuiBadge(glyph: glyph, color: color),
+    title: Text(title),
+    value: value,
+    onChanged: _saving ? null : onChanged,
+  );
 
   /// ReClash asks for consent before turning on hands-free installation, and
   /// spells out the platform limits: an eligible, verified self-update can be
@@ -493,22 +557,30 @@ class _UpdatePreferencesSheetState
                 zh ? '自动检查' : 'Check automatically',
                 _check,
                 (value) => setState(() => _check = value),
+                glyph: AppGlyphs.refresh,
+                color: _miuiBlue,
               ),
               _toggle(
                 zh ? '仅在 Wi-Fi 下载' : 'Download over Wi-Fi only',
                 _preloadWifi,
                 (value) => setState(() => _preloadWifi = value),
+                glyph: AppGlyphs.wifi,
+                color: _miuiGreen,
               ),
               _toggle(
                 zh ? '发现更新时弹窗' : 'Pop up on new version',
                 _notifyOnUpdate,
                 (value) => setState(() => _notifyOnUpdate = value),
+                glyph: AppGlyphs.cloudDownload,
+                color: _miuiOrange,
               ),
               if (system.isDesktop)
                 _toggle(
                   zh ? '自动安装（桌面）' : 'Auto install (desktop)',
                   _autoInstall,
                   (value) => unawaited(_setAutomatic(value, zh)),
+                  glyph: AppGlyphs.checkCircle,
+                  color: _miuiPink,
                 ),
             ],
           ),
@@ -517,7 +589,16 @@ class _UpdatePreferencesSheetState
               IgnorePointer(
                 ignoring: _saving,
                 child: ListItem<UpdateChannel>.options(
+                  leading: const _MiuiBadge(
+                    glyph: AppGlyphs.settings,
+                    color: _miuiPurple,
+                  ),
                   title: Text(zh ? '更新通道' : 'Update channel'),
+                  subtitle: Text(
+                    zh
+                        ? '预发布只收预发布版，正式版只收正式版'
+                        : 'Each channel only receives its own releases',
+                  ),
                   options: UpdateChannel.values,
                   value: _channel,
                   textBuilder: (channel) => channel == UpdateChannel.release
