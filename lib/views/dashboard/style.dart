@@ -8,7 +8,23 @@ class DashboardColors {
   /// forest green; this one is brighter and fully saturated, while still dark
   /// enough for the white ink on the start button and the running chip. Dark
   /// mode keeps the theme's success tone, where a filled green would not read.
-  static const runningGreen = Color(0xFF00A94F);
+  static const runningGreen = Color(0xFF00B578);
+
+  /// MIUI-style chart accents: saturated, flat, one hue per series so a
+  /// phone card reads at a glance without tinting the surface itself.
+  static const miuiBlue = Color(0xFF0A84FF);
+  static const miuiOrange = Color(0xFFFF6700);
+  static const miuiPurple = Color(0xFF7D5CFF);
+  static const miuiTeal = Color(0xFF00B8A9);
+  static const miuiPink = Color(0xFFFF4D7E);
+  static const chartPalette = [
+    miuiBlue,
+    runningGreen,
+    miuiOrange,
+    miuiPurple,
+    miuiTeal,
+    miuiPink,
+  ];
 
   const DashboardColors._({
     required this.page,
@@ -38,11 +54,11 @@ class DashboardColors {
         : SurfaceLevel.card.colorOf(colorScheme);
     return DashboardColors._(
       page: isLight
-          ? const Color(0xFFF2F2F7)
+          ? const Color(0xFFF5F5F7)
           : SurfaceLevel.page.colorOf(colorScheme),
       card: card,
       tone: isLight
-          ? const Color(0xFFF2F2F7)
+          ? const Color(0xFFF2F2F5)
           : SurfaceLevel.block.colorOf(colorScheme),
       tone2: isLight
           ? const Color(0xFFE5E5EA)

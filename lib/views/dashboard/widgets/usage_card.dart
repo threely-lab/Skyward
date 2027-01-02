@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:skyward/common/common.dart';
 import 'package:skyward/enum/enum.dart';
 import 'package:skyward/models/models.dart';
@@ -136,10 +138,198 @@ class _UsageCardState extends ConsumerState<UsageCard> {
                 ),
                 const SizedBox(height: 4),
                 Text(caption, style: DashboardText.label(context)),
+                const SizedBox(height: 14),
+                _UsageChart(tab: _tab),
               ],
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+
+/// The chart under the figure, one shape per tab: hourly bars for traffic,
+/// ranked share bars for apps and blocked domains. Only the common view —
+/// the full lists stay behind the tap.
+class _UsageChart extends ConsumerWidget {
+  const _UsageChart({required this.tab});
+
+  final _UsageTab tab;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    switch (tab) {
+      case _UsageTab.traffic:
+        final stats = ref
+            .watch(
+              trafficStatisticsProvider(
+                TrafficPeriod.day,
+                TrafficRankKind.domain,
+              ),
+            )
+            .value;
+        final trend = stats?.trend ?? const [];
+        if (trend.isEmpty) return const _EmptyChart();
+        final peak = trend.fold<int>(
+          1,
+          (m, point) => math.max(m, point.download + point.upload),
+        );
+        return SizedBox(
+          height: 72,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            spacing: 3,
+            children: [
+              for (final point in trend)
+                Expanded(
+                  child: _TrendBar(
+                    download: point.download / peak,
+                    upload: point.upload / peak,
+                  ),
+                ),
+            ],
+          ),
+        );
+      case _UsageTab.app:
+        final usage = ref.watch(appUsageProvider(AppUsagePeriod.today)).value;
+        final apps = (usage?.apps ?? const []).take(4).toList();
+        if (apps.isEmpty) return const _EmptyChart();
+        return _RankBars(
+          rows: [
+            for (final app in apps)
+              (
+                app.label,
+                app.percent,
+                (app.upload + app.download).traffic.show,
+              ),
+          ],
+        );
+      case _UsageTab.blocked:
+        final blocked = ref.watch(adBlockHitListProvider).value ?? const [];
+        if (blocked.isEmpty) return const _EmptyChart();
+        final peak = blocked.fold<int>(1, (m, hit) => math.max(m, hit.hits));
+        return _RankBars(
+          rows: [
+            for (final hit in blocked.take(4))
+              (hit.domain, hit.hits / peak, '${hit.hits}'),
+          ],
+        );
+    }
+  }
+}
+
+class _TrendBar extends StatelessWidget {
+  const _TrendBar({required this.download, required this.upload});
+
+  final double download;
+  final double upload;
+
+  @override
+  Widget build(BuildContext context) {
+    final total = (download + upload).clamp(0.04, 1.0);
+    final downShare = download + upload == 0
+        ? 0.5
+        : download / (download + upload);
+    return FractionallySizedBox(
+      heightFactor: total,
+      alignment: Alignment.bottomCenter,
+      child: Column(
+        children: [
+          Expanded(
+            flex: ((1 - downShare) * 100).round().clamp(1, 99),
+            child: DecoratedBox(
+              decoration: ShapeDecoration(
+                color: DashboardColors.miuiOrange.withValues(alpha: 0.85),
+                shape: AppShape.vertical(top: 4),
+              ),
+              child: const SizedBox.expand(),
+            ),
+          ),
+          Expanded(
+            flex: (downShare * 100).round().clamp(1, 99),
+            child: DecoratedBox(
+              decoration: ShapeDecoration(
+                color: DashboardColors.miuiBlue,
+                shape: AppShape.vertical(bottom: 4),
+              ),
+              child: const SizedBox.expand(),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RankBars extends StatelessWidget {
+  const _RankBars({required this.rows});
+
+  final List<(String, double, String)> rows;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = DashboardColors.chartPalette;
+    return Column(
+      spacing: 10,
+      children: [
+        for (var i = 0; i < rows.length; i++)
+          Row(
+            spacing: 10,
+            children: [
+              SizedBox(
+                width: 92,
+                child: Text(
+                  rows[i].$1,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: DashboardText.label(
+                    context,
+                    color: context.colorScheme.onSurface,
+                  ),
+                ),
+              ),
+              Expanded(
+                child: ClipPath(
+                  clipper: ShapeBorderClipper(shape: AppShape.full),
+                  child: LinearProgressIndicator(
+                    value: rows[i].$2.clamp(0.03, 1.0),
+                    minHeight: 8,
+                    backgroundColor: DashboardColors.of(context).tone,
+                    color: palette[i % palette.length],
+                  ),
+                ),
+              ),
+              SizedBox(
+                width: 64,
+                child: Text(
+                  rows[i].$3,
+                  maxLines: 1,
+                  textAlign: TextAlign.end,
+                  style: DashboardText.label(context),
+                ),
+              ),
+            ],
+          ),
+      ],
+    );
+  }
+}
+
+class _EmptyChart extends StatelessWidget {
+  const _EmptyChart();
+
+  @override
+  Widget build(BuildContext context) {
+    final zh = Localizations.localeOf(context).languageCode == 'zh';
+    return SizedBox(
+      height: 56,
+      child: Center(
+        child: Text(
+          zh ? '暂无数据' : 'No data yet',
+          style: DashboardText.label(context),
+        ),
       ),
     );
   }

@@ -151,8 +151,7 @@ class _LineChartPainter extends CustomPainter {
          ..strokeJoin = StrokeJoin.round
          ..style = PaintingStyle.stroke;
 
-  static const _strokeWidth = 2.0;
-  static const _fillOpacity = 0.14;
+  static const _strokeWidth = 2.5;
 
   final _Series series;
   final int capacity;
@@ -200,13 +199,31 @@ class _LineChartPainter extends CustomPainter {
       ..lineTo(firstX, size.height)
       ..close();
     final fillPaint = Paint()
-      ..color = color.withValues(alpha: color.a * _fillOpacity);
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [
+          color.withValues(alpha: color.a * 0.30),
+          color.withValues(alpha: 0),
+        ],
+      ).createShader(Offset.zero & size);
     canvas
       ..save()
       ..clipRect(Offset.zero & size)
       ..drawPath(area, fillPaint)
       ..drawPath(line, _strokePaint)
       ..restore();
+    // A soft end dot anchors the newest sample, MIUI-chart style.
+    final lastY = baseline - heights.last * yScale;
+    if (lastY < baseline - 1) {
+      canvas
+        ..drawCircle(
+          Offset(size.width, lastY),
+          5,
+          Paint()..color = color.withValues(alpha: 0.22),
+        )
+        ..drawCircle(Offset(size.width, lastY), 2.5, Paint()..color = color);
+    }
   }
 
   @override
