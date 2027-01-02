@@ -8,6 +8,9 @@ import (
 	"github.com/metacubex/http"
 	"io"
 	"net"
+	"net/netip"
+	"net/url"
+	"strings"
 	"sync"
 	"time"
 
@@ -25,6 +28,10 @@ const (
 	probeErrorFailed    = "failed"
 
 	probeTunnelPoll = 50 * time.Millisecond
+
+	maxProbeBody    = 1 << 20
+	maxProbeTimeout = 30 * time.Second
+	maxRedirects    = 5
 
 	probeScanChunk   = 32 * 1024
 	probeScanOverlap = 256
@@ -183,7 +190,7 @@ func handleProbe(params *ProbeParams) *ProbeResult {
 		proxyName: params.ProxyName,
 		headers:   params.Headers,
 		timeout:   timeoutFromMillis(params.Timeout, defaultProbeTimeout),
-		maxBody:   params.MaxBody,
+		maxBody:   min(max(params.MaxBody, 0), maxProbeBody),
 	})
 }
 
@@ -212,6 +219,18 @@ func runProbe(parent context.Context, req probeRequest) *ProbeResult {
 	timeout := req.timeout
 	if timeout <= 0 {
 		timeout = defaultProbeTimeout
+	}
+	if timeout > maxProbeTimeout {
+		timeout = maxProbeTimeout
+	}
+	if err := validateProbeURL(req.url); err != nil {
+		return fail(err)
+	}
+	for name := range req.headers {
+		switch strings.ToLower(name) {
+		case "cookie", "authorization", "host":
+			return fail(fmt.Errorf("probe header %q is not allowed", name))
+		}
 	}
 	if !probeSlots.acquireWithin(parent, timeout) {
 		return nil
@@ -244,7 +263,12 @@ func runProbe(parent context.Context, req probeRequest) *ProbeResult {
 		IdleConnTimeout:     timeout,
 	}
 	defer transport.CloseIdleConnections()
-	client := &http.Client{Transport: transport}
+	client := &http.Client{Transport: transport, CheckRedirect: func(next *http.Request, via []*http.Request) error {
+		if len(via) >= maxRedirects {
+			return fmt.Errorf("too many redirects")
+		}
+		return validateProbeURL(next.URL.String())
+	}}
 	if req.noRedirect {
 		client.CheckRedirect = func(*http.Request, []*http.Request) error {
 			return http.ErrUseLastResponse
@@ -296,4 +320,26 @@ func readProbeBody(body io.Reader, maxBody int64, until func(string) bool) strin
 		}
 	}
 	return buffer.String()
+}
+
+// validateProbeURL keeps caller-supplied probes off loopback/private targets;
+// hostnames are checked again as literals only, DNS answers stay with routing.
+func validateProbeURL(raw string) error {
+	u, err := url.Parse(raw)
+	if err != nil {
+		return err
+	}
+	if u.Scheme != "http" && u.Scheme != "https" {
+		return fmt.Errorf("probe url scheme %q is not allowed", u.Scheme)
+	}
+	host := strings.ToLower(u.Hostname())
+	if host == "" || host == "localhost" || strings.HasSuffix(host, ".local") {
+		return fmt.Errorf("probe target %q is not allowed", host)
+	}
+	if addr, err := netip.ParseAddr(host); err == nil {
+		if !addr.IsGlobalUnicast() || addr.IsPrivate() {
+			return fmt.Errorf("probe target %q is not allowed", host)
+		}
+	}
+	return nil
 }

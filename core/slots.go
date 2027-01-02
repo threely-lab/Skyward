@@ -30,9 +30,14 @@ func (s slots) release() {
 	<-s
 }
 
+const maxTimeoutMillis = 30_000
+
 func timeoutFromMillis(millis int64, fallback time.Duration) time.Duration {
 	if millis <= 0 {
 		return fallback
+	}
+	if millis > maxTimeoutMillis {
+		millis = maxTimeoutMillis
 	}
 	return time.Duration(millis) * time.Millisecond
 }

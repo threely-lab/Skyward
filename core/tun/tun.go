@@ -40,7 +40,21 @@ func Start(fd int, stack, address, dns, rawOptions string) *sing_tun.Listener {
 	var prefix6 []netip.Prefix
 	tunStack, ok := constant.StackTypeMapping[strings.ToLower(stack)]
 	if !ok {
-		tunStack = constant.TunMips
+		log.Errorln("TUN: unknown stack %q", stack)
+		_ = syscall.Close(fd)
+		return nil
+	}
+	if settings.MTU != 0 && (settings.MTU < 576 || settings.MTU > 9000) {
+		log.Errorln("TUN: mtu %d out of range", settings.MTU)
+		_ = syscall.Close(fd)
+		return nil
+	}
+	switch strings.ToLower(settings.CongestionController) {
+	case "", "cubic", "reno", "bbr", "bbr3":
+	default:
+		log.Errorln("TUN: unknown congestion controller %q", settings.CongestionController)
+		_ = syscall.Close(fd)
+		return nil
 	}
 	for _, a := range strings.Split(address, ",") {
 		a = strings.TrimSpace(a)
@@ -73,6 +87,13 @@ func Start(fd int, stack, address, dns, rawOptions string) *sing_tun.Listener {
 			return nil
 		}
 		dnsHijack = append(dnsHijack, hijack)
+	}
+
+	if len(prefix4)+len(prefix6) == 0 || len(dnsHijack) == 0 {
+		// Empty DNS would fail open: system DNS leaking outside the tunnel.
+		log.Errorln("TUN: address and dns are required")
+		_ = syscall.Close(fd)
+		return nil
 	}
 
 	dupFd, err := syscall.Dup(fd)
