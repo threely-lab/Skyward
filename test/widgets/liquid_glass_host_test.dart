@@ -347,6 +347,20 @@ void main() {
     final [changed, kept] = _capture().panes;
     expect(await _behind(tester, changed, const Offset(200, 150)), _green);
     expect(await _behind(tester, kept, const Offset(200, 470)), _blue);
+
+    // Carrying references the previous atlas, so the chain is capped: after
+    // a few carried captures one redraws every band and breaks it, rather
+    // than retaining every atlas a long-lived dashboard ever captured.
+    for (final color in [_red, _green, _red]) {
+      await tester.pumpWidget(bandsScene(color));
+      expect(_capture().keptBands, 1);
+    }
+    await tester.pumpWidget(bandsScene(_green));
+    expect(_capture().snapshots, 1);
+    expect(_capture().keptBands, 0);
+    final [redrawn, redrawnKept] = _capture().panes;
+    expect(await _behind(tester, redrawn, const Offset(200, 150)), _green);
+    expect(await _behind(tester, redrawnKept, const Offset(200, 470)), _blue);
   });
 
   testWidgets(
