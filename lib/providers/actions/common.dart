@@ -203,17 +203,21 @@ class CommonAction extends _$CommonAction {
   }) async {
     if (_ongoingUpdateDownload) return;
     final downloader = systemDownloader;
-    if (downloader == null) {
+    if (!system.isAndroid) {
       await _downloadDesktopUpdate(release, automatic: automatic);
       return;
     }
+    // Android downloads in-app in the background (below) instead of
+    // handing the APK to the system download manager, whose taskbar
+    // progress and completion handling sit outside the app. The system
+    // downloader is still asked for the supported ABI only.
     _ongoingUpdateDownload = true;
     ref.read(preparedUpdateStateProvider.notifier).set(null);
     ref.read(updateDownloadStateProvider.notifier).start(release);
     ref.read(updateDownloadProgressProvider.notifier).set(null);
     ref.read(loadingProvider(LoadingTag.updateDownload).notifier).start();
     try {
-      final abi = await downloader.supportedAbi();
+      final abi = await downloader?.supportedAbi();
       final asset = abi == null ? null : _apkAssetOf(release, abi);
       if (asset == null) {
         await _openReleasePage(release);
@@ -224,43 +228,54 @@ class CommonAction extends _$CommonAction {
         return;
       }
       final sha256 = asset.sha256 ?? await _sha256FromSums(release, asset.name);
-      final id = await downloader.download(
-        url: asset.url,
-        fileName: asset.name,
-        expectedSha256: sha256,
-        wifiOnly: wifiOnly,
+      if (sha256 == null) {
+        await _openReleasePage(release);
+        return;
+      }
+      // Background transfer into the app-private update directory: the
+      // sheet can close (its button already reads "download in
+      // background"), progress keeps reporting through
+      // updateDownloadProgressProvider, the transfer resumes a partial
+      // file and verifies length + SHA-256 before publishing, and the
+      // installer opens as soon as it completes.
+      final directory = Directory(
+        join(await appPath.homeDirPath, 'app-updates'),
       );
-      if (id == null) throw StateError('download did not start');
-      while (true) {
-        await Future<void>.delayed(const Duration(milliseconds: 500));
-        final status = await downloader.status(id);
-        if (status == null || status.isFailed) {
-          throw StateError('download failed: ${asset.name}');
-        }
-        ref.read(updateDownloadProgressProvider.notifier).set(status.progress);
-        if (status.isSuccessful) break;
-      }
-      // The download-complete receiver normally opens the installer already;
-      // this call is a no-op then, and the fallback when it did not run.
-      await downloader.install(id);
-      final completed = await downloader.status(id);
-      if (completed?.isSuccessful != true) {
-        throw StateError('download unavailable: ${asset.name}');
-      }
+      await directory.create(recursive: true);
+      final target = File(join(directory.path, asset.name));
+      final cancelToken = CancelToken();
+      _updateCancelToken = cancelToken;
+      final error = await request.downloadUpdateFile(
+        Uri.parse(asset.url),
+        target.path,
+        cancelToken: cancelToken,
+        onProgress: (received, total) {
+          ref
+              .read(updateDownloadProgressProvider.notifier)
+              .set(total > 0 ? received / total : null);
+        },
+        expectedSha256: sha256,
+        expectedSize: asset.size,
+      );
+      if (error == '') return;
+      if (error != null) throw StateError(error);
       ref
           .read(preparedUpdateStateProvider.notifier)
           .set(
             PreparedUpdate(
               tag: release['tag_name'] as String? ?? '',
-              path: '',
+              path: target.path,
               sha256: sha256,
               version: releaseVersionOf(
                 release['tag_name'] as String? ?? '',
                 release['name'] as String?,
               ),
-              installData: id,
             ),
           );
+      // Download complete: pop the system installer straight away. If
+      // the app is backgrounded and the intent cannot surface, the
+      // ready state stays for the sheet / version row to install from.
+      await installUpdate();
     } catch (error) {
       ref.read(updateDownloadStateProvider.notifier).fail(error);
       commonPrint.log(
@@ -462,7 +477,7 @@ class CommonAction extends _$CommonAction {
   /// Whether an update package is on its way right now.
   bool get isDownloadingUpdate => _ongoingUpdateDownload;
 
-  ({String url, String name, String? sha256})? _apkAssetOf(
+  ({String url, String name, String? sha256, int? size})? _apkAssetOf(
     Map<String, dynamic> release,
     String abi,
   ) {
@@ -470,8 +485,8 @@ class CommonAction extends _$CommonAction {
     if (assets is! List) {
       return null;
     }
-    ({String url, String name, String? sha256})? generic;
-    final apks = <({String url, String name, String? sha256})>[];
+    ({String url, String name, String? sha256, int? size})? generic;
+    final apks = <({String url, String name, String? sha256, int? size})>[];
     for (final asset in assets) {
       if (asset is! Map) {
         continue;
@@ -485,6 +500,7 @@ class CommonAction extends _$CommonAction {
         url: url,
         name: name,
         sha256: releaseApkSha256(release['body'], name),
+        size: asset['size'] is int ? asset['size'] as int : null,
       );
       apks.add(entry);
       if (name.contains(abi)) return entry;
