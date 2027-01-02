@@ -31,6 +31,7 @@ rquickjs = { version = "0.12", default-features = false, features = ["bindgen"] 
 dispatch2 = "0.3"
 
 [target.'cfg(windows)'.dependencies]
+widestring = "1"
 windows-sys = { version = "0.61", features = [
   "Win32_Foundation",
   "Win32_System_Threading",

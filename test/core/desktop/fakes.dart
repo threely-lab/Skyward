@@ -127,6 +127,9 @@ final class FakeDesktopCoreTransport implements DesktopCoreTransport {
   }
 
   @override
+  void authorizeConnection(int generation) {}
+
+  @override
   void send(List<int> frame) {
     if (state == DesktopTransportState.closed) {
       throw StateError('IPC transport is closed');

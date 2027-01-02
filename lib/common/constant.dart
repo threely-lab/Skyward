@@ -17,7 +17,8 @@ const browserUa =
 // Names the Android method channels (match Components.PACKAGE_NAME on the
 // Kotlin side); it is not our applicationId, which is com.threely.skyward.
 const packageName = 'com.follow.clash';
-final unixSocketPath = '/tmp/SkywardSocket_${Random().nextInt(10000)}.sock';
+final unixSocketPath =
+    '${Platform.environment['XDG_RUNTIME_DIR'] ?? '/tmp'}/SkywardSocket_${_randomPipeId()}.sock';
 final windowsPipeName = '\\\\.\\pipe\\SkywardCore_${_randomPipeId()}';
 const helperPort = 47890;
 const helperPortKey =

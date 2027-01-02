@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"os"
 	"runtime"
 	"sync/atomic"
 )
@@ -37,15 +38,48 @@ var methodCallSeq atomic.Uint64
 // Each call runs on its own goroutine, so a handler that must honour the
 // host's latest intent compares seq, stamped here in arrival order; every
 // transport has to deliver calls in the order the host sent them.
+// Concurrency tiers: ordinary methods share a wide pool, dangerous
+// (config/credential/network-egress) methods a narrow one, so a flooded or
+// compromised peer cannot exhaust goroutines/memory via either tier.
+var (
+	methodSem       = make(chan struct{}, 32)
+	dangerousSem    = make(chan struct{}, 4)
+	dangerousMethod = map[CoreMethod]bool{
+		decryptConfigMethod: true, updateConfigMethod: true,
+		setupConfigMethod: true, initClashMethod: true,
+		probeMethod: true, compileRuleSetMethod: true,
+		sideLoadExternalProviderMethod: true, shutdownMethod: true,
+	}
+)
+
 func dispatchMethodCall(call *MethodCall, reply func(data []byte)) {
 	call.seq = methodCallSeq.Add(1)
-	// A developer-only fatal-path test. It runs outside every recovery so the
-	// core process terminates; on Android that is the whole application.
 	if call.Method == crashMethod {
+		// Developer-only fatal-path test; disabled unless explicitly opted in,
+		// so a production peer cannot panic the core with one frame.
+		if os.Getenv("FLCLASH_CORE_DEBUG") == "" {
+			reply(encodeResponse(MethodResponse{ID: call.ID, Error: &MethodError{
+				Code: "not_implemented", Message: "crash is disabled in production",
+			}}))
+			return
+		}
 		go handleCrash()
 		return
 	}
+	sem := methodSem
+	if dangerousMethod[call.Method] {
+		sem = dangerousSem
+	}
+	select {
+	case sem <- struct{}{}:
+	default:
+		reply(encodeResponse(MethodResponse{ID: call.ID, Error: &MethodError{
+			Code: "rate_limited", Message: "too many concurrent method calls",
+		}}))
+		return
+	}
 	safeGo(string(call.Method), func() {
+		defer func() { <-sem }()
 		reply(handleMethodCall(call))
 	})
 }
@@ -60,7 +94,7 @@ func handleMethodCall(call *MethodCall) (data []byte) {
 			logError("panic in %s: %v\n%s", call.Method, r, stackTrace())
 			data = encodeResponse(MethodResponse{ID: call.ID, Error: &MethodError{
 				Code:    "internal_error",
-				Message: fmt.Sprintf("internal panic: %v", r),
+				Message: "internal error",
 			}})
 		}
 	}()
