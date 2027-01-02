@@ -3,6 +3,8 @@ package core
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -23,7 +25,6 @@ import (
 	"github.com/metacubex/mihomo/config"
 	"github.com/metacubex/mihomo/constant"
 	"github.com/metacubex/mihomo/hub"
-	"github.com/metacubex/mihomo/hub/executor"
 	"github.com/metacubex/mihomo/hub/route"
 	authStore "github.com/metacubex/mihomo/listener/auth"
 	LC "github.com/metacubex/mihomo/listener/config"
@@ -67,9 +68,29 @@ func handleSetupConfig(params *SetupParams) error {
 	return setupConfig(params)
 }
 
+// A profile is nodes and rules; anything past this is a broken or hostile
+// subscription, and reading it whole would let it exhaust the Core.
+const maxConfigBytes = 64 << 20
+
+func readLimitedFile(path string, limit int64) ([]byte, error) {
+	file, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer file.Close()
+	buf, err := io.ReadAll(io.LimitReader(file, limit+1))
+	if err != nil {
+		return nil, err
+	}
+	if int64(len(buf)) > limit {
+		return nil, fmt.Errorf("%s exceeds the %d byte limit", path, limit)
+	}
+	return buf, nil
+}
+
 func handleGetConfig(path string) (*config.RawConfig, error) {
 	defer scheduleLoadMemoryRelease()
-	buf, err := os.ReadFile(path)
+	buf, err := readLimitedFile(path, maxConfigBytes)
 	if err != nil {
 		return nil, err
 	}
@@ -105,7 +126,7 @@ func handleValidateConfig(path string) error {
 }
 
 func handleDecryptConfig(params DecryptConfigParams) (string, error) {
-	buf, err := os.ReadFile(params.Path)
+	buf, err := readLimitedFile(params.Path, maxConfigBytes)
 	if err != nil {
 		return "", err
 	}
@@ -113,11 +134,14 @@ func handleDecryptConfig(params DecryptConfigParams) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	if len(buf) > maxConfigBytes {
+		return "", fmt.Errorf("decrypted config exceeds the %d byte limit", maxConfigBytes)
+	}
 	return string(buf), nil
 }
 
-// mihomo writes the NTP time with settimeofday, which Android's app seccomp
-// policy answers by killing the process rather than with EPERM.
+// Kept for the platform test; the write is now refused on every platform,
+// since a subscription must not set the host clock.
 var systemTimeWritable = runtime.GOOS != "android"
 
 func loadConfig(path string) (*config.Config, error) {
@@ -128,7 +152,7 @@ func loadConfig(path string) (*config.Config, error) {
 // parsed. Chains use this to materialize their generated groups into the
 // config on disk, so getChainReport can later read them back.
 func loadConfigPrepared(path string, prepare func(*yaml.Node)) (*config.Config, error) {
-	buf, err := os.ReadFile(path)
+	buf, err := readLimitedFile(path, maxConfigBytes)
 	if err != nil {
 		return nil, err
 	}
@@ -150,11 +174,15 @@ func loadConfigPrepared(path string, prepare func(*yaml.Node)) (*config.Config, 
 		if err := writeConfigDocument(path, wrapped); err != nil {
 			return nil, err
 		}
-		if buf, err = os.ReadFile(path); err != nil {
+		if buf, err = readLimitedFile(path, maxConfigBytes); err != nil {
 			return nil, err
 		}
 	}
-	cfg, err := executor.ParseWithBytes(buf)
+	raw, err := unmarshalRawConfig(buf)
+	if err != nil {
+		return nil, err
+	}
+	cfg, err := parseRawConfig(raw)
 	if err != nil {
 		return nil, err
 	}
@@ -162,11 +190,37 @@ func loadConfigPrepared(path string, prepare func(*yaml.Node)) (*config.Config, 
 }
 
 func withPlatformLimits(cfg *config.Config) *config.Config {
-	if cfg.NTP.WriteToSystem && !systemTimeWritable {
-		log.Warnln("ntp write-to-system ignored: Android does not let apps set the system time")
+	if cfg.NTP.WriteToSystem {
+		log.Warnln("ntp write-to-system ignored: a profile must not set the system time")
 		cfg.NTP.WriteToSystem = false
 	}
 	return cfg
+}
+
+// stripHostServiceKeys is the Core-side last line behind the host's own
+// cleaning: a subscription is nodes and rules, so keys that open host
+// services or rewrite the host network never reach mihomo, whatever the
+// profile or a stale config.yaml carries. The controller address and secret
+// stay, because the host writes those from the user's own settings.
+func stripHostServiceKeys(raw *config.RawConfig) {
+	raw.Listeners = nil
+	raw.Tunnels = nil
+	raw.ShadowSocksConfig = ""
+	raw.VmessConfig = ""
+	raw.TuicServer.Enable = false
+	raw.IPTables.Enable = false
+	raw.DNS.Listen = ""
+	raw.NTP.WriteToSystem = false
+	raw.ExternalControllerTLS = ""
+	raw.ExternalControllerUnix = ""
+	raw.ExternalControllerPipe = ""
+	raw.ExternalUI = ""
+	raw.ExternalUIURL = ""
+	raw.ExternalUIName = ""
+	raw.ExternalDohServer = ""
+	raw.ExternalControllerCors = config.RawCors{}
+	raw.SkipAuthPrefixes = nil
+	raw.TLS = config.RawTLS{}
 }
 
 func runningConfigPath() string {
@@ -203,7 +257,7 @@ func loadSetupConfig(params *SetupParams) (setupLoad, error) {
 		// inject scenario routes into.
 		return setupLoad{cfg: withPlatformLimits(cfg)}, nil
 	}
-	buf, err = os.ReadFile(path)
+	buf, err = readLimitedFile(path, maxConfigBytes)
 	if err != nil {
 		return setupLoad{}, err
 	}
@@ -221,7 +275,7 @@ func loadSetupConfig(params *SetupParams) (setupLoad, error) {
 		if err := writeConfigDocument(path, wrapped); err != nil {
 			return setupLoad{}, err
 		}
-		if buf, err = os.ReadFile(path); err != nil {
+		if buf, err = readLimitedFile(path, maxConfigBytes); err != nil {
 			return setupLoad{}, err
 		}
 	}
@@ -257,16 +311,22 @@ func applyConfig(params *SetupParams) error {
 	load, err := loadSetupConfig(params)
 	cfg := load.cfg
 	if err != nil {
-		// The fallback is what keeps the listeners serving while the host
-		// reports the error, but it applies a config with no proxies in it.
-		// From the UI that is indistinguishable from a subscription that went
-		// dead: the profile still lists every node, every delay test answers
-		// Timeout, and nothing routes. Name the real cause in the log.
+		// Never fail open: a profile that cannot be parsed must not replace
+		// a working one with a proxy-less default that sends traffic direct.
+		// Keep the config already in force; on a first apply, where there is
+		// none, fall back to a default whose only rule rejects, so listeners
+		// serve nothing rather than leaking around the proxy.
+		if currentConfig != nil {
+			logError("config apply failed, keeping the config already in force: %v", err)
+			return err
+		}
 		logError(
-			"config apply failed, falling back to the built-in default - no proxies will be available: %v",
+			"config apply failed with no config in force, applying a reject-all default: %v",
 			err,
 		)
-		fallback, fallbackErr := config.ParseRawConfig(config.DefaultRawConfig())
+		raw := config.DefaultRawConfig()
+		raw.Rule = []string{"MATCH,REJECT"}
+		fallback, fallbackErr := config.ParseRawConfig(raw)
 		if fallbackErr != nil {
 			return err
 		}
@@ -380,24 +440,9 @@ func routeConfig(cfg *config.Config) *route.Config {
 	controller := cfg.Controller
 	routeCfg := &route.Config{
 		Addr:        controller.ExternalController,
-		TLSAddr:     controller.ExternalControllerTLS,
-		UnixAddr:    controller.ExternalControllerUnix,
-		PipeAddr:    controller.ExternalControllerPipe,
 		RoutingMark: controller.ExternalControllerRoutingMark,
 		Secret:      controller.Secret,
-		DohServer:   controller.ExternalDohServer,
 		IsDebug:     cfg.General.LogLevel == log.DEBUG,
-		Cors: route.Cors{
-			AllowOrigins:        controller.Cors.AllowOrigins,
-			AllowPrivateNetwork: controller.Cors.AllowPrivateNetwork,
-		},
-	}
-	if cfg.TLS != nil {
-		routeCfg.Certificate = cfg.TLS.Certificate
-		routeCfg.PrivateKey = cfg.TLS.PrivateKey
-		routeCfg.ClientAuthType = cfg.TLS.ClientAuthType
-		routeCfg.ClientAuthCert = cfg.TLS.ClientAuthCert
-		routeCfg.EchKey = cfg.TLS.EchKey
 	}
 	return routeCfg
 }

@@ -127,9 +127,14 @@ func withRuleSetHome(t *testing.T) string {
 	home := t.TempDir()
 	constant.SetHomeDir(home)
 	isInit.Store(true)
+	// The download tests serve from a loopback httptest server, which the
+	// production validator refuses on purpose.
+	previousValidator := ruleSetURLValidator
+	ruleSetURLValidator = func(string) error { return nil }
 	t.Cleanup(func() {
 		constant.SetHomeDir(previous)
 		isInit.Store(false)
+		ruleSetURLValidator = previousValidator
 	})
 	return filepath.Join(home, "providers", "rules")
 }
