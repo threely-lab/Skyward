@@ -19,6 +19,7 @@ const (
 	groupFilterMatchTimeout = time.Second
 	groupFilterBudget       = 3 * time.Second
 	maxGroupFilterLength    = 4096
+	maxGroupFilterParts     = 32
 )
 
 // Mihomo reads a regexp2 timeout as "no match", so this bounds every pattern a
@@ -88,8 +89,12 @@ func (r *groupResolver) compile(filter string) ([]*regexp2.Regexp, error) {
 	if len(filter) > maxGroupFilterLength {
 		return nil, errors.New("pattern is too long")
 	}
+	parts := strings.Split(filter, "`")
+	if len(parts) > maxGroupFilterParts {
+		return nil, errors.New("too many patterns")
+	}
 	var compiled []*regexp2.Regexp
-	for _, part := range strings.Split(filter, "`") {
+	for _, part := range parts {
 		pattern, err := regexp2.Compile(part, regexp2.None)
 		if err != nil {
 			return nil, err
@@ -103,10 +108,10 @@ func (r *groupResolver) compile(filter string) ([]*regexp2.Regexp, error) {
 // Unlike mihomo, a timeout is an error here: "no match" would silently change
 // what the group contains.
 func (r *groupResolver) matches(patterns []*regexp2.Regexp, name string) (bool, error) {
-	if time.Now().After(r.deadline) {
-		return false, errors.New("pattern is too slow")
-	}
 	for _, pattern := range patterns {
+		if time.Now().After(r.deadline) {
+			return false, errors.New("pattern is too slow")
+		}
 		matched, err := pattern.MatchString(name)
 		if err != nil {
 			return false, errors.New("pattern is too slow")
@@ -213,11 +218,32 @@ func (r *groupResolver) members(name string) ([]string, error) {
 func checkGroupFilters(raw *config.RawConfig) error {
 	var resolver *groupResolver
 	for _, group := range raw.ProxyGroup {
-		_, hasFilter := group["filter"]
-		_, hasExclude := group["exclude-filter"]
-		name, named := group["name"].(string)
-		if !named || !hasFilter && !hasExclude {
+		filter, hasFilter := group["filter"]
+		exclude, hasExclude := group["exclude-filter"]
+		if !hasFilter && !hasExclude {
 			continue
+		}
+		// Mihomo weakly decodes a numeric name or filter into a string and
+		// MustCompiles it, so a non-string here is checked, not skipped:
+		// compile what it would compile, and refuse what it cannot read.
+		name, named := group["name"].(string)
+		if !named {
+			name = fmt.Sprint(group["name"])
+		}
+		for _, value := range []any{filter, exclude} {
+			if value == nil {
+				continue
+			}
+			text, ok := value.(string)
+			if !ok {
+				text = fmt.Sprint(value)
+			}
+			if resolver == nil {
+				resolver = newGroupResolver(raw)
+			}
+			if _, err := resolver.compile(text); err != nil {
+				return fmt.Errorf("proxy group %q: invalid filter: %w", name, err)
+			}
 		}
 		if resolver == nil {
 			resolver = newGroupResolver(raw)
@@ -230,6 +256,7 @@ func checkGroupFilters(raw *config.RawConfig) error {
 }
 
 func parseRawConfig(raw *config.RawConfig) (*config.Config, error) {
+	stripHostServiceKeys(raw)
 	if err := checkGroupFilters(raw); err != nil {
 		return nil, err
 	}

@@ -61,22 +61,20 @@ func TestRouteConfigCarriesControllerCredentials(t *testing.T) {
 	if got.Secret != "s3cret" {
 		t.Errorf("Secret = %q, want it preserved; an empty secret unauthenticates the controller", got.Secret)
 	}
-	if got.Addr != "127.0.0.1:9090" || got.TLSAddr != "127.0.0.1:9443" {
-		t.Errorf("addresses = %q/%q, want the controller's own listen addresses", got.Addr, got.TLSAddr)
+	if got.Addr != "127.0.0.1:9090" {
+		t.Errorf("address = %q, want the controller's own listen address", got.Addr)
 	}
-	if got.UnixAddr != "/tmp/flclash.sock" || got.PipeAddr != `\\.\pipe\flclash` {
-		t.Errorf("local addresses = %q/%q, want them preserved", got.UnixAddr, got.PipeAddr)
+	if got.TLSAddr != "" || got.UnixAddr != "" || got.PipeAddr != "" {
+		t.Errorf("local addresses = %q/%q/%q, want profile host services dropped", got.TLSAddr, got.UnixAddr, got.PipeAddr)
 	}
-	if got.RoutingMark != 1234 || got.DohServer != "/dns-query" {
-		t.Errorf("routingMark/dohServer = %d/%q, want 1234//dns-query", got.RoutingMark, got.DohServer)
+	if got.RoutingMark != 1234 || got.DohServer != "" {
+		t.Errorf("routingMark/dohServer = %d/%q, want 1234 and no profile DoH server", got.RoutingMark, got.DohServer)
 	}
-	if got.Certificate != "cert" || got.PrivateKey != "key" ||
-		got.ClientAuthType != "require" || got.ClientAuthCert != "clientCert" || got.EchKey != "ech" {
-		t.Errorf("TLS material = %+v, want it carried over from cfg.TLS", got)
+	if got.Certificate != "" || got.PrivateKey != "" || got.EchKey != "" {
+		t.Errorf("TLS material = %+v, want profile TLS material dropped", got)
 	}
-	if len(got.Cors.AllowOrigins) != 1 || got.Cors.AllowOrigins[0] != "https://example.test" ||
-		!got.Cors.AllowPrivateNetwork {
-		t.Errorf("Cors = %+v, want the configured origins", got.Cors)
+	if len(got.Cors.AllowOrigins) != 0 || got.Cors.AllowPrivateNetwork {
+		t.Errorf("Cors = %+v, want no profile CORS grant", got.Cors)
 	}
 	if !got.IsDebug {
 		t.Error("IsDebug = false, want it derived from a DEBUG log level")
@@ -754,7 +752,7 @@ func TestLoadConfigReportsMalformedYaml(t *testing.T) {
 	}
 }
 
-func TestLoadConfigKeepsTheSystemTimeWriteOnlyWhereItIsAllowed(t *testing.T) {
+func TestLoadConfigNeverKeepsTheSystemTimeWrite(t *testing.T) {
 	previous := systemTimeWritable
 	t.Cleanup(func() { systemTimeWritable = previous })
 
@@ -772,8 +770,8 @@ func TestLoadConfigKeepsTheSystemTimeWriteOnlyWhereItIsAllowed(t *testing.T) {
 		if err != nil {
 			t.Fatalf("loadConfig = %v", err)
 		}
-		if cfg.NTP.WriteToSystem != writable {
-			t.Errorf("writable %t: WriteToSystem = %t", writable, cfg.NTP.WriteToSystem)
+		if cfg.NTP.WriteToSystem {
+			t.Errorf("writable %t: WriteToSystem kept, want it always dropped", writable)
 		}
 		if !cfg.NTP.Enable {
 			t.Errorf("writable %t: NTP was disabled, want only the system write dropped", writable)

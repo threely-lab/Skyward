@@ -3,8 +3,11 @@ package core
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"io"
+	"net"
 	"net/netip"
+	"net/url"
 	"os"
 	"path/filepath"
 	"slices"
@@ -53,7 +56,7 @@ func handleCompileRuleSet(params CompileRuleSetParams) (*RuleSetInfo, error) {
 	if params.URL != "" {
 		buf, err = downloadRuleSet(params.URL, source)
 	} else {
-		buf, err = os.ReadFile(source)
+		buf, err = readLimitedFile(source, maxConfigBytes)
 	}
 	if err != nil {
 		return nil, err
@@ -75,8 +78,11 @@ func handleCompileRuleSet(params CompileRuleSetParams) (*RuleSetInfo, error) {
 	return info, nil
 }
 
-func downloadRuleSet(url string, path string) ([]byte, error) {
-	buf, _, err := resource.NewHTTPVehicle(url, path, "", nil, resource.DefaultHttpTimeout, 0).
+func downloadRuleSet(rawURL string, path string) ([]byte, error) {
+	if err := ruleSetURLValidator(rawURL); err != nil {
+		return nil, err
+	}
+	buf, _, err := resource.NewHTTPVehicle(rawURL, path, "", nil, resource.DefaultHttpTimeout, maxConfigBytes+1).
 		Read(context.Background(), utils.HashType{})
 	if err != nil {
 		if methodErr := requestMethodError(err, map[string]any{}); methodErr != nil {
@@ -84,7 +90,49 @@ func downloadRuleSet(url string, path string) ([]byte, error) {
 		}
 		return nil, err
 	}
+	if len(buf) > maxConfigBytes {
+		return nil, fmt.Errorf("rule set exceeds the %d byte limit", maxConfigBytes)
+	}
 	return buf, nil
+}
+
+var ruleSetURLValidator = validateRuleSetURL
+
+// A rule-set URL can arrive inside an imported profile and refresh on its
+// own, so it may only name a public https endpoint: no loopback, LAN or
+// metadata address for the Core to probe on the profile's behalf.
+func validateRuleSetURL(rawURL string) error {
+	parsed, err := url.Parse(rawURL)
+	if err != nil || parsed.Scheme != "https" || parsed.Hostname() == "" {
+		return &MethodError{Code: "invalid_arguments", Message: "rule set URL must be https"}
+	}
+	host := parsed.Hostname()
+	if addr, err := netip.ParseAddr(host); err == nil {
+		if !publicAddr(addr) {
+			return &MethodError{Code: "invalid_arguments", Message: "rule set URL must not name a private address"}
+		}
+		return nil
+	}
+	addrs, err := net.DefaultResolver.LookupNetIP(context.Background(), "ip", host)
+	if err != nil {
+		return err
+	}
+	if len(addrs) == 0 {
+		return fmt.Errorf("rule set host %q does not resolve", host)
+	}
+	for _, addr := range addrs {
+		if !publicAddr(addr) {
+			return &MethodError{Code: "invalid_arguments", Message: "rule set URL must not resolve to a private address"}
+		}
+	}
+	return nil
+}
+
+func publicAddr(addr netip.Addr) bool {
+	addr = addr.Unmap()
+	return addr.IsValid() && !addr.IsLoopback() && !addr.IsPrivate() &&
+		!addr.IsLinkLocalUnicast() && !addr.IsLinkLocalMulticast() &&
+		!addr.IsMulticast() && !addr.IsUnspecified()
 }
 
 func writeRuleSetFile(path string, buf []byte) error {

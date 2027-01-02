@@ -287,7 +287,7 @@ func handleSideLoadExternalProvider(params *SideLoadParams) error {
 }
 
 func handleDumpRuleSet(path string) (string, error) {
-	buf, err := os.ReadFile(path)
+	buf, err := readLimitedFile(path, maxConfigBytes)
 	if err != nil {
 		return "", err
 	}

@@ -23,7 +23,7 @@ var profileBaseSections = []string{"proxies", "proxy-groups", "sub-rules"}
 
 func handleGetProfileBase(path string) (*ProfileBase, error) {
 	defer scheduleLoadMemoryRelease()
-	buf, err := os.ReadFile(path)
+	buf, err := readLimitedFile(path, maxConfigBytes)
 	if err != nil {
 		return nil, err
 	}
@@ -51,7 +51,7 @@ func handleGetProfileBase(path string) (*ProfileBase, error) {
 
 func handleGetProfileOutbounds(path string) (*ProfileOutbounds, error) {
 	defer scheduleLoadMemoryRelease()
-	buf, err := os.ReadFile(path)
+	buf, err := readLimitedFile(path, maxConfigBytes)
 	if err != nil {
 		return nil, err
 	}
@@ -119,7 +119,7 @@ func loadConfigWithBase(base *SetupBase, configPath string, prepare func(*yaml.N
 	if err := writeConfigDocument(configPath, document); err != nil {
 		return nil, err
 	}
-	cfg, err := config.ParseRawConfig(raw)
+	cfg, err := parseRawConfig(raw)
 	if err != nil {
 		return nil, err
 	}
@@ -127,12 +127,18 @@ func loadConfigWithBase(base *SetupBase, configPath string, prepare func(*yaml.N
 }
 
 func mergeProfileBase(base *SetupBase) (*yaml.Node, error) {
-	buf, err := os.ReadFile(base.Path)
+	buf, err := readLimitedFile(base.Path, maxConfigBytes)
 	if err != nil {
 		return nil, err
 	}
 	if buf, err = age.DecryptBytes(buf); err != nil {
 		return nil, fmt.Errorf("decrypt config error: %w", err)
+	}
+	if len(buf) > maxConfigBytes {
+		return nil, fmt.Errorf("decrypted config exceeds the %d byte limit", maxConfigBytes)
+	}
+	if len(base.Overlay) > maxConfigBytes {
+		return nil, fmt.Errorf("config overlay exceeds the %d byte limit", maxConfigBytes)
 	}
 	retag := bytes.Contains(buf, []byte("short-id"))
 	var profileDocument, overlayDocument yaml.Node
@@ -274,7 +280,9 @@ func writeConfigDocument(path string, document *yaml.Node) error {
 }
 
 func writeDocumentFile(dir, pattern string, document *yaml.Node) (string, error) {
-	inlineAliases(document)
+	if err := inlineAliases(document); err != nil {
+		return "", err
+	}
 	file, err := os.CreateTemp(dir, pattern)
 	if err != nil {
 		return "", err
@@ -284,7 +292,7 @@ func writeDocumentFile(dir, pattern string, document *yaml.Node) (string, error)
 		encodeConfigMapping(writer, document.Content[0]),
 		writer.Flush(),
 		file.Close(),
-		os.Chmod(file.Name(), 0o644),
+		os.Chmod(file.Name(), 0o600),
 	)
 	if err != nil {
 		_ = os.Remove(file.Name())
@@ -344,12 +352,24 @@ func encodeYamlPiece(w io.Writer, node *yaml.Node, suffix []byte) error {
 
 // An anchor may sit in a section the overlay replaced, so every alias is
 // written out in full, as the host's own encoder always did.
-func inlineAliases(root *yaml.Node) {
+// Anchors written out in full can expand far past the input size, so the
+// walk carries a node budget instead of trusting the profile's shape.
+const maxConfigNodes = 2_000_000
+
+func inlineAliases(root *yaml.Node) error {
 	visited := map[*yaml.Node]struct{}{}
-	var walk func(node *yaml.Node)
-	walk = func(node *yaml.Node) {
+	nodes := 0
+	var walk func(node *yaml.Node) error
+	walk = func(node *yaml.Node) error {
+		if node == nil {
+			return nil
+		}
+		nodes++
+		if nodes > maxConfigNodes {
+			return fmt.Errorf("config exceeds the %d node limit", maxConfigNodes)
+		}
 		if _, seen := visited[node]; seen {
-			return
+			return nil
 		}
 		if node.Anchor != "" {
 			visited[node] = struct{}{}
@@ -358,8 +378,11 @@ func inlineAliases(root *yaml.Node) {
 		for i, child := range node.Content {
 			child = resolveAlias(child)
 			node.Content[i] = child
-			walk(child)
+			if err := walk(child); err != nil {
+				return err
+			}
 		}
+		return nil
 	}
-	walk(root)
+	return walk(root)
 }
