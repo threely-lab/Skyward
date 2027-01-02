@@ -128,9 +128,15 @@ func siteOf(host string) string {
 type ConsentError struct {
 	Profile string
 	Hosts   []string
+	// DirectHosts are diagnose targets contacted directly, outside the
+	// tunnel, so consent must say the real exit address is exposed.
+	DirectHosts []string
 }
 
 func (e *ConsentError) Error() string {
+	if len(e.DirectHosts) > 0 {
+		return fmt.Sprintf("profile %s contacts %s (diagnose targets %s directly, outside the tunnel); allow them first", e.Profile, strings.Join(e.Hosts, ", "), strings.Join(e.DirectHosts, ", "))
+	}
 	return fmt.Sprintf("profile %s contacts %s; allow them first", e.Profile, strings.Join(e.Hosts, ", "))
 }
 
@@ -143,6 +149,7 @@ func (lib *Library) consent(id string) error {
 		return err
 	}
 	hosts := map[string]bool{}
+	direct := map[string]bool{}
 	for _, entry := range chain {
 		if entry.info.Source != SubscriptionSource {
 			continue
@@ -150,11 +157,14 @@ func (lib *Library) consent(id string) error {
 		for _, endpoint := range entry.profile.endpoints() {
 			if !lib.trust.allows(endpoint.Host) {
 				hosts[endpoint.Host] = true
+				if strings.HasPrefix(endpoint.Use, "diagnostic:") {
+					direct[endpoint.Host] = true
+				}
 			}
 		}
 	}
 	if len(hosts) == 0 {
 		return nil
 	}
-	return &ConsentError{Profile: CanonicalID(id), Hosts: slices.Sorted(maps.Keys(hosts))}
+	return &ConsentError{Profile: CanonicalID(id), Hosts: slices.Sorted(maps.Keys(hosts)), DirectHosts: slices.Sorted(maps.Keys(direct))}
 }

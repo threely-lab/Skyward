@@ -62,6 +62,11 @@ func (rcxProber) Diagnose(ctx context.Context, target rcx.Target) error {
 	check := rcx.Check{}
 	switch target.Kind {
 	case "http":
+		// Diagnose runs direct, outside the tunnel; plain http could be
+		// answered by a middlebox faking reachability.
+		if !strings.HasPrefix(strings.ToLower(target.Addr), "https://") {
+			return errors.New("diagnose http target must use https")
+		}
 		check.HTTP = target.Addr
 	case "tls":
 		check.TLS = target.Addr
@@ -93,8 +98,8 @@ func rcxReach(ctx context.Context, dial func(context.Context, string) (net.Conn,
 		if sni == "" && net.ParseIP(host) == nil {
 			sni = host
 		}
-		// Reachability only: an IP endpoint has no name to verify against.
-		client := tls.Client(conn, &tls.Config{ServerName: sni, InsecureSkipVerify: true})
+		// An IP endpoint has no name to verify against; a hostname does.
+		client := tls.Client(conn, &tls.Config{ServerName: sni, InsecureSkipVerify: sni == "", MinVersion: tls.VersionTLS12})
 		return client.HandshakeContext(ctx)
 	default:
 		conn, err := dial(ctx, check.TCP)
