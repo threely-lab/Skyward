@@ -183,6 +183,11 @@ jobs:
           mv pubspec.yaml.new pubspec.yaml
           echo "version=${version}" >> "$GITHUB_OUTPUT"
           echo "build_number=${build_number}" >> "$GITHUB_OUTPUT"
+          # The APK file name is built from the pubspec's three components
+          # (1.0.1), not from the preview version above (1.1.1.<build>): the
+          # channel code only exists in the injected versionName. The naming
+          # step needs the pubspec base to recognise the file it is renaming.
+          echo "pubspec_base=${base}" >> "$GITHUB_OUTPUT"
           echo "building ${version} from ${base}, base versionCode ${build_number}"
 
       # The counter above is only what previous runs wrote down, so this run has
@@ -444,8 +449,14 @@ jobs:
       - name: Name the artifact after our version
         env:
           VERSION: ${{ steps.version.outputs.version }}
+          PUBSPEC_BASE: ${{ steps.version.outputs.pubspec_base }}
         run: |
           set -euo pipefail
+          # The packaging names files after the pubspec's three components
+          # (1.0.1); the preview version's base (1.1.1) carries the channel
+          # code and never reaches the file name. Accept the pubspec base the
+          # file was actually named with, as dev-preview.yaml does -- checking
+          # only ${base}/${VERSION} failed every preview at this step.
           base="${VERSION%.*}"
           shopt -s nullglob
           for file in dist/*; do
@@ -455,8 +466,11 @@ jobs:
               *"-${base}-"*)
                 mv "$file" "dist/${name/-${base}-/-${VERSION}-}"
                 ;;
+              *"-${PUBSPEC_BASE}-"*)
+                mv "$file" "dist/${name/-${PUBSPEC_BASE}-/-${VERSION}-}"
+                ;;
               *)
-                echo "::error::${name} carries neither ${base} nor ${VERSION}"
+                echo "::error::${name} carries neither ${base}, ${PUBSPEC_BASE} nor ${VERSION}"
                 exit 1
                 ;;
             esac
@@ -469,6 +483,17 @@ jobs:
               FlClash-*) mv "$file" "dist/Skyward-${name#FlClash-}" ;;
             esac
           done
+          # `--arch arm64` also means "do not split", so the one APK loses the
+          # `-arm64-v8a` the split used to put in its name. The in-app updater
+          # picks the asset holding the device's ABI by that part, so put it
+          # back, as dev-preview.yaml and build-channel.yaml do.
+          apks=(dist/*.apk)
+          if [ "${#apks[@]}" -ne 1 ]; then
+            echo "::error::expected one APK, found ${#apks[@]}"
+            printf '%s\n' "${apks[@]}"
+            exit 1
+          fi
+          mv "${apks[0]}" "dist/Skyward-${VERSION}-android-arm64-v8a.apk"
           ls -l dist
 
       # `--arch arm64` has to actually limit the APK, not merely prefer arm64: a
