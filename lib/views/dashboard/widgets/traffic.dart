@@ -25,12 +25,11 @@ enum TrafficDirection {
   Glyph get glyph => this == upload ? AppGlyphs.arrowUp : AppGlyphs.arrowDown;
 
   Color colorOf(BuildContext context) => this == upload
-      ? DashboardColors.of(context).series2
-      : context.colorScheme.primary;
+      ? DashboardColors.miuiOrange
+      : DashboardColors.miuiBlue;
 
-  Color glyphColorOf(BuildContext context) => this == upload
-      ? context.colorScheme.onSurfaceVariant
-      : context.colorScheme.primary;
+  Color glyphColorOf(BuildContext context) =>
+      this == upload ? DashboardColors.miuiOrange : DashboardColors.miuiBlue;
 
   String labelOf(BuildContext context) => this == upload
       ? context.appLocalizations.upload

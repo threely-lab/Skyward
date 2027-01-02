@@ -136,17 +136,17 @@ class DashboardCardHeader extends StatelessWidget {
       ],
     );
     return SizedBox(
-      height: (mobile ? 26 : height) * scale,
+      height: (mobile ? 30 : height) * scale,
       child: Row(
         spacing: 8,
         children: [
-          // Clash-style mobile cards carry no leading icon: the title alone
-          // leads the card. Desktop keeps its glyph. The mobile check must
-          // be a pattern guard, not an && before the pattern: `!mobile &&
-          // glyph case ...` does not parse as a pattern match and fails the
-          // build with a Glyph?/bool type error.
-          if (glyph case final glyph? when !mobile)
-            GlyphIcon(glyph, size: glyphSize, color: iconColor),
+          // MIUI-style mobile cards lead with a tinted icon badge, one hue
+          // per card; desktop keeps the plain glyph. The mobile check must
+          // be a pattern guard, not an && before the pattern.
+          if (glyph case final glyph?)
+            mobile
+                ? _IconBadge(glyph: glyph, title: title)
+                : GlyphIcon(glyph, size: glyphSize, color: iconColor),
           Expanded(
             child: end.isEmpty
                 ? start
@@ -161,6 +161,31 @@ class DashboardCardHeader extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// A rounded, tinted square holding a card's glyph, as MIUI settings and
+/// health cards lead with. The hue is stable per title so a card keeps its
+/// colour across rebuilds and locales share the palette.
+class _IconBadge extends StatelessWidget {
+  const _IconBadge({required this.glyph, required this.title});
+
+  final Glyph glyph;
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = DashboardColors.chartPalette;
+    final color = palette[title.hashCode.abs() % palette.length];
+    return Container(
+      width: 30,
+      height: 30,
+      decoration: ShapeDecoration(
+        color: color.withValues(alpha: 0.14),
+        shape: AppShape.all(10),
+      ),
+      child: Center(child: GlyphIcon(glyph, size: 17, color: color)),
     );
   }
 }
