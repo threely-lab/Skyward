@@ -17,6 +17,9 @@ const double _atlasStep = 32;
 // one painted there does not raise it a level.
 const double _levelReach = 2.5;
 const double _heldFrostShare = 0.9;
+// Past this many carries in a row every band redraws once, breaking the
+// reference chain a carried band forms through the previous atlas.
+const int _maxCarriedCaptures = 4;
 // Offsets into a pane's mapping, in the order of the shader's uniforms.
 const _hazeSample = 10;
 const _hazeShare = 18;
@@ -296,7 +299,7 @@ class _LiquidGlassHostLayer extends ContainerLayer {
   LiquidGlassQuality quality = LiquidGlassQuality.ultra;
   Rect bounds = Rect.zero;
 
-  final _atlases = <({ui.Image image, List<_Band> bands})>[];
+  final _atlases = <({ui.Image image, List<_Band> bands, int carries})>[];
 
   // A pane that leaves the tree but lives on, as under a route that covers it,
   // would hold the atlas it last drew from until it painted again.
@@ -605,8 +608,9 @@ class _LiquidGlassHostLayer extends ContainerLayer {
     // Skia keeps what an image was drawn from for as long as the image lives,
     // so a capture copied from the last would hold every one before it.
     final carry =
-        LiquidGlassHost.debugCarryBandsOverride ??
-        ui.ImageFilter.isShaderFilterSupported;
+        (LiquidGlassHost.debugCarryBandsOverride ??
+            ui.ImageFilter.isShaderFilterSupported) &&
+        (previous?.carries ?? 0) < _maxCarriedCaptures;
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder);
     var kept = 0;
@@ -658,11 +662,12 @@ class _LiquidGlassHostLayer extends ContainerLayer {
     final picture = recorder.endRecording();
     final image = picture.toImageSync(size.width.toInt(), size.height.toInt());
     picture.dispose();
+    final carries = kept > 0 ? (previous?.carries ?? 0) + 1 : 0;
     if (previous == null) {
-      _atlases.add((image: image, bands: bands));
+      _atlases.add((image: image, bands: bands, carries: carries));
     } else {
       previous.image.dispose();
-      _atlases[level] = (image: image, bands: bands);
+      _atlases[level] = (image: image, bands: bands, carries: carries);
     }
     return (atlas: image, taken: true, kept: kept);
   }
