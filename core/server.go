@@ -17,6 +17,7 @@ import (
 type ipcConn interface {
 	io.ReadWriteCloser
 	SetWriteDeadline(t time.Time) error
+	SetReadDeadline(t time.Time) error
 }
 
 var (
@@ -26,8 +27,10 @@ var (
 )
 
 const (
-	maxIPCFrameSize = 64 * 1024 * 1024
-	ipcWriteTimeout = 10 * time.Second
+	maxIPCFrameSize   = 64 * 1024 * 1024
+	ipcWriteTimeout   = 10 * time.Second
+	ipcWriteMaxWait   = 60 * time.Second
+	ipcReadFrameLimit = 30 * time.Second
 )
 
 var deliveryFailureReported atomic.Bool
@@ -68,6 +71,7 @@ func writeFrame(w io.Writer, data []byte) (int, error) {
 type resumingWriter struct {
 	conn    ipcConn
 	written int
+	start   time.Time
 }
 
 func (writer *resumingWriter) Write(data []byte) (int, error) {
@@ -90,7 +94,8 @@ func (writer *resumingWriter) Write(data []byte) (int, error) {
 // not a service's child) drains again whenever it wakes, so a stall is waited
 // out for as long as it lasts. A dead host surfaces as a hard error instead.
 func (writer *resumingWriter) resume(err error) bool {
-	if writer.written == 0 || !isWriteTimeout(err) {
+	if writer.written == 0 || !isWriteTimeout(err) ||
+		time.Since(writer.start) > ipcWriteMaxWait {
 		return false
 	}
 	return writer.conn.SetWriteDeadline(time.Now().Add(ipcWriteTimeout)) == nil
@@ -135,6 +140,26 @@ func readFrame(r io.Reader) ([]byte, error) {
 	return data, nil
 }
 
+// Header may idle indefinitely between requests; once a length is declared
+// the payload must arrive promptly so a slow half-frame cannot pin the conn.
+func readFrameDeadline(c ipcConn) ([]byte, error) {
+	lenBuf := [4]byte{}
+	if _, err := io.ReadFull(c, lenBuf[:]); err != nil {
+		return nil, err
+	}
+	length := binary.LittleEndian.Uint32(lenBuf[:])
+	if length > maxIPCFrameSize {
+		return nil, fmt.Errorf("IPC frame exceeds %d bytes", maxIPCFrameSize)
+	}
+	_ = c.SetReadDeadline(time.Now().Add(ipcReadFrameLimit))
+	defer func() { _ = c.SetReadDeadline(time.Time{}) }()
+	data := make([]byte, int(length))
+	if _, err := io.ReadFull(c, data); err != nil {
+		return nil, err
+	}
+	return data, nil
+}
+
 func send(data []byte) {
 	writeMu.Lock()
 	defer writeMu.Unlock()
@@ -150,7 +175,7 @@ func send(data []byte) {
 	if err := c.SetWriteDeadline(time.Now().Add(ipcWriteTimeout)); err != nil {
 		logDeliveryError("server write deadline error: %v", err)
 	}
-	written, err := writeFrame(&resumingWriter{conn: c}, data)
+	written, err := writeFrame(&resumingWriter{conn: c, start: time.Now()}, data)
 	if err == nil {
 		deliveryFailureReported.Store(false)
 		return
@@ -194,7 +219,7 @@ func serve(dialed ipcConn) {
 	connMu.Unlock()
 
 	for {
-		data, err := readFrame(dialed)
+		data, err := readFrameDeadline(dialed)
 		if err != nil {
 			if err != io.EOF {
 				logError("server read error: %v", err)
@@ -204,7 +229,7 @@ func serve(dialed ipcConn) {
 
 		call := &MethodCall{}
 		if err := json.Unmarshal(data, call); err != nil {
-			logError("server unmarshal error: %v (data: %q)", err, data)
+			logError("server unmarshal error: %v (frame %d bytes)", err, len(data))
 			continue
 		}
 

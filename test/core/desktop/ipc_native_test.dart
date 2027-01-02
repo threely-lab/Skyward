@@ -52,6 +52,9 @@ void main() {
     );
 
     final connected = transport.waitUntilConnected(_wait);
+    transport.events.listen((e) {
+      if (e is TransportConnected) transport.authorizeConnection(e.generation);
+    });
     final peer = await connect();
     final received = StreamIterator(peer);
     expect((await connected).generation, 1);

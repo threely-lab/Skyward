@@ -4,16 +4,28 @@ use std::io;
 
 /// Linux carries an `fchmod` on the unbound socket over to the file `bind`
 /// creates; other Unixes reject it and get `restrict_socket` after `bind`.
-pub fn owner_only(options: ListenerOptions<'_>) -> ListenerOptions<'_> {
+pub fn owner_only(options: ListenerOptions<'_>) -> io::Result<ListenerOptions<'_>> {
     #[cfg(target_os = "linux")]
     {
         use interprocess::os::unix::local_socket::ListenerOptionsExt as _;
 
-        options.mode(0o600)
+        Ok(options.mode(0o600))
     }
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(windows)]
     {
-        options
+        use interprocess::os::windows::local_socket::ListenerOptionsExt as _;
+        use interprocess::os::windows::security_descriptor::SecurityDescriptor;
+        use widestring::U16CString;
+
+        // Protected DACL: owner, SYSTEM and Administrators only (the latter
+        // two so an elevated helper-launched core can still connect).
+        let sddl = U16CString::from_str("D:P(A;;GA;;;OW)(A;;GA;;;SY)(A;;GA;;;BA)")
+            .map_err(io::Error::other)?;
+        Ok(options.security_descriptor(SecurityDescriptor::deserialize(&sddl)?))
+    }
+    #[cfg(all(not(target_os = "linux"), not(windows)))]
+    {
+        Ok(options)
     }
 }
 

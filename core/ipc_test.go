@@ -84,6 +84,8 @@ func (fake *fakeConn) Close() error {
 	return nil
 }
 
+func (fake *fakeConn) SetReadDeadline(time.Time) error { return nil }
+
 func (fake *fakeConn) SetWriteDeadline(time.Time) error {
 	fake.mu.Lock()
 	defer fake.mu.Unlock()

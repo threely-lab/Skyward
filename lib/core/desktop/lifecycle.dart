@@ -444,6 +444,7 @@ final class DesktopCoreLifecycle implements DesktopCoreLifecycleController {
           ),
         );
       }
+      _transport.authorizeConnection(connected.generation);
       final session = DesktopCoreSession(
         sessionId: sessionId,
         lease: lease,

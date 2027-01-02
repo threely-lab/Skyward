@@ -24,7 +24,7 @@ func spilledResponseDir() string {
 // elevated Core just made would refuse until the debounced reclaim.
 func makeSpilledResponseDir() (string, error) {
 	dir := spilledResponseDir()
-	if err := os.MkdirAll(dir, 0o755); err != nil {
+	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return "", err
 	}
 	reclaimDirOwnership(dir)

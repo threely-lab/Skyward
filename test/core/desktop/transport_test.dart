@@ -133,6 +133,8 @@ void main() {
         const Duration(seconds: 1),
       );
       server.connect(4321);
+      await pumpEventQueue();
+      transport.authorizeConnection(1);
 
       expect((await connected).pid, 4321);
       expect(transport.state, DesktopTransportState.connected);

@@ -45,7 +45,7 @@ class CoreService extends CoreHandlerInterface {
         helperLauncher: HelperLauncher(helperClient),
         helperReady: () => helperClient.readiness(),
       ),
-      verifyPeerPid: system.isWindows,
+      verifyPeerPid: true,
     );
     return CoreService._(
       lifecycle: lifecycle,

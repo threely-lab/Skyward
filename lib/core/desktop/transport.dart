@@ -51,6 +51,9 @@ abstract interface class DesktopCoreTransport {
 
   Future<TransportConnected> waitUntilConnected(Duration timeout);
 
+  /// Releases RPC sends for [generation] after peer identity is verified.
+  void authorizeConnection(int generation);
+
   void send(List<int> frame);
 
   Future<void> close();
@@ -132,6 +135,10 @@ final class DesktopCoreTransportBinding implements DesktopCoreTransport {
   }
 
   @override
+  void authorizeConnection(int generation) =>
+      _transport.authorizeConnection(generation);
+
+  @override
   void send(List<int> frame) => _transport.send(frame);
 
   @override
@@ -166,6 +173,9 @@ final class IpcCoreTransport implements DesktopCoreTransport {
   Future<void>? _closeOperation;
   DesktopTransportState _state = DesktopTransportState.idle;
   TransportConnected? _connection;
+  int? _authorizedGeneration;
+  final StreamController<int> _authorizedController =
+      StreamController<int>.broadcast();
   TransportFailed? _failure;
   int _connectionGeneration = 0;
 
@@ -261,6 +271,7 @@ final class IpcCoreTransport implements DesktopCoreTransport {
       logLevel: error == null ? LogLevel.info : LogLevel.warning,
     );
     _connection = null;
+    _authorizedGeneration = null;
     _state = DesktopTransportState.ready;
     _eventController.add(
       TransportDisconnected(
@@ -287,27 +298,39 @@ final class IpcCoreTransport implements DesktopCoreTransport {
   }
 
   @override
-  Future<TransportConnected> waitUntilConnected(Duration timeout) {
-    final connection = _connection;
-    if (connection != null) {
-      return Future.value(connection);
+  void authorizeConnection(int generation) {
+    if (_connection?.generation == generation) {
+      _authorizedGeneration = generation;
+      _authorizedController.add(generation);
     }
-    final failure = _failure;
-    if (failure != null) {
-      return Future.error(failure.error, failure.stackTrace);
+  }
+
+  @override
+  Future<TransportConnected> waitUntilConnected(Duration timeout) async {
+    final deadline = DateTime.now().add(timeout);
+    while (true) {
+      final failure = _failure;
+      if (failure != null) {
+        Error.throwWithStackTrace(failure.error, failure.stackTrace);
+      }
+      final connection = _connection;
+      if (connection != null &&
+          _authorizedGeneration == connection.generation) {
+        return connection;
+      }
+      final remaining = deadline.difference(DateTime.now());
+      if (remaining <= Duration.zero) {
+        throw TimeoutException('Core transport connection timed out', timeout);
+      }
+      // Wait for connect/authorize/failure; never release RPC before the
+      // lifecycle has verified the peer PID for this generation.
+      await Future.any([
+        events.firstWhere(
+          (e) => e is TransportConnected || e is TransportFailed,
+        ),
+        _authorizedController.stream.first,
+      ]).timeout(remaining);
     }
-    return events
-        .firstWhere(
-          (event) => event is TransportConnected || event is TransportFailed,
-        )
-        .then<TransportConnected>((event) {
-          if (event case TransportConnected()) {
-            return event;
-          }
-          final failure = event as TransportFailed;
-          Error.throwWithStackTrace(failure.error, failure.stackTrace);
-        })
-        .timeout(timeout);
   }
 
   @override
@@ -334,6 +357,7 @@ final class IpcCoreTransport implements DesktopCoreTransport {
       await _server?.close();
     } finally {
       await _subscription?.cancel();
+      await _authorizedController.close();
       await _eventController.close();
       await _frameController.close();
     }
